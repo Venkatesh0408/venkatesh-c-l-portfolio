@@ -1,5 +1,5 @@
 import React from 'react';
-import { FileText, ArrowRight, Mail, Phone, Bot, Award, CheckCircle2, Globe, Eye } from 'lucide-react';
+import { FileText, ArrowRight, Mail, Phone, Award, CheckCircle2, Globe, Eye } from 'lucide-react';
 import { profileData } from '../data/profile';
 import { projectsData } from '../data/projects';
 import { GithubIcon, LinkedinIcon } from '../components/ui/Icons';
@@ -8,14 +8,12 @@ import { DemoHoverMenu } from '../components/project/DemoHoverMenu';
 interface ModernHeroProps {
   onExploreProjects: () => void;
   onContactMe: () => void;
-  onOpenAssistant: () => void;
   onViewResume: () => void;
 }
 
 export const ModernHero: React.FC<ModernHeroProps> = ({
   onExploreProjects,
   onContactMe,
-  onOpenAssistant,
   onViewResume,
 }) => {
   const flagshipDemoLinks = projectsData.find((p) => p.id === 'submersible-micro-robot')?.demoLinks;
@@ -192,22 +190,6 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
                     <span className="text-xs font-bold text-white">4 Mos + 3 Mos</span>
                   </div>
                 </div>
-              </div>
-
-              {/* Interactive AI Assistant Pill inside Hero */}
-              <div className="mt-4 pt-3.5 border-t border-neutral-800 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Bot className="w-4 h-4 text-white" />
-                  <span className="text-xs text-neutral-300 font-medium">
-                    Questions about my profile?
-                  </span>
-                </div>
-                <button
-                  onClick={onOpenAssistant}
-                  className="px-3 py-1.5 rounded-lg bg-neutral-900 hover:bg-white text-white hover:text-black font-bold text-xs font-mono border border-neutral-700 transition-all cursor-pointer"
-                >
-                  Ask VENKY AI
-                </button>
               </div>
             </div>
 

@@ -1,15 +1,11 @@
 import React, { useState } from 'react';
-import { Mail, Phone, MapPin, Send, Globe, Bot, MessageSquare } from 'lucide-react';
+import { Mail, Phone, MapPin, Send, Globe, MessageSquare } from 'lucide-react';
 import { profileData } from '../data/profile';
 import { projectsData } from '../data/projects';
 import { GithubIcon, LinkedinIcon, WhatsappIcon } from '../components/ui/Icons';
 import { DemoHoverMenu } from '../components/project/DemoHoverMenu';
 
-interface ModernContactProps {
-  onOpenAssistant: () => void;
-}
-
-export const ModernContact: React.FC<ModernContactProps> = ({ onOpenAssistant }) => {
+export const ModernContact: React.FC = () => {
   const flagshipDemoLinks = projectsData.find((p) => p.id === 'submersible-micro-robot')?.demoLinks;
   const [contactMethod, setContactMethod] = useState<'email' | 'whatsapp'>('email');
   const [formData, setFormData] = useState({
@@ -176,20 +172,6 @@ export const ModernContact: React.FC<ModernContactProps> = ({ onOpenAssistant })
                     />
                   )}
                 </div>
-              </div>
-
-              {/* AI Assistant Hook */}
-              <div className="pt-3 border-t border-neutral-800 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Bot className="w-4 h-4 text-white" />
-                  <span className="text-xs text-neutral-400 font-mono">Ask VENKY AI</span>
-                </div>
-                <button
-                  onClick={onOpenAssistant}
-                  className="px-3 py-1.5 rounded-lg bg-neutral-900 hover:bg-white text-white hover:text-black font-bold text-xs font-mono border border-neutral-700 transition-all cursor-pointer"
-                >
-                  Open Assistant
-                </button>
               </div>
             </div>
 

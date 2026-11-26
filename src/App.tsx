@@ -10,11 +10,10 @@ import { ModernSkills } from './sections/ModernSkills';
 import { ModernAchievements } from './sections/ModernAchievements';
 import { ModernLanguages } from './sections/ModernLanguages';
 import { ModernContact } from './sections/ModernContact';
-import { VenkyAssistant } from './components/assistant/VenkyAssistant';
 import { ProjectModal } from './components/project/ProjectModal';
 import { ResumeViewerModal } from './components/resume/ResumeViewerModal';
 import { projectsData } from './data/projects';
-import { Bot, AlertTriangle } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -67,7 +66,6 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
 
 export function AppContent() {
   const [activeSection, setActiveSection] = useState<string>('hero');
-  const [isAssistantOpen, setIsAssistantOpen] = useState(false);
   const [isResumeViewerOpen, setIsResumeViewerOpen] = useState(false);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
 
@@ -120,7 +118,6 @@ export function AppContent() {
       <ModernNavbar
         activeSection={activeSection}
         onNavigate={scrollToSection}
-        onToggleAssistant={() => setIsAssistantOpen(!isAssistantOpen)}
         onViewResume={() => setIsResumeViewerOpen(true)}
       />
 
@@ -129,7 +126,6 @@ export function AppContent() {
         <ModernHero
           onExploreProjects={() => scrollToSection('projects')}
           onContactMe={() => scrollToSection('contact')}
-          onOpenAssistant={() => setIsAssistantOpen(true)}
           onViewResume={() => setIsResumeViewerOpen(true)}
         />
 
@@ -150,54 +146,19 @@ export function AppContent() {
         {/* Languages section placed in last after workshops and activities */}
         <ModernLanguages />
 
-        <ModernContact
-          onOpenAssistant={() => setIsAssistantOpen(true)}
-        />
+        <ModernContact />
       </main>
 
       {/* 3. Futuristic Engineering Footer */}
       <ModernFooter onNavigate={scrollToSection} />
 
-      {/* 4. Floating VENKY AI Assistant Trigger */}
-      <div className="fixed bottom-6 right-6 z-40">
-        <button
-          onClick={() => setIsAssistantOpen(!isAssistantOpen)}
-          className={`px-4 py-3 rounded-full border shadow-[0_4px_25px_rgba(255,255,255,0.15)] flex items-center gap-2.5 font-bold text-xs select-none transition-all duration-300 transform hover:scale-105 cursor-pointer font-mono ${
-            isAssistantOpen
-              ? 'bg-neutral-900 text-white border-white'
-              : 'bg-white text-black border-white hover:bg-neutral-200'
-          }`}
-          title="Open VENKY AI Assistant"
-        >
-          <Bot className="w-4 h-4" />
-          <span>Ask VENKY AI</span>
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-        </button>
-      </div>
-
-      {/* 5. Slide-over VENKY AI Drawer */}
-      {isAssistantOpen && (
-        <div className="fixed inset-y-0 right-0 z-50 w-full sm:w-[460px] shadow-2xl animate-in slide-in-from-right duration-300">
-          <VenkyAssistant
-            onNavigateSection={(sec) => {
-              scrollToSection(sec);
-            }}
-            onOpenProjectModal={(pId) => {
-              setSelectedProjectId(pId);
-            }}
-            isFloatingOpen={isAssistantOpen}
-            onToggleFloating={() => setIsAssistantOpen(false)}
-          />
-        </div>
-      )}
-
-      {/* 6. Technical Dossier Project Modal */}
+      {/* 4. Technical Dossier Project Modal */}
       <ProjectModal
         project={activeProject}
         onClose={() => setSelectedProjectId(null)}
       />
 
-      {/* 7. Resume Viewer Modal with Download Button Inside */}
+      {/* 5. Resume Viewer Modal with Download Button Inside */}
       <ResumeViewerModal
         isOpen={isResumeViewerOpen}
         onClose={() => setIsResumeViewerOpen(false)}

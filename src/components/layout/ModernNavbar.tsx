@@ -1,18 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { Menu, X, FileText, Bot, Eye } from 'lucide-react';
+import { Menu, X, FileText, Eye } from 'lucide-react';
 import { profileData } from '../../data/profile';
 
 interface ModernNavbarProps {
   activeSection: string;
   onNavigate: (sectionId: string) => void;
-  onToggleAssistant: () => void;
   onViewResume: () => void;
 }
 
 export const ModernNavbar: React.FC<ModernNavbarProps> = ({
   activeSection,
   onNavigate,
-  onToggleAssistant,
   onViewResume,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -106,20 +104,10 @@ export const ModernNavbar: React.FC<ModernNavbarProps> = ({
             <span>ONLINE</span>
           </div>
 
-          {/* AI Assistant Trigger */}
-          <button
-            onClick={onToggleAssistant}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-neutral-900 hover:bg-neutral-800 text-white border border-neutral-700 hover:border-neutral-500 transition-all cursor-pointer"
-            title="Open VENKY AI Assistant"
-          >
-            <Bot className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">VENKY AI</span>
-          </button>
-
           {/* View Resume CTA (Opens Viewer Modal with Download inside) */}
           <button
             onClick={onViewResume}
-            className="hidden sm:flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold text-black bg-white hover:bg-neutral-200 transition-all shadow-sm cursor-pointer"
+            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold text-black bg-white hover:bg-neutral-200 transition-all shadow-sm cursor-pointer"
             title="View Resume and Download"
           >
             <Eye className="w-3.5 h-3.5" />
@@ -160,23 +148,13 @@ export const ModernNavbar: React.FC<ModernNavbarProps> = ({
               </button>
             );
           })}
-          <div className="pt-3 border-t border-neutral-800 flex items-center justify-between gap-2">
-            <button
-              onClick={() => {
-                setMobileMenuOpen(false);
-                onToggleAssistant();
-              }}
-              className="flex-1 py-2 rounded-lg text-xs font-bold bg-neutral-900 text-white border border-neutral-700 flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <Bot className="w-3.5 h-3.5" />
-              <span>VENKY AI</span>
-            </button>
+          <div className="pt-3 border-t border-neutral-800">
             <button
               onClick={() => {
                 setMobileMenuOpen(false);
                 onViewResume();
               }}
-              className="flex-1 py-2 rounded-lg text-xs font-bold text-center text-black bg-white hover:bg-neutral-200 transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+              className="w-full py-2.5 rounded-lg text-xs font-bold text-center text-black bg-white hover:bg-neutral-200 transition-colors cursor-pointer flex items-center justify-center gap-1.5"
             >
               <Eye className="w-3.5 h-3.5" />
               <span>View Resume</span>
