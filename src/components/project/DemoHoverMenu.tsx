@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, useId } from 'react';
 import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
 import { ExternalLink, Zap, Server, Info, ChevronDown } from 'lucide-react';
 import { ProjectDemoLinks } from '../../data/projects';
+import { extractHostname } from '../../utils/portfolioHelpers';
 
 export interface DemoHoverMenuProps {
   demoLinks: ProjectDemoLinks;
@@ -22,14 +23,14 @@ const SPRING_TRANSITION = {
 
 const POPOVER_VARIANTS = {
   down: {
-    initial: { opacity: 0, scale: 0.93, y: -8, filter: 'blur(6px)' },
+    initial: { opacity: 0, scale: 0.94, y: -8, filter: 'blur(4px)' },
     animate: { opacity: 1, scale: 1, y: 0, filter: 'blur(0px)' },
-    exit: { opacity: 0, scale: 0.95, y: -6, filter: 'blur(4px)' },
+    exit: { opacity: 0, scale: 0.96, y: -6, filter: 'blur(3px)' },
   },
   up: {
-    initial: { opacity: 0, scale: 0.93, y: 8, filter: 'blur(6px)' },
+    initial: { opacity: 0, scale: 0.94, y: 8, filter: 'blur(4px)' },
     animate: { opacity: 1, scale: 1, y: 0, filter: 'blur(0px)' },
-    exit: { opacity: 0, scale: 0.95, y: 6, filter: 'blur(4px)' },
+    exit: { opacity: 0, scale: 0.96, y: 6, filter: 'blur(3px)' },
   },
 };
 
@@ -42,11 +43,14 @@ export const DemoHoverMenu: React.FC<DemoHoverMenuProps> = ({
   icon,
   className = '',
 }) => {
-  const [isOpen, setIsOpen] = useState(false);
+  const [isHoverOpen, setIsHoverOpen] = useState(false);
+  const [isPinned, setIsPinned] = useState(false);
   const [hoveredOption, setHoveredOption] = useState<'vercel' | 'render' | null>(null);
   const closeTimeoutRef = useRef<number | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const uniqueId = useId();
+
+  const isOpen = isHoverOpen || isPinned;
 
   const clearCloseTimer = () => {
     if (closeTimeoutRef.current !== null) {
@@ -57,25 +61,40 @@ export const DemoHoverMenu: React.FC<DemoHoverMenuProps> = ({
 
   const handleMouseEnter = () => {
     clearCloseTimer();
-    setIsOpen(true);
+    setIsHoverOpen(true);
   };
 
   const handleMouseLeave = () => {
     clearCloseTimer();
     closeTimeoutRef.current = window.setTimeout(() => {
-      setIsOpen(false);
+      setIsHoverOpen(false);
       setHoveredOption(null);
     }, 150);
+  };
+
+  const handleTriggerClick = () => {
+    clearCloseTimer();
+    if (isPinned) {
+      setIsPinned(false);
+      setIsHoverOpen(false);
+    } else {
+      setIsPinned(true);
+      setIsHoverOpen(true);
+    }
   };
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setIsOpen(false);
+        setIsPinned(false);
+        setIsHoverOpen(false);
       }
     };
     const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIsOpen(false);
+      if (e.key === 'Escape') {
+        setIsPinned(false);
+        setIsHoverOpen(false);
+      }
     };
     document.addEventListener('mousedown', handleClickOutside);
     window.addEventListener('keydown', handleEsc);
@@ -90,7 +109,7 @@ export const DemoHoverMenu: React.FC<DemoHoverMenuProps> = ({
     {
       id: 'vercel' as const,
       title: 'Open on Vercel',
-      domain: 'submersible-micro-robot.vercel.app',
+      domain: extractHostname(demoLinks.vercelUrl),
       badge: 'FAST • UI',
       href: demoLinks.vercelUrl,
       Icon: Zap,
@@ -98,7 +117,7 @@ export const DemoHoverMenu: React.FC<DemoHoverMenuProps> = ({
     {
       id: 'render' as const,
       title: 'Open on Render',
-      domain: 'submersible-micro-robot.onrender.com',
+      domain: extractHostname(demoLinks.renderUrl),
       badge: 'BACKEND',
       href: demoLinks.renderUrl,
       Icon: Server,
@@ -120,7 +139,7 @@ export const DemoHoverMenu: React.FC<DemoHoverMenuProps> = ({
         }`
       : `w-full p-2.5 rounded-xl bg-neutral-900 border text-xs font-mono flex items-center justify-between gap-2 transition-all cursor-pointer text-left ${
           isOpen
-            ? 'border-white text-white bg-neutral-850'
+            ? 'border-white text-white bg-neutral-800'
             : 'border-neutral-800 text-neutral-300 hover:border-white hover:text-white'
         }`;
 
@@ -148,7 +167,7 @@ export const DemoHoverMenu: React.FC<DemoHoverMenuProps> = ({
         {/* Trigger Button */}
         <motion.button
           type="button"
-          onClick={() => setIsOpen((prev) => !prev)}
+          onClick={handleTriggerClick}
           whileTap={{ scale: 0.97 }}
           aria-expanded={isOpen}
           aria-haspopup="menu"
@@ -167,25 +186,26 @@ export const DemoHoverMenu: React.FC<DemoHoverMenuProps> = ({
           </motion.span>
         </motion.button>
 
-        {/* Animated Motion-Primitives Hover Popover */}
+        {/* Animated Motion-Primitives Hover / Pin Popover */}
         <AnimatePresence>
           {isOpen && (
             <motion.div
               key="demo-hover-popover"
+              role="menu"
               initial={POPOVER_VARIANTS[direction].initial}
               animate={POPOVER_VARIANTS[direction].animate}
               exit={POPOVER_VARIANTS[direction].exit}
               transition={SPRING_TRANSITION}
-              className={`absolute ${positionClasses} w-[310px] sm:w-[348px] max-w-[calc(100vw-2rem)]`}
+              className={`absolute ${positionClasses} w-[312px] sm:w-[356px] max-w-[calc(100vw-2rem)]`}
             >
-              <div className="rounded-2xl bg-neutral-950/95 backdrop-blur-xl border border-neutral-700 shadow-[0_20px_50px_rgba(0,0,0,0.92),0_0_0_1px_rgba(255,255,255,0.06)] p-2.5 space-y-2">
+              <div className="rounded-2xl bg-neutral-950 border border-neutral-700 shadow-[0_24px_60px_rgba(0,0,0,0.98),0_0_0_1px_rgba(255,255,255,0.08)] p-2.5 space-y-2">
                 {/* Popover Micro-Header */}
-                <div className="px-2 pt-1 pb-1.5 border-b border-neutral-800/90 flex items-center justify-between font-mono">
+                <div className="px-2 pt-1 pb-1.5 border-b border-neutral-800 flex items-center justify-between font-mono">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-300 flex items-center gap-1.5">
                     <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
                     Choose Live Demo
                   </span>
-                  <span className="text-[9px] text-neutral-500 uppercase tracking-wider">
+                  <span className="text-[9px] text-neutral-400 uppercase tracking-wider">
                     Vercel / Render
                   </span>
                 </div>
@@ -202,6 +222,7 @@ export const DemoHoverMenu: React.FC<DemoHoverMenuProps> = ({
                     return (
                       <motion.a
                         key={opt.id}
+                        role="menuitem"
                         href={opt.href}
                         target="_blank"
                         rel="noopener noreferrer"
@@ -236,7 +257,7 @@ export const DemoHoverMenu: React.FC<DemoHoverMenuProps> = ({
                           className={`absolute inset-0 rounded-xl border transition-opacity duration-150 pointer-events-none ${
                             isHovered
                               ? 'opacity-0 border-transparent'
-                              : 'opacity-100 bg-neutral-900/90 border-neutral-800'
+                              : 'opacity-100 bg-neutral-900 border-neutral-800'
                           }`}
                         />
 
@@ -253,7 +274,7 @@ export const DemoHoverMenu: React.FC<DemoHoverMenuProps> = ({
                               <IconComponent className="w-4 h-4" />
                             </div>
                             <div className="min-w-0">
-                              <div className="flex items-center gap-1.5">
+                              <div className="flex flex-wrap items-center gap-1.5">
                                 <span
                                   className={`text-xs font-extrabold tracking-tight transition-colors duration-150 ${
                                     isHovered ? 'text-black' : 'text-white'
@@ -272,7 +293,7 @@ export const DemoHoverMenu: React.FC<DemoHoverMenuProps> = ({
                                 </span>
                               </div>
                               <div
-                                className={`text-[10px] truncate mt-0.5 transition-colors duration-150 ${
+                                className={`text-[10px] break-all mt-0.5 transition-colors duration-150 ${
                                   isHovered ? 'text-neutral-700' : 'text-neutral-400'
                                 }`}
                               >
@@ -302,11 +323,8 @@ export const DemoHoverMenu: React.FC<DemoHoverMenuProps> = ({
                   className="p-2.5 rounded-xl bg-black border border-neutral-800 flex items-start gap-2 font-mono"
                 >
                   <Info className="w-3.5 h-3.5 text-white shrink-0 mt-0.5" />
-                  <p className="text-[10.5px] leading-relaxed text-neutral-300">
-                    <span className="text-white font-bold">Backend Note:</span> This project has heavy backend works. Using{' '}
-                    <span className="text-white font-semibold">Vercel</span> loads fast, but{' '}
-                    <span className="text-white font-semibold">cannot access the backend</span> — use{' '}
-                    <span className="text-white font-semibold">Render</span> for full backend features.
+                  <p className="text-[10px] leading-relaxed text-neutral-300">
+                    <span className="text-white font-bold">Backend Note:</span> {demoLinks.backendNote}
                   </p>
                 </motion.div>
               </div>

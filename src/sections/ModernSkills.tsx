@@ -40,7 +40,7 @@ export const ModernSkills: React.FC = () => {
           {skillsResumeData.map((group, idx) => (
             <div
               key={idx}
-              className="hud-panel hud-corner rounded-3xl p-7 flex flex-col justify-between hover:border-neutral-700 transition-all duration-300 bg-neutral-950 border border-neutral-850"
+              className="hud-panel hud-corner rounded-3xl p-7 flex flex-col justify-between hover:border-neutral-700 transition-all duration-300 bg-neutral-950 border border-neutral-800"
             >
               <div>
                 <div className="flex items-center gap-3 pb-3 border-b border-neutral-800 mb-4">
@@ -64,7 +64,7 @@ export const ModernSkills: React.FC = () => {
                 </div>
               </div>
 
-              <div className="mt-6 pt-3 border-t border-neutral-850 flex items-center gap-1.5 text-neutral-400 text-xs font-mono">
+              <div className="mt-6 pt-3 border-t border-neutral-800 flex items-center gap-1.5 text-neutral-400 text-xs font-mono">
                 <CheckCircle2 className="w-3.5 h-3.5 text-white" />
                 <span>Verified Technical Competencies</span>
               </div>

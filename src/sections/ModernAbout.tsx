@@ -33,7 +33,7 @@ export const ModernAbout: React.FC = () => {
             &ldquo;{profileData.careerObjective}&rdquo;
           </blockquote>
 
-          <div className="pt-4 border-t border-neutral-850 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs font-mono text-neutral-300">
+          <div className="pt-4 border-t border-neutral-800 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs font-mono text-neutral-300">
             <div className="flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-white shrink-0" />
               <span>Hands-on engineering, sensor integration, microcontroller-based systems.</span>

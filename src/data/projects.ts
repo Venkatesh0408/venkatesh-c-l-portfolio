@@ -1,3 +1,5 @@
+export type ProjectTrack = "All" | "Robotics & Automation" | "Software & AI";
+
 export interface ProjectDemoLinks {
   vercelUrl: string;
   renderUrl: string;
@@ -8,6 +10,8 @@ export interface ProjectItem {
   id: string;
   title: string;
   category: string;
+  track: Exclude<ProjectTrack, "All">;
+  tags: string[];
   points: string[];
   githubUrl?: string;
   demoUrl?: string;
@@ -21,13 +25,14 @@ export const projectsData: ProjectItem[] = [
     id: "submersible-micro-robot",
     title: "1. Submersible Micro Robot – Underwater Inspection",
     category: "Robotics & Marine Inspection",
+    track: "Robotics & Automation",
+    tags: ["ESP8266", "ESP32-CAM", "Turbidity Sensor", "Waterproof Hull", "Telemetry UI"],
     points: [
       "Developing a compact robot concept for visual inspection of confined water environments.",
       "Integrated ESP8266-based control architecture with an ESP32-CAM camera node for image capture and live viewing.",
       "Worked with turbidity sensing and sensor data collection for water-condition monitoring.",
       "Explored propulsion control, waterproof packaging and hardware integration.",
-      "Created a PC-based mission-monitoring dashboard concept for camera view, sensor readings and inspection records.",
-      "Camera-based visual assessment is distinguished from measured pH; the project does not use a pH sensor."
+      "Created a PC-based mission-monitoring dashboard concept for camera view, sensor readings and inspection records."
     ],
     githubUrl: "https://github.com/Venkatesh0408",
     demoUrl: "https://submersible-micro-robot.vercel.app/",
@@ -35,7 +40,7 @@ export const projectsData: ProjectItem[] = [
       vercelUrl: "https://submersible-micro-robot.vercel.app/",
       renderUrl: "https://submersible-micro-robot.onrender.com",
       backendNote:
-        "This project relies heavily on backend processing. Using Vercel loads quickly for previewing the interface, but backend features cannot be accessed on Vercel. Use Render for full backend functionality (may take a moment to wake up)."
+        "This project relies on backend processing. Vercel loads the UI rapidly without backend execution — use Render for full backend functionality (may take a moment to wake up)."
     },
     images: [
       { url: "/assets/test1.png", caption: "Physical Tank Submersion & Buoyancy Testing" },
@@ -48,6 +53,8 @@ export const projectsData: ProjectItem[] = [
     id: "automated-fish-boat",
     title: "2. Automated Fish-Catching Boat",
     category: "Marine Robotics & Basic Automation",
+    track: "Robotics & Automation",
+    tags: ["Floating Platform", "Propulsion", "Mechanical Collection"],
     points: [
       "Developed an automated boat concept to support fish-catching activities.",
       "Explored a floating platform, propulsion and a mechanism for assisting fish collection.",
@@ -62,6 +69,8 @@ export const projectsData: ProjectItem[] = [
     id: "plc-object-segregation",
     title: "3. PLC-Based Object Segregation Prototype",
     category: "Industrial Automation & Material Handling",
+    track: "Robotics & Automation",
+    tags: ["PLC Logic", "Metal / Non-Metal Sensors", "Actuator Sorting"],
     points: [
       "Designed a prototype to identify and segregate metal and non-metal objects.",
       "Used sensor input, PLC logic and actuator-based sorting concepts.",
@@ -76,6 +85,8 @@ export const projectsData: ProjectItem[] = [
     id: "ai-health-assistant",
     title: "4. AI Health Assistant",
     category: "Digital Assistant & Software Systems",
+    track: "Software & AI",
+    tags: ["AI Workflow", "Web App", "Cloudflare Pages"],
     points: [
       "Worked on an AI-assisted health information project and explored a digital assistant concept for health-related queries.",
       "Focused on presenting information through a user-friendly interface."

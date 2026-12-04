@@ -1,6 +1,7 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { X, Download, ExternalLink, FileText } from 'lucide-react';
 import { profileData } from '../../data/profile';
+import { useModalAccessibility } from '../../hooks/useModalAccessibility';
 
 interface ResumeViewerModalProps {
   isOpen: boolean;
@@ -8,36 +9,33 @@ interface ResumeViewerModalProps {
 }
 
 export const ResumeViewerModal: React.FC<ResumeViewerModalProps> = ({ isOpen, onClose }) => {
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    if (isOpen) {
-      window.addEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = 'hidden';
-    }
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = 'unset';
-    };
-  }, [isOpen, onClose]);
+  useModalAccessibility(isOpen, onClose);
 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 md:p-6 overflow-hidden">
-      <div className="relative w-full max-w-5xl h-[92vh] bg-neutral-950 border border-neutral-700 rounded-2xl shadow-2xl overflow-hidden flex flex-col font-sans">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="resume-modal-title"
+      onClick={onClose}
+      className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 md:p-6 overflow-hidden"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="relative w-full max-w-5xl h-[92vh] bg-neutral-950 border border-neutral-700 rounded-2xl shadow-2xl overflow-hidden flex flex-col font-sans"
+      >
         
         {/* Modal Header */}
         <div className="bg-neutral-900 px-4 sm:px-6 py-3.5 border-b border-neutral-800 flex items-center justify-between gap-3 shrink-0 select-none">
           <div className="flex items-center gap-2.5 font-mono">
             <FileText className="w-4 h-4 text-white" />
             <div>
-              <span className="text-xs sm:text-sm text-white font-bold tracking-tight block">
+              <span id="resume-modal-title" className="text-xs sm:text-sm text-white font-bold tracking-tight block">
                 {profileData.name} — Resume
               </span>
               <span className="text-[10px] text-neutral-400 font-mono hidden sm:inline">
-                Robotics & Automation Engineer • PDF Preview
+                Robotics &amp; Automation Engineer • PDF Preview
               </span>
             </div>
           </div>

@@ -1,5 +1,5 @@
 import React from 'react';
-import { GraduationCap, Award, BookOpen, CheckCircle2 } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
 import { educationData } from '../data/education';
 
 export const ModernEducation: React.FC = () => {
@@ -40,7 +40,7 @@ export const ModernEducation: React.FC = () => {
                 <div className="space-y-2 max-w-2xl">
                   <div className="flex items-center gap-2.5 font-mono text-xs">
                     <span className="font-bold text-neutral-400">0{idx + 1} //</span>
-                    <span className="px-2 py-0.5 rounded bg-neutral-900 border border-neutral-750 text-neutral-300 uppercase tracking-wider text-[11px] font-semibold">
+                    <span className="px-2 py-0.5 rounded bg-neutral-900 border border-neutral-700 text-neutral-300 uppercase tracking-wider text-[11px] font-semibold">
                       {edu.status}
                     </span>
                   </div>

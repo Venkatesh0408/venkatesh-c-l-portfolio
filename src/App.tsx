@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback, Component, ErrorInfo, ReactNode } from 'react';
+import { useState, useEffect, useCallback, Component, ErrorInfo, ReactNode } from 'react';
+import { MotionConfig } from 'framer-motion';
 import { ModernNavbar } from './components/layout/ModernNavbar';
 import { ModernFooter } from './components/layout/ModernFooter';
 import { ModernHero } from './sections/ModernHero';
@@ -10,10 +11,9 @@ import { ModernSkills } from './sections/ModernSkills';
 import { ModernAchievements } from './sections/ModernAchievements';
 import { ModernLanguages } from './sections/ModernLanguages';
 import { ModernContact } from './sections/ModernContact';
-import { ProjectModal } from './components/project/ProjectModal';
 import { ResumeViewerModal } from './components/resume/ResumeViewerModal';
-import { projectsData } from './data/projects';
 import { AlertTriangle } from 'lucide-react';
+import { PORTFOLIO_SECTIONS } from './utils/portfolioHelpers';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -67,7 +67,6 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
 export function AppContent() {
   const [activeSection, setActiveSection] = useState<string>('hero');
   const [isResumeViewerOpen, setIsResumeViewerOpen] = useState(false);
-  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
 
   // Hash navigation on mount
   useEffect(() => {
@@ -84,7 +83,7 @@ export function AppContent() {
   }, []);
 
   useEffect(() => {
-    const sectionIds = ['hero', 'about', 'education', 'experience', 'projects', 'skills', 'achievements', 'languages', 'contact'];
+    const sectionIds = PORTFOLIO_SECTIONS.map((s) => s.id);
 
     const handleScroll = () => {
       const scrollPosition = window.scrollY + 250;
@@ -110,60 +109,59 @@ export function AppContent() {
     }
   }, []);
 
-  const activeProject = projectsData.find(p => p.id === selectedProjectId) || null;
-
   return (
-    <div className="min-h-screen bg-black text-white selection:bg-white selection:text-black relative font-sans">
-      {/* 1. Futuristic Glassmorphic Navigation Header */}
-      <ModernNavbar
-        activeSection={activeSection}
-        onNavigate={scrollToSection}
-        onViewResume={() => setIsResumeViewerOpen(true)}
-      />
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-screen bg-black text-white selection:bg-white selection:text-black relative font-sans">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:bg-white focus:text-black focus:rounded-lg focus:font-mono focus:text-xs focus:font-bold"
+        >
+          Skip to content
+        </a>
 
-      {/* 2. Main Single-Page Sections */}
-      <main className="relative">
-        <ModernHero
-          onExploreProjects={() => scrollToSection('projects')}
-          onContactMe={() => scrollToSection('contact')}
+        {/* 1. Futuristic Glassmorphic Navigation Header */}
+        <ModernNavbar
+          activeSection={activeSection}
+          onNavigate={scrollToSection}
           onViewResume={() => setIsResumeViewerOpen(true)}
         />
 
-        <ModernAbout />
+        {/* 2. Main Single-Page Sections */}
+        <main id="main-content" className="relative">
+          <ModernHero
+            onExploreProjects={() => scrollToSection('projects')}
+            onContactMe={() => scrollToSection('contact')}
+            onViewResume={() => setIsResumeViewerOpen(true)}
+          />
 
-        <ModernEducation />
+          <ModernAbout />
 
-        <ModernExperience />
+          <ModernEducation />
 
-        <ModernProjects
-          onOpenProjectModal={(id) => setSelectedProjectId(id)}
+          <ModernExperience />
+
+          <ModernProjects />
+
+          <ModernSkills />
+
+          <ModernAchievements />
+
+          {/* Languages section placed in last after workshops and activities */}
+          <ModernLanguages />
+
+          <ModernContact />
+        </main>
+
+        {/* 3. Futuristic Engineering Footer */}
+        <ModernFooter onNavigate={scrollToSection} />
+
+        {/* 4. Resume Viewer Modal with Download Button Inside */}
+        <ResumeViewerModal
+          isOpen={isResumeViewerOpen}
+          onClose={() => setIsResumeViewerOpen(false)}
         />
-
-        <ModernSkills />
-
-        <ModernAchievements />
-
-        {/* Languages section placed in last after workshops and activities */}
-        <ModernLanguages />
-
-        <ModernContact />
-      </main>
-
-      {/* 3. Futuristic Engineering Footer */}
-      <ModernFooter onNavigate={scrollToSection} />
-
-      {/* 4. Technical Dossier Project Modal */}
-      <ProjectModal
-        project={activeProject}
-        onClose={() => setSelectedProjectId(null)}
-      />
-
-      {/* 5. Resume Viewer Modal with Download Button Inside */}
-      <ResumeViewerModal
-        isOpen={isResumeViewerOpen}
-        onClose={() => setIsResumeViewerOpen(false)}
-      />
-    </div>
+      </div>
+    </MotionConfig>
   );
 }
 

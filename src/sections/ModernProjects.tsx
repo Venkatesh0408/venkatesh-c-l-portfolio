@@ -1,36 +1,80 @@
-import React from 'react';
+import React, { useState, useMemo } from 'react';
+import { motion } from 'framer-motion';
 import { ExternalLink, Award, AlertTriangle, ArrowUpRight } from 'lucide-react';
-import { projectsData } from '../data/projects';
+import { projectsData, ProjectTrack } from '../data/projects';
 import { GithubIcon } from '../components/ui/Icons';
 import { DemoHoverMenu } from '../components/project/DemoHoverMenu';
+import { filterProjectsByTrack } from '../utils/portfolioHelpers';
 
-interface ModernProjectsProps {
-  onOpenProjectModal?: (projectId: string) => void;
-}
+const TRACK_OPTIONS: readonly ProjectTrack[] = ['All', 'Robotics & Automation', 'Software & AI'];
 
-export const ModernProjects: React.FC<ModernProjectsProps> = () => {
+export const ModernProjects: React.FC = () => {
+  const [activeTrack, setActiveTrack] = useState<ProjectTrack>('All');
+
+  const visibleProjects = useMemo(
+    () => filterProjectsByTrack(projectsData, activeTrack),
+    [activeTrack]
+  );
+
   return (
     <section id="projects" className="py-20 relative bg-black border-t border-neutral-800">
       <div className="absolute inset-0 tech-grid opacity-10 pointer-events-none" />
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative">
         
-        {/* Section Heading */}
-        <div className="max-w-3xl mb-12">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-neutral-900 border border-neutral-700 text-white text-xs font-mono font-bold uppercase tracking-wider mb-3">
-            <span>04 // Projects</span>
+        {/* Section Heading & Filter Tabs */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+          <div className="max-w-2xl">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-neutral-900 border border-neutral-700 text-white text-xs font-mono font-bold uppercase tracking-wider mb-3">
+              <span>04 // Projects</span>
+            </div>
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+              Projects
+            </h2>
+            <p className="mt-2 text-neutral-400 text-sm sm:text-base leading-relaxed">
+              Engineering projects developed across robotics, embedded systems, industrial automation, and software.
+            </p>
           </div>
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
-            Projects
-          </h2>
-          <p className="mt-2 text-neutral-400 text-sm sm:text-base leading-relaxed">
-            Engineering projects developed across robotics, embedded systems, industrial automation, and software.
-          </p>
+
+          {/* Interactive Track Filter */}
+          <div
+            role="tablist"
+            aria-label="Filter projects by discipline"
+            className="inline-flex flex-wrap items-center gap-1.5 p-1.5 rounded-xl bg-neutral-950 border border-neutral-800 font-mono text-xs self-start"
+          >
+            {TRACK_OPTIONS.map((track) => {
+              const isSelected = activeTrack === track;
+              const count = filterProjectsByTrack(projectsData, track).length;
+              return (
+                <button
+                  key={track}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  onClick={() => setActiveTrack(track)}
+                  className={`relative px-3 py-1.5 rounded-lg font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                    isSelected ? 'text-black' : 'text-neutral-400 hover:text-white'
+                  }`}
+                >
+                  {isSelected && (
+                    <motion.span
+                      layoutId="projects-track-pill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 rounded-lg bg-white"
+                    />
+                  )}
+                  <span className="relative z-10">
+                    {track} ({count})
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Projects List - Clean, compact, no image space or blank areas */}
         <div className="space-y-8">
-          {projectsData.map((project) => {
+          {visibleProjects.map((project) => {
             const isFlagship = project.id === 'submersible-micro-robot';
 
             return (
@@ -39,7 +83,7 @@ export const ModernProjects: React.FC<ModernProjectsProps> = () => {
                 className={`rounded-2xl bg-neutral-950 border p-6 sm:p-8 transition-all duration-200 relative ${
                   isFlagship
                     ? 'border-neutral-700 hover:border-white shadow-[0_4px_30px_rgba(255,255,255,0.05)]'
-                    : 'border-neutral-850 hover:border-neutral-600'
+                    : 'border-neutral-800 hover:border-neutral-600'
                 }`}
               >
                 {/* Header: Title, Category, and Action URLs */}
@@ -101,10 +145,24 @@ export const ModernProjects: React.FC<ModernProjectsProps> = () => {
                   </div>
                 </div>
 
+                {/* Tech Stack Chips */}
+                {project.tags.length > 0 && (
+                  <div className="mt-4 flex flex-wrap gap-1.5 font-mono">
+                    {project.tags.map((tag) => (
+                      <span
+                        key={tag}
+                        className="px-2.5 py-0.5 rounded-md bg-neutral-900 border border-neutral-800 text-[11px] text-neutral-300"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
                 {/* Brief Explanation in Points */}
                 <div className="mt-5 space-y-3">
                   <span className="text-xs font-mono font-semibold uppercase tracking-wider text-neutral-400 block">
-                    Technical Overview & Implementation:
+                    Technical Overview &amp; Implementation:
                   </span>
                   <ul className="space-y-2 text-sm text-neutral-300">
                     {project.points.map((point, idx) => (

@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { Mail, Phone, MapPin, Send, Globe, MessageSquare } from 'lucide-react';
+import { Mail, Phone, MapPin, Globe } from 'lucide-react';
 import { profileData } from '../data/profile';
 import { projectsData } from '../data/projects';
 import { GithubIcon, LinkedinIcon, WhatsappIcon } from '../components/ui/Icons';
 import { DemoHoverMenu } from '../components/project/DemoHoverMenu';
+import { CopyButton } from '../components/ui/CopyButton';
 
 export const ModernContact: React.FC = () => {
   const flagshipDemoLinks = projectsData.find((p) => p.id === 'submersible-micro-robot')?.demoLinks;
@@ -31,7 +32,7 @@ export const ModernContact: React.FC = () => {
   };
 
   return (
-    <section id="contact" className="py-20 relative bg-black border-t border-neutral-800">
+    <section id="contact" className="py-20 relative z-20 bg-black border-t border-neutral-800">
       <div className="absolute inset-0 tech-grid opacity-10 pointer-events-none" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
@@ -52,37 +53,40 @@ export const ModernContact: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           
           {/* Left Column: Direct Links & Channels */}
-          <div className="lg:col-span-5 space-y-4">
+          <div className="lg:col-span-5 space-y-4 relative z-30">
             
-            <div className="hud-panel hud-corner rounded-3xl p-7 space-y-4 bg-neutral-950 border border-neutral-800">
+            <div className="hud-panel hud-corner z-30 rounded-3xl p-7 space-y-4 bg-neutral-950 border border-neutral-800">
               <h3 className="text-xs font-mono font-bold text-white uppercase tracking-wider pb-2 border-b border-neutral-800">
                 DIRECT CONTACT CHANNELS
               </h3>
 
               <div className="space-y-3">
                 {/* 1. Email */}
-                <a
-                  href={`mailto:${profileData.email}`}
-                  className="flex items-center gap-3.5 p-3 rounded-2xl bg-neutral-900 hover:bg-neutral-850 border border-neutral-800 hover:border-white text-neutral-300 hover:text-white transition-all group"
-                  title="Send direct email"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-neutral-800 flex items-center justify-center text-white shrink-0">
-                    <Mail className="w-4 h-4" />
-                  </div>
-                  <div className="overflow-hidden">
-                    <div className="text-[10px] text-neutral-400 font-mono font-bold uppercase">Email Address</div>
-                    <div className="text-xs sm:text-sm font-semibold truncate group-hover:text-white transition-colors">
-                      {profileData.email}
+                <div className="flex items-center justify-between gap-2 p-3 rounded-2xl bg-neutral-900 hover:bg-neutral-800/70 border border-neutral-800 hover:border-white text-neutral-300 transition-all group">
+                  <a
+                    href={`mailto:${profileData.email}`}
+                    className="flex items-center gap-3.5 min-w-0 flex-1 group-hover:text-white"
+                    title="Send direct email"
+                  >
+                    <div className="w-10 h-10 rounded-xl bg-neutral-800 flex items-center justify-center text-white shrink-0">
+                      <Mail className="w-4 h-4" />
                     </div>
-                  </div>
-                </a>
+                    <div className="overflow-hidden">
+                      <div className="text-[10px] text-neutral-400 font-mono font-bold uppercase">Email Address</div>
+                      <div className="text-xs sm:text-sm font-semibold truncate group-hover:text-white transition-colors">
+                        {profileData.email}
+                      </div>
+                    </div>
+                  </a>
+                  <CopyButton value={profileData.email} label="email address" />
+                </div>
 
                 {/* 2. WhatsApp Direct */}
                 <a
                   href="https://wa.me/918147134789"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-3.5 p-3 rounded-2xl bg-neutral-900 hover:bg-neutral-850 border border-neutral-800 hover:border-white text-neutral-300 hover:text-white transition-all group"
+                  className="flex items-center gap-3.5 p-3 rounded-2xl bg-neutral-900 hover:bg-neutral-800/70 border border-neutral-800 hover:border-white text-neutral-300 hover:text-white transition-all group"
                   title="Chat directly on WhatsApp"
                 >
                   <div className="w-10 h-10 rounded-xl bg-neutral-800 flex items-center justify-center text-white shrink-0">
@@ -97,21 +101,24 @@ export const ModernContact: React.FC = () => {
                 </a>
 
                 {/* 3. Phone */}
-                <a
-                  href={`tel:${profileData.phone}`}
-                  className="flex items-center gap-3.5 p-3 rounded-2xl bg-neutral-900 hover:bg-neutral-850 border border-neutral-800 hover:border-white text-neutral-300 hover:text-white transition-all group"
-                  title="Direct phone call"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-neutral-800 flex items-center justify-center text-white shrink-0">
-                    <Phone className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <div className="text-[10px] text-neutral-400 font-mono font-bold uppercase">Phone Number</div>
-                    <div className="text-xs sm:text-sm font-semibold group-hover:text-white transition-colors font-mono">
-                      {profileData.phone}
+                <div className="flex items-center justify-between gap-2 p-3 rounded-2xl bg-neutral-900 hover:bg-neutral-800/70 border border-neutral-800 hover:border-white text-neutral-300 transition-all group">
+                  <a
+                    href={`tel:${profileData.phone}`}
+                    className="flex items-center gap-3.5 min-w-0 flex-1 group-hover:text-white"
+                    title="Direct phone call"
+                  >
+                    <div className="w-10 h-10 rounded-xl bg-neutral-800 flex items-center justify-center text-white shrink-0">
+                      <Phone className="w-4 h-4" />
                     </div>
-                  </div>
-                </a>
+                    <div>
+                      <div className="text-[10px] text-neutral-400 font-mono font-bold uppercase">Phone Number</div>
+                      <div className="text-xs sm:text-sm font-semibold group-hover:text-white transition-colors font-mono">
+                        {profileData.phone}
+                      </div>
+                    </div>
+                  </a>
+                  <CopyButton value={profileData.phone} label="phone number" />
+                </div>
 
                 {/* 4. Location */}
                 <div className="flex items-center gap-3.5 p-3 rounded-2xl bg-neutral-900 border border-neutral-800 text-neutral-300">
@@ -128,9 +135,9 @@ export const ModernContact: React.FC = () => {
               </div>
 
               {/* Professional Links */}
-              <div className="pt-3 border-t border-neutral-800 space-y-2">
+              <div className="pt-3 border-t border-neutral-800 space-y-2 relative z-20">
                 <div className="text-[10px] text-neutral-400 font-mono uppercase tracking-wider">
-                  Professional Profiles & Projects
+                  Professional Profiles &amp; Projects
                 </div>
                 <div className="grid grid-cols-2 gap-2 font-mono text-xs">
                   <a
@@ -166,7 +173,7 @@ export const ModernContact: React.FC = () => {
                       label="Project Demo (Vercel / Render)"
                       variant="card"
                       align="left"
-                      direction="up"
+                      direction="down"
                       icon={<Globe className="w-4 h-4 text-white" />}
                       className="col-span-2 w-full"
                     />
@@ -178,7 +185,7 @@ export const ModernContact: React.FC = () => {
           </div>
 
           {/* Right Column: User Choice Form (Email vs WhatsApp) */}
-          <div className="lg:col-span-7">
+          <div className="lg:col-span-7 relative z-10">
             <div className="hud-panel hud-corner rounded-3xl p-7 sm:p-8 bg-neutral-950 border border-neutral-800">
               
               {/* Channel Selector Header */}

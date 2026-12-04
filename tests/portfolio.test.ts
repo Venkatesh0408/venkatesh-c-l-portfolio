@@ -1,0 +1,133 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import {
+  extractHostname,
+  filterProjectsByTrack,
+  PORTFOLIO_SECTIONS,
+} from '../src/utils/portfolioHelpers.ts';
+import { projectsData } from '../src/data/projects.ts';
+import { awardsList } from '../src/data/achievements.ts';
+import { profileData } from '../src/data/profile.ts';
+import { educationData } from '../src/data/education.ts';
+import { experienceData } from '../src/data/experience.ts';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const repoRoot = path.resolve(__dirname, '..');
+const publicDir = path.join(repoRoot, 'public');
+const srcDir = path.join(repoRoot, 'src');
+
+function collectFiles(dir: string, extFilter: string[]): string[] {
+  const results: string[] = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const fullPath = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...collectFiles(fullPath, extFilter));
+    } else if (extFilter.some((ext) => entry.name.endsWith(ext))) {
+      results.push(fullPath);
+    }
+  }
+  return results;
+}
+
+describe('portfolioHelpers utilities', () => {
+  it('extractHostname extracts clean domain for valid and fallback URLs', () => {
+    assert.equal(
+      extractHostname('https://submersible-micro-robot.vercel.app/'),
+      'submersible-micro-robot.vercel.app'
+    );
+    assert.equal(
+      extractHostname('https://submersible-micro-robot.onrender.com/dashboard?view=1'),
+      'submersible-micro-robot.onrender.com'
+    );
+    assert.equal(extractHostname('  http://localhost:4173/preview '), 'localhost');
+    assert.equal(extractHostname(''), '');
+    assert.equal(extractHostname('   '), '');
+    assert.equal(extractHostname('demo.example.com/live'), 'demo.example.com');
+  });
+
+  it('filterProjectsByTrack filters accurately without mutating source data', () => {
+    const all = filterProjectsByTrack(projectsData, 'All');
+    assert.equal(all.length, projectsData.length);
+    assert.notEqual(all, projectsData);
+
+    const robotics = filterProjectsByTrack(projectsData, 'Robotics & Automation');
+    assert.equal(robotics.length, 3);
+    assert.ok(robotics.every((p) => p.track === 'Robotics & Automation'));
+
+    const software = filterProjectsByTrack(projectsData, 'Software & AI');
+    assert.equal(software.length, 1);
+    assert.equal(software[0]?.id, 'ai-health-assistant');
+  });
+
+  it('PORTFOLIO_SECTIONS maintains unique ordered section IDs', () => {
+    const ids = PORTFOLIO_SECTIONS.map((s) => s.id);
+    assert.equal(new Set(ids).size, ids.length);
+    assert.equal(ids[0], 'hero');
+    assert.equal(ids[ids.length - 1], 'contact');
+  });
+});
+
+describe('portfolio data & asset integrity', () => {
+  it('verifies all certificate, trophy, and resume assets exist and are non-empty on disk', () => {
+    const resumeFile = path.join(publicDir, profileData.resumeUrl.replace(/^\//, ''));
+    assert.ok(fs.existsSync(resumeFile), `Missing resume file: ${resumeFile}`);
+    assert.ok(fs.statSync(resumeFile).size > 1000, 'Resume PDF unexpectedly small');
+
+    for (const award of awardsList) {
+      if (award.category === 'Award') {
+        assert.ok(award.scanUrl, `Award ${award.id} missing scanUrl`);
+        assert.ok(award.pdfUrl, `Award ${award.id} missing pdfUrl`);
+      }
+      for (const relUrl of [award.scanUrl, award.pdfUrl]) {
+        if (!relUrl) continue;
+        const assetPath = path.join(publicDir, relUrl.replace(/^\//, ''));
+        assert.ok(fs.existsSync(assetPath), `Missing award asset: ${assetPath}`);
+        assert.ok(fs.statSync(assetPath).size > 1000, `Empty/corrupt award asset: ${assetPath}`);
+      }
+    }
+  });
+
+  it('prevents duplicate verifiedNote text inside project bullet points', () => {
+    for (const project of projectsData) {
+      if (!project.verifiedNote) continue;
+      assert.ok(
+        !project.points.includes(project.verifiedNote),
+        `Duplicate verifiedNote repeated in points for ${project.id}`
+      );
+    }
+  });
+
+  it('keeps profile stats synchronized with project, education, and experience records', () => {
+    assert.equal(profileData.stats.projectsCount, String(projectsData.length));
+    assert.ok(educationData.some((e) => e.score.includes(profileData.stats.cgpaBe)));
+    assert.equal(experienceData.length, 2);
+  });
+});
+
+describe('code & stylesheet hygiene invariants', () => {
+  it('contains zero undefined neutral-750/neutral-850 tokens or stale preloads', () => {
+    const tsxFiles = collectFiles(srcDir, ['.ts', '.tsx']);
+    for (const file of tsxFiles) {
+      const content = fs.readFileSync(file, 'utf8');
+      assert.ok(!/neutral-(750|850)/.test(content), `Undefined Tailwind neutral token in ${file}`);
+      assert.ok(!/:\s*any\b/.test(content), `Explicit any annotation found in ${file}`);
+    }
+
+    const html = fs.readFileSync(path.join(repoRoot, 'index.html'), 'utf8');
+    assert.ok(
+      !html.includes('kali-portfolio-background.png'),
+      'index.html still preloads unused kali-portfolio-background.png'
+    );
+    assert.ok(!html.includes('#060913'), 'index.html still contains stale non-black body color');
+
+    const heroSource = fs.readFileSync(path.join(srcDir, 'sections', 'ModernHero.tsx'), 'utf8');
+    assert.ok(
+      !heroSource.includes('<section id="hero" className="relative min-h-[660px] lg:min-h-[720px] flex items-center pt-24 pb-16 overflow-hidden'),
+      'Hero <section> must not use vertical overflow-hidden that clips popovers'
+    );
+  });
+});

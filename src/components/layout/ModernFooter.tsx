@@ -1,7 +1,8 @@
 import React from 'react';
 import { Mail, Phone, MapPin, ArrowUp, ShieldCheck } from 'lucide-react';
 import { profileData } from '../../data/profile';
-import { GithubIcon, LinkedinIcon } from '../ui/Icons';
+import { PORTFOLIO_SECTIONS } from '../../utils/portfolioHelpers';
+import { GithubIcon, LinkedinIcon, WhatsappIcon } from '../ui/Icons';
 
 interface ModernFooterProps {
   onNavigate: (sectionId: string) => void;
@@ -20,12 +21,12 @@ export const ModernFooter: React.FC<ModernFooterProps> = ({ onNavigate }) => {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-12">
           {/* Identity & summary */}
           <div className="md:col-span-2 space-y-3.5">
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2.5">
               <span className="text-white font-black text-lg tracking-tight">
                 {profileData.name}
               </span>
               <span className="px-2.5 py-0.5 rounded text-[10px] font-mono font-bold bg-neutral-900 text-white border border-neutral-700">
-                ROBOTICS & AUTOMATION
+                ROBOTICS &amp; AUTOMATION
               </span>
             </div>
             <p className="text-neutral-400 text-xs leading-relaxed max-w-md">
@@ -34,7 +35,7 @@ export const ModernFooter: React.FC<ModernFooterProps> = ({ onNavigate }) => {
             </p>
             <div className="flex items-center gap-2 text-neutral-300 text-xs font-mono font-medium pt-1">
               <ShieldCheck className="w-4 h-4 shrink-0 text-white" />
-              <span>Verified academic & industrial records (1st Prize Innovex 2026)</span>
+              <span>Verified academic &amp; industrial records (1st Prize Innovex 2026)</span>
             </div>
           </div>
 
@@ -45,23 +46,14 @@ export const ModernFooter: React.FC<ModernFooterProps> = ({ onNavigate }) => {
               PORTFOLIO_INDEX
             </h4>
             <ul className="space-y-2 font-mono text-xs">
-              {[
-                { id: 'hero', label: '00 // Home' },
-                { id: 'about', label: '01 // About' },
-                { id: 'education', label: '02 // Education' },
-                { id: 'experience', label: '03 // Experience' },
-                { id: 'projects', label: '04 // Projects' },
-                { id: 'skills', label: '05 // Skills' },
-                { id: 'achievements', label: '06 // Achievements' },
-                { id: 'languages', label: '07 // Languages' },
-                { id: 'contact', label: '08 // Contact' },
-              ].map((item) => (
+              {PORTFOLIO_SECTIONS.map((item) => (
                 <li key={item.id}>
                   <button
+                    type="button"
                     onClick={() => onNavigate(item.id)}
                     className="hover:text-white transition-colors text-left cursor-pointer"
                   >
-                    {item.label}
+                    {item.code} // {item.label}
                   </button>
                 </li>
               ))}
@@ -98,6 +90,7 @@ export const ModernFooter: React.FC<ModernFooterProps> = ({ onNavigate }) => {
                 href={profileData.github}
                 target="_blank"
                 rel="noopener noreferrer"
+                aria-label="GitHub Profile"
                 className="w-8 h-8 rounded-lg bg-neutral-900 border border-neutral-800 flex items-center justify-center text-neutral-300 hover:text-white hover:border-white transition-all"
                 title="GitHub Profile"
               >
@@ -107,6 +100,7 @@ export const ModernFooter: React.FC<ModernFooterProps> = ({ onNavigate }) => {
                 href={profileData.linkedin}
                 target="_blank"
                 rel="noopener noreferrer"
+                aria-label="LinkedIn Profile"
                 className="w-8 h-8 rounded-lg bg-neutral-900 border border-neutral-800 flex items-center justify-center text-neutral-300 hover:text-white hover:border-white transition-all"
                 title="LinkedIn Profile"
               >
@@ -117,10 +111,11 @@ export const ModernFooter: React.FC<ModernFooterProps> = ({ onNavigate }) => {
                   href={profileData.whatsapp}
                   target="_blank"
                   rel="noopener noreferrer"
+                  aria-label="WhatsApp Chat"
                   className="w-8 h-8 rounded-lg bg-neutral-900 border border-neutral-800 flex items-center justify-center text-neutral-300 hover:text-white hover:border-white transition-all"
                   title="WhatsApp Chat"
                 >
-                  <span className="text-[10px] font-bold font-mono">WA</span>
+                  <WhatsappIcon className="w-4 h-4" />
                 </a>
               )}
             </div>
@@ -130,10 +125,11 @@ export const ModernFooter: React.FC<ModernFooterProps> = ({ onNavigate }) => {
         {/* Bottom bar */}
         <div className="pt-8 border-t border-neutral-900 flex flex-col sm:flex-row items-center justify-between gap-4 font-mono text-[11px]">
           <p className="text-neutral-500 text-center sm:text-left">
-            © {new Date().getFullYear()} {profileData.name} • Robotics & Automation Engineer Portfolio.
+            © {new Date().getFullYear()} {profileData.name} • Robotics &amp; Automation Engineer Portfolio.
           </p>
 
           <button
+            type="button"
             onClick={scrollToTop}
             className="flex items-center gap-1.5 text-neutral-400 hover:text-white transition-colors cursor-pointer"
           >

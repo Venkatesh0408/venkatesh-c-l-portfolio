@@ -1,9 +1,11 @@
 import React from 'react';
-import { FileText, ArrowRight, Mail, Phone, Award, CheckCircle2, Globe, Eye } from 'lucide-react';
+import { ArrowRight, Mail, Award, CheckCircle2, Globe, Eye } from 'lucide-react';
 import { profileData } from '../data/profile';
+import { educationData } from '../data/education';
 import { projectsData } from '../data/projects';
 import { GithubIcon, LinkedinIcon } from '../components/ui/Icons';
 import { DemoHoverMenu } from '../components/project/DemoHoverMenu';
+import { CopyButton } from '../components/ui/CopyButton';
 
 interface ModernHeroProps {
   onExploreProjects: () => void;
@@ -18,15 +20,15 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
 }) => {
   const flagshipDemoLinks = projectsData.find((p) => p.id === 'submersible-micro-robot')?.demoLinks;
   return (
-    <section id="hero" className="relative min-h-[660px] lg:min-h-[720px] flex items-center pt-24 pb-16 overflow-hidden bg-black">
+    <section id="hero" className="relative z-20 min-h-[660px] lg:min-h-[720px] flex items-center pt-24 pb-16 overflow-x-clip bg-black">
       {/* Subtle Monochrome Technical Grid */}
-      <div className="absolute inset-0 tech-grid opacity-20 pointer-events-none" />
+      <div className="absolute inset-0 tech-grid opacity-20 pointer-events-none overflow-hidden" />
 
       <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           
           {/* Left Column: Identity & Objective */}
-          <div className="lg:col-span-7 space-y-5">
+          <div className="lg:col-span-7 space-y-5 relative z-30">
             
             {/* Status Reticle Badge */}
             <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-neutral-900 border border-neutral-700 text-white text-xs font-mono font-semibold tracking-wide">
@@ -42,12 +44,22 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
               <div className="text-base sm:text-lg font-bold text-neutral-200 font-mono tracking-tight">
                 Robotics & Automation Engineer
               </div>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm text-neutral-400 font-mono">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs sm:text-sm text-neutral-400 font-mono">
                 <span>{profileData.location}</span>
                 <span className="text-neutral-600">•</span>
-                <span>{profileData.phone}</span>
+                <span className="inline-flex items-center gap-1.5">
+                  <a href={`tel:${profileData.phone}`} className="hover:text-white transition-colors">
+                    {profileData.phone}
+                  </a>
+                  <CopyButton value={profileData.phone} label="phone number" />
+                </span>
                 <span className="text-neutral-600">•</span>
-                <span>{profileData.email}</span>
+                <span className="inline-flex items-center gap-1.5">
+                  <a href={`mailto:${profileData.email}`} className="hover:text-white transition-colors break-all">
+                    {profileData.email}
+                  </a>
+                  <CopyButton value={profileData.email} label="email address" />
+                </span>
               </div>
             </div>
 
@@ -90,7 +102,7 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
             </div>
 
             {/* Professional Links */}
-            <div className="pt-3 border-t border-neutral-850 flex flex-wrap items-center gap-3 text-xs font-mono text-neutral-400">
+            <div className="pt-3 border-t border-neutral-800 flex flex-wrap items-center gap-3 text-xs font-mono text-neutral-400 relative z-20">
               <span className="font-bold text-white">Links:</span>
               <a
                 href={profileData.linkedin}
@@ -116,20 +128,20 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
                   label="Project Demo"
                   variant="pill"
                   align="left"
-                  direction="up"
+                  direction="down"
                   icon={<Globe className="w-3.5 h-3.5 text-white" />}
                 />
               )}
             </div>
           </div>
 
-          {/* Right Column: Academic & Credential Overview (Clearly defined one by one, no boxes) */}
+          {/* Right Column: Academic & Credential Overview synced from single source of truth */}
           <div className="lg:col-span-5 space-y-4">
             <div className="hud-panel hud-corner rounded-3xl p-6 relative border border-neutral-800 bg-neutral-950">
               <div className="flex items-center justify-between pb-3 border-b border-neutral-800 font-mono text-xs">
                 <span className="text-white font-bold flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-white" />
-                  ACADEMIC & CREDENTIAL PROFILE
+                  ACADEMIC &amp; CREDENTIAL PROFILE
                 </span>
                 <span className="text-neutral-400 text-[10px]">VERIFIED</span>
               </div>
@@ -145,57 +157,55 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
                 </div>
               </div>
 
-              {/* Clearly Defined One by One (No 2x2 grid boxes) */}
+              {/* Derived from educationData + profileData.stats */}
               <div className="space-y-2.5 text-xs font-mono">
-                <div className="flex items-center justify-between p-3 rounded-xl bg-neutral-900/60 border border-neutral-850">
-                  <div>
-                    <div className="text-white font-bold">B.E. – Robotics & Automation</div>
-                    <div className="text-[10px] text-neutral-400">Rajarajeswari College of Engineering • Pursuing</div>
-                  </div>
-                  <div className="text-right">
-                    <span className="text-[10px] text-neutral-400 block uppercase">CGPA</span>
-                    <span className="text-sm font-black text-white">7.8</span>
-                  </div>
-                </div>
+                {educationData.map((edu) => {
+                  const metricLabel =
+                    edu.id === 'be-robotics'
+                      ? 'CGPA'
+                      : edu.id === 'diploma-eee'
+                      ? 'Score / CGPA'
+                      : 'Percentage';
+                  const shortInstitution = edu.institution.split(',')[0].split(' (')[0];
+                  return (
+                    <div
+                      key={edu.id}
+                      className="flex items-center justify-between gap-3 p-3 rounded-xl bg-neutral-900/60 border border-neutral-800"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-white font-bold">{edu.degree}</div>
+                        <div className="text-[10px] text-neutral-400">
+                          {shortInstitution} • {edu.status}
+                        </div>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <span className="text-[10px] text-neutral-400 block uppercase">{metricLabel}</span>
+                        <span className="text-sm font-black text-white whitespace-nowrap">
+                          {edu.score.replace('CGPA: ', '')}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
 
-                <div className="flex items-center justify-between p-3 rounded-xl bg-neutral-900/60 border border-neutral-850">
-                  <div>
-                    <div className="text-white font-bold">Diploma – Electrical & Electronics</div>
-                    <div className="text-[10px] text-neutral-400">MEI Polytechnic • Completed</div>
-                  </div>
-                  <div className="text-right">
-                    <span className="text-[10px] text-neutral-400 block uppercase">Score / CGPA</span>
-                    <span className="text-sm font-black text-white">75.40% | 8.29</span>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between p-3 rounded-xl bg-neutral-900/60 border border-neutral-850">
-                  <div>
-                    <div className="text-white font-bold">SSLC</div>
-                    <div className="text-[10px] text-neutral-400">Karnataka Secondary Education Board • Completed</div>
-                  </div>
-                  <div className="text-right">
-                    <span className="text-[10px] text-neutral-400 block uppercase">Percentage</span>
-                    <span className="text-sm font-black text-white">70.8%</span>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between p-3 rounded-xl bg-neutral-900/60 border border-neutral-850">
+                <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-neutral-900/60 border border-neutral-800">
                   <div>
                     <div className="text-white font-bold">Internships</div>
-                    <div className="text-[10px] text-neutral-400">Arrow Automation & XNG Automation</div>
+                    <div className="text-[10px] text-neutral-400">Arrow Automation &amp; XNG Automation</div>
                   </div>
-                  <div className="text-right">
+                  <div className="text-right shrink-0">
                     <span className="text-[10px] text-neutral-400 block uppercase">Duration</span>
-                    <span className="text-xs font-bold text-white">4 Mos + 3 Mos</span>
+                    <span className="text-xs font-bold text-white whitespace-nowrap">
+                      {profileData.stats.internshipDuration}
+                    </span>
                   </div>
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-neutral-950 border border-neutral-850 text-[11px] font-mono text-neutral-300">
+            <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-neutral-950 border border-neutral-800 text-[11px] font-mono text-neutral-300">
               <CheckCircle2 className="w-4 h-4 text-white shrink-0" />
-              <span>Verified Academic & Engineering Profile.</span>
+              <span>Verified Academic &amp; Engineering Profile.</span>
             </div>
           </div>
 

@@ -64,7 +64,7 @@ export const profileData: Profile = {
     diplomaScore: "75.40%",
     diplomaCgpa: "8.29",
     sslcScore: "70.8%",
-    internshipDuration: "8 Months Total",
+    internshipDuration: "4 Mos + 3 Mos",
     projectsCount: "4"
   }
 };

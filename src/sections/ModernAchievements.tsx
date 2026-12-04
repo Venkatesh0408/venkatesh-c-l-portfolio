@@ -1,23 +1,17 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Trophy, Wrench, CheckCircle2, X, Eye, Download, ExternalLink } from 'lucide-react';
 import { awardsList, AwardItem } from '../data/achievements';
+import { useModalAccessibility } from '../hooks/useModalAccessibility';
 
 export const ModernAchievements: React.FC = () => {
   const [selectedAward, setSelectedAward] = useState<AwardItem | null>(null);
+  const closeAwardModal = useCallback(() => setSelectedAward(null), []);
+
+  useModalAccessibility(Boolean(selectedAward), closeAwardModal);
 
   const awards = awardsList.filter(a => a.category === "Award");
   const workshops = awardsList.filter(a => a.category === "Workshop");
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setSelectedAward(null);
-    };
-    if (selectedAward) {
-      window.addEventListener('keydown', handleKeyDown);
-    }
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedAward]);
 
   return (
     <section id="achievements" className="py-20 relative bg-black border-t border-neutral-800">
@@ -28,73 +22,82 @@ export const ModernAchievements: React.FC = () => {
         {/* Section Heading */}
         <div className="max-w-3xl mb-12">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-neutral-900 border border-neutral-700 text-white text-xs font-mono font-bold uppercase tracking-wider mb-3">
-            <span>06 // Achievements & Workshops</span>
+            <span>06 // Achievements &amp; Workshops</span>
           </div>
           <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
-            Achievements & Workshops
+            Achievements &amp; Workshops
           </h2>
           <p className="mt-2 text-neutral-400 text-sm sm:text-base leading-relaxed">
             Collegiate awards, hackathons, and certified engineering workshops.
           </p>
         </div>
 
-        {/* Two Columns: Awards & Workshops */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        {/* Two Columns: Awards & Workshops (Equal height stretched on desktop) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
           
           {/* Awards & Achievements Column */}
-          <div className="lg:col-span-7 hud-panel hud-corner rounded-3xl p-7 space-y-4 bg-neutral-950 border border-neutral-800">
-            <div className="flex items-center gap-2 text-xs font-mono text-white font-bold uppercase tracking-wider pb-3 border-b border-neutral-800">
-              <Trophy className="w-4 h-4 text-white" />
-              <span>AWARDS & RECOGNITIONS</span>
+          <div className="lg:col-span-7 hud-panel hud-corner rounded-3xl p-7 flex flex-col justify-between h-full bg-neutral-950 border border-neutral-800">
+            <div className="space-y-4">
+              <div className="flex items-center gap-2 text-xs font-mono text-white font-bold uppercase tracking-wider pb-3 border-b border-neutral-800">
+                <Trophy className="w-4 h-4 text-white" />
+                <span>AWARDS &amp; RECOGNITIONS</span>
+              </div>
+
+              <ul className="space-y-3.5 pt-1">
+                {awards.map((award) => (
+                  <li
+                    key={award.id}
+                    className="p-3.5 rounded-2xl bg-neutral-900 border border-neutral-800 flex items-start justify-between gap-3 text-xs sm:text-sm text-neutral-200"
+                  >
+                    <div className="flex items-start gap-2.5">
+                      <span className="text-white font-bold font-mono mt-0.5">•</span>
+                      <span className="leading-relaxed">{award.title}</span>
+                    </div>
+
+                    {award.scanUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedAward(award)}
+                        className="shrink-0 px-2.5 py-1 rounded-lg bg-neutral-800 text-white hover:bg-white hover:text-black font-mono text-xs font-bold transition-all flex items-center gap-1 cursor-pointer border border-neutral-700"
+                        title={award.id === "sports" ? "View Award Trophies" : "View Certificate"}
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>View</span>
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
             </div>
 
-            <ul className="space-y-3.5 pt-1">
-              {awards.map((award) => (
-                <li
-                  key={award.id}
-                  className="p-3.5 rounded-2xl bg-neutral-900 border border-neutral-800 flex items-start justify-between gap-3 text-xs sm:text-sm text-neutral-200"
-                >
-                  <div className="flex items-start gap-2.5">
-                    <span className="text-white font-bold font-mono mt-0.5">•</span>
-                    <span className="leading-relaxed">{award.title}</span>
-                  </div>
-
-                  {award.scanUrl && (
-                    <button
-                      type="button"
-                      onClick={() => setSelectedAward(award)}
-                      className="shrink-0 px-2.5 py-1 rounded-lg bg-neutral-800 text-white hover:bg-white hover:text-black font-mono text-xs font-bold transition-all flex items-center gap-1 cursor-pointer border border-neutral-700"
-                      title={award.id === "sports" ? "View Award Trophies" : "View Certificate"}
-                    >
-                      <Eye className="w-3.5 h-3.5" />
-                      <span>View</span>
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
+            <div className="pt-4 mt-4 border-t border-neutral-800 flex items-center gap-1.5 text-neutral-400 text-xs font-mono">
+              <CheckCircle2 className="w-4 h-4 text-white" />
+              <span>Verified Certificates &amp; Trophy Records</span>
+            </div>
           </div>
 
           {/* Workshops & Activities Column */}
-          <div className="lg:col-span-5 hud-panel hud-corner rounded-3xl p-7 space-y-4 bg-neutral-950 border border-neutral-800">
-            <div className="flex items-center gap-2 text-xs font-mono text-white font-bold uppercase tracking-wider pb-3 border-b border-neutral-800">
-              <Wrench className="w-4 h-4 text-white" />
-              <span>WORKSHOPS & ACTIVITIES</span>
+          <div className="lg:col-span-5 hud-panel hud-corner rounded-3xl p-7 flex flex-col justify-between h-full bg-neutral-950 border border-neutral-800">
+            <div className="space-y-4">
+              <div className="flex items-center gap-2 text-xs font-mono text-white font-bold uppercase tracking-wider pb-3 border-b border-neutral-800">
+                <Wrench className="w-4 h-4 text-white" />
+                <span>WORKSHOPS &amp; ACTIVITIES</span>
+              </div>
+
+              <ul className="space-y-3.5 pt-1">
+                {workshops.map((workshop) => (
+                  <li
+                    key={workshop.id}
+                    className="p-3.5 rounded-2xl bg-neutral-900 border border-neutral-800 flex items-start gap-2.5 text-xs sm:text-sm text-neutral-200"
+                  >
+                    <span className="text-white font-bold font-mono mt-0.5">•</span>
+                    <span className="leading-relaxed">{workshop.title}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
 
-            <ul className="space-y-3.5 pt-1">
-              {workshops.map((workshop) => (
-                <li
-                  key={workshop.id}
-                  className="p-3.5 rounded-2xl bg-neutral-900 border border-neutral-800 flex items-start gap-2.5 text-xs sm:text-sm text-neutral-200"
-                >
-                  <span className="text-white font-bold font-mono mt-0.5">•</span>
-                  <span className="leading-relaxed">{workshop.title}</span>
-                </li>
-              ))}
-            </ul>
-
-            <div className="pt-3 border-t border-neutral-850 flex items-center gap-1.5 text-neutral-400 text-xs font-mono">
+            <div className="pt-4 mt-4 border-t border-neutral-800 flex items-center gap-1.5 text-neutral-400 text-xs font-mono">
               <CheckCircle2 className="w-4 h-4 text-white" />
               <span>Certified Technical Participation</span>
             </div>
@@ -107,11 +110,14 @@ export const ModernAchievements: React.FC = () => {
           {selectedAward && selectedAward.scanUrl && (
             <motion.div
               key="cert-backdrop"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="cert-modal-title"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
-              onClick={() => setSelectedAward(null)}
+              onClick={closeAwardModal}
               className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-6"
             >
               <motion.div
@@ -123,12 +129,12 @@ export const ModernAchievements: React.FC = () => {
                 onClick={(e) => e.stopPropagation()}
                 className="relative max-w-3xl w-full bg-neutral-950 border border-neutral-700 rounded-2xl overflow-hidden shadow-2xl"
               >
-                <div className="px-4 sm:px-5 py-3.5 bg-neutral-900 border-b border-neutral-800 flex items-center justify-between gap-3">
+                <div className="px-4 sm:px-5 py-3.5 bg-neutral-900 border-b border-neutral-800 flex items-start sm:items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <span className="text-xs sm:text-sm font-bold text-white font-mono block truncate">
+                    <span id="cert-modal-title" className="text-xs sm:text-sm font-bold text-white font-mono block leading-snug">
                       {selectedAward.title}
                     </span>
-                    <span className="text-[10px] text-neutral-400 font-mono uppercase tracking-wider">
+                    <span className="text-[10px] text-neutral-400 font-mono uppercase tracking-wider mt-0.5 block">
                       {selectedAward.id === "sports" ? "Verified Award & Trophies" : "Verified Certificate"}
                     </span>
                   </div>
@@ -159,7 +165,8 @@ export const ModernAchievements: React.FC = () => {
                     )}
                     <button
                       type="button"
-                      onClick={() => setSelectedAward(null)}
+                      onClick={closeAwardModal}
+                      aria-label="Close certificate preview"
                       className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-neutral-800 transition-colors cursor-pointer"
                       title="Close (ESC)"
                     >
