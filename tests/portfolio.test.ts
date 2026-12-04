@@ -9,6 +9,15 @@ import {
   filterProjectsByTrack,
   PORTFOLIO_SECTIONS,
 } from '../src/utils/portfolioHelpers.ts';
+import {
+  AGENT_CURSORS,
+  ASSEMBLY_SLOTS,
+  TOTAL_BUILD_DURATION_MS,
+  computeCursorPose,
+  getSlotStage,
+  getActiveTickerLogs,
+  type ElementRect,
+} from '../src/utils/agentBuildTimeline.ts';
 import { projectsData } from '../src/data/projects.ts';
 import { awardsList } from '../src/data/achievements.ts';
 import { profileData } from '../src/data/profile.ts';
@@ -162,5 +171,67 @@ describe('code & stylesheet hygiene invariants', () => {
       !heroSource.includes('<section id="hero" className="relative min-h-[660px] lg:min-h-[720px] flex items-center pt-24 pb-16 overflow-hidden'),
       'Hero <section> must not use vertical overflow-hidden that clips popovers'
     );
+  });
+});
+
+describe('10-agent 10s build timeline & Canva asset verification', () => {
+  it('verifies Canva engineering blueprint asset exists and is valid size on disk', () => {
+    const bannerPath = path.join(publicDir, 'assets', 'canva-engineering-blueprint.png');
+    assert.ok(fs.existsSync(bannerPath), 'Missing Canva blueprint PNG in public/assets/');
+    assert.ok(fs.statSync(bannerPath).size > 10000, 'Canva blueprint PNG unexpectedly small');
+  });
+
+  it('configures all 10 unique cursors finishing within the 10-second duration', () => {
+    assert.equal(AGENT_CURSORS.length, 10);
+    assert.equal(TOTAL_BUILD_DURATION_MS, 10000);
+
+    const agentIds = new Set(AGENT_CURSORS.map((a) => a.id));
+    assert.equal(agentIds.size, 10);
+
+    for (const agentId of agentIds) {
+      const assigned = ASSEMBLY_SLOTS.filter((s) => s.agentId === agentId);
+      assert.ok(assigned.length >= 1, `Agent ${agentId} has no assigned UI slot`);
+    }
+
+    for (const slot of ASSEMBLY_SLOTS) {
+      assert.ok(slot.wireframeAtMs < slot.snapAtMs, `Slot ${slot.slotId} wireframe must precede snap`);
+      assert.ok(slot.snapAtMs <= TOTAL_BUILD_DURATION_MS, `Slot ${slot.slotId} exceeds 10s duration`);
+    }
+  });
+
+  it('transitions slot stages deterministically across assembly and resets in idle/completed', () => {
+    assert.equal(getSlotStage('hero-title', 0, 'idle'), 'snapped');
+    assert.equal(getSlotStage('hero-title', 0, 'completed'), 'snapped');
+    assert.equal(getSlotStage('hero-title', 500, 'assembling'), 'hidden');
+    assert.equal(getSlotStage('hero-title', 2000, 'assembling'), 'wireframe');
+    assert.equal(getSlotStage('hero-title', 4000, 'assembling'), 'snapped');
+  });
+
+  it('computes finite, viewport-clamped poses for all 10 cursors on desktop and mobile', () => {
+    const mockRects = new Map<string, ElementRect>([
+      ['nav-brand', { left: 20, top: 16, width: 170, height: 32 }],
+      ['hero-title', { left: 32, top: 190, width: 520, height: 110 }],
+      ['below-projects-final', { left: 0, top: 2400, width: 1200, height: 900 }],
+    ]);
+
+    const viewports = [
+      { width: 1440, height: 900 },
+      { width: 390, height: 844 },
+    ];
+    const sampleTimes = [0, 500, 2500, 5000, 8500, 10000];
+
+    for (const vp of viewports) {
+      for (const t of sampleTimes) {
+        for (const cursor of AGENT_CURSORS) {
+          const pose = computeCursorPose(cursor.id, mockRects, t, vp);
+          assert.ok(Number.isFinite(pose.x) && Number.isFinite(pose.y), `Non-finite pose for ${cursor.id}`);
+          assert.ok(pose.x >= 0 && pose.x <= vp.width, `Cursor ${cursor.id} x out of bounds: ${pose.x}`);
+          assert.ok(pose.y >= 0 && pose.y <= vp.height, `Cursor ${cursor.id} y out of bounds: ${pose.y}`);
+          assert.ok(pose.opacity >= 0 && pose.opacity <= 1);
+        }
+      }
+    }
+
+    assert.ok(getActiveTickerLogs(5000, 4).length === 4);
   });
 });

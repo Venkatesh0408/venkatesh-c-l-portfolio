@@ -1,10 +1,17 @@
-import { useEffect } from 'react';
+import React, { useEffect } from 'react';
+
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /**
- * Binds Escape dismissal and locks document scroll while a dialog modal is open,
- * restoring focus to the triggering element on close.
+ * Binds Escape dismissal, locks document scroll, traps Tab focus inside the modal
+ * when dialogRef is provided, and restores focus to the triggering element on close.
  */
-export function useModalAccessibility(isOpen: boolean, onClose: () => void): void {
+export function useModalAccessibility(
+  isOpen: boolean,
+  onClose: () => void,
+  dialogRef?: React.RefObject<HTMLElement | null>
+): void {
   useEffect(() => {
     if (!isOpen) return;
 
@@ -13,10 +20,35 @@ export function useModalAccessibility(isOpen: boolean, onClose: () => void): voi
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
+    // Move focus into the dialog if not already inside
+    const dialogEl = dialogRef?.current;
+    if (dialogEl && !dialogEl.contains(document.activeElement)) {
+      const firstFocusable = dialogEl.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
+      (firstFocusable ?? dialogEl).focus();
+    }
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
         onClose();
+        return;
+      }
+
+      if (event.key === 'Tab' && dialogEl) {
+        const focusables = Array.from(
+          dialogEl.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
+        ).filter((el) => el.offsetParent !== null);
+        if (focusables.length === 0) return;
+
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     };
 
@@ -26,5 +58,5 @@ export function useModalAccessibility(isOpen: boolean, onClose: () => void): voi
       document.body.style.overflow = previousOverflow;
       previouslyFocused?.focus();
     };
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, dialogRef]);
 }

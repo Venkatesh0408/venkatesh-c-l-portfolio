@@ -3,6 +3,7 @@ import { MotionConfig } from 'framer-motion';
 import { ModernNavbar } from './components/layout/ModernNavbar';
 import { ModernFooter } from './components/layout/ModernFooter';
 import { ModernHero } from './sections/ModernHero';
+import { EngineeringBlueprintBanner } from './sections/EngineeringBlueprintBanner';
 import { ModernAbout } from './sections/ModernAbout';
 import { ModernEducation } from './sections/ModernEducation';
 import { ModernExperience } from './sections/ModernExperience';
@@ -12,6 +13,9 @@ import { ModernAchievements } from './sections/ModernAchievements';
 import { ModernLanguages } from './sections/ModernLanguages';
 import { ModernContact } from './sections/ModernContact';
 import { ResumeViewerModal } from './components/resume/ResumeViewerModal';
+import { AgentBuildProvider } from './contexts/AgentBuildContext';
+import { AgentSwarmOverlay } from './components/agent/AgentSwarmOverlay';
+import { AssemblySlot } from './components/agent/AssemblySlot';
 import { AlertTriangle } from 'lucide-react';
 import { PORTFOLIO_SECTIONS } from './utils/portfolioHelpers';
 
@@ -70,16 +74,18 @@ export function AppContent() {
 
   // Hash navigation on mount
   useEffect(() => {
-    if (typeof window !== 'undefined' && window.location.hash) {
-      const targetId = window.location.hash.replace('#', '');
-      const el = document.getElementById(targetId);
-      if (el) {
-        setTimeout(() => {
-          el.scrollIntoView({ behavior: 'smooth' });
-          setActiveSection(targetId);
-        }, 300);
-      }
-    }
+    if (typeof window === 'undefined' || !window.location.hash) return;
+    const targetId = window.location.hash.replace('#', '');
+    const el = document.getElementById(targetId);
+    if (!el) return;
+
+    const prefersReduced =
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const timer = window.setTimeout(() => {
+      el.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth' });
+      setActiveSection(targetId);
+    }, 300);
+    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -90,7 +96,10 @@ export function AppContent() {
 
       for (let i = sectionIds.length - 1; i >= 0; i--) {
         const el = document.getElementById(sectionIds[i]);
-        if (el && el.offsetTop <= scrollPosition) {
+        if (!el) continue;
+        // Compute document-absolute top cleanly regardless of wrapper offsetParent
+        const docTop = el.getBoundingClientRect().top + window.scrollY;
+        if (docTop <= scrollPosition) {
           setActiveSection(sectionIds[i]);
           break;
         }
@@ -104,63 +113,70 @@ export function AppContent() {
   const scrollToSection = useCallback((sectionId: string) => {
     const el = document.getElementById(sectionId);
     if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
+      const prefersReduced =
+        typeof window !== 'undefined' &&
+        (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
+      el.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth' });
       setActiveSection(sectionId);
     }
   }, []);
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen bg-black text-white selection:bg-white selection:text-black relative font-sans">
-        <a
-          href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:bg-white focus:text-black focus:rounded-lg focus:font-mono focus:text-xs focus:font-bold"
-        >
-          Skip to content
-        </a>
+      <AgentBuildProvider>
+        <div className="min-h-screen bg-black text-white selection:bg-white selection:text-black relative font-sans">
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:bg-white focus:text-black focus:rounded-lg focus:font-mono focus:text-xs focus:font-bold"
+          >
+            Skip to content
+          </a>
 
-        {/* 1. Futuristic Glassmorphic Navigation Header */}
-        <ModernNavbar
-          activeSection={activeSection}
-          onNavigate={scrollToSection}
-          onViewResume={() => setIsResumeViewerOpen(true)}
-        />
+          {/* 10-Pointer Autonomous Build Overlay (active only on Watch AI Build trigger) */}
+          <AgentSwarmOverlay />
 
-        {/* 2. Main Single-Page Sections */}
-        <main id="main-content" className="relative">
-          <ModernHero
-            onExploreProjects={() => scrollToSection('projects')}
-            onContactMe={() => scrollToSection('contact')}
+          {/* 1. Futuristic Glassmorphic Navigation Header */}
+          <ModernNavbar
+            activeSection={activeSection}
+            onNavigate={scrollToSection}
             onViewResume={() => setIsResumeViewerOpen(true)}
           />
 
-          <ModernAbout />
+          {/* 2. Main Single-Page Sections */}
+          <main id="main-content" className="relative">
+            <ModernHero
+              onExploreProjects={() => scrollToSection('projects')}
+              onContactMe={() => scrollToSection('contact')}
+              onViewResume={() => setIsResumeViewerOpen(true)}
+            />
 
-          <ModernEducation />
+            <AssemblySlot slotId="blueprint-banner" label="BLUEPRINT">
+              <EngineeringBlueprintBanner />
+            </AssemblySlot>
 
-          <ModernExperience />
+            <AssemblySlot slotId="below-about-edu" label="SECTIONS 01-03">
+              <ModernAbout />
+              <ModernEducation />
+              <ModernExperience />
+            </AssemblySlot>
 
-          <ModernProjects />
+            <AssemblySlot slotId="below-projects-final" label="SECTIONS 04-08">
+              <ModernProjects />
+              <ModernSkills />
+              <ModernAchievements />
+              <ModernLanguages />
+              <ModernContact />
+              <ModernFooter onNavigate={scrollToSection} />
+            </AssemblySlot>
+          </main>
 
-          <ModernSkills />
-
-          <ModernAchievements />
-
-          {/* Languages section placed in last after workshops and activities */}
-          <ModernLanguages />
-
-          <ModernContact />
-        </main>
-
-        {/* 3. Futuristic Engineering Footer */}
-        <ModernFooter onNavigate={scrollToSection} />
-
-        {/* 4. Resume Viewer Modal with Download Button Inside */}
-        <ResumeViewerModal
-          isOpen={isResumeViewerOpen}
-          onClose={() => setIsResumeViewerOpen(false)}
-        />
-      </div>
+          {/* 4. Resume Viewer Modal with Download Button Inside */}
+          <ResumeViewerModal
+            isOpen={isResumeViewerOpen}
+            onClose={() => setIsResumeViewerOpen(false)}
+          />
+        </div>
+      </AgentBuildProvider>
     </MotionConfig>
   );
 }
