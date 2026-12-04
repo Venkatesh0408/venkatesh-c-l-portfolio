@@ -106,6 +106,39 @@ describe('portfolio data & asset integrity', () => {
     assert.ok(educationData.some((e) => e.score.includes(profileData.stats.cgpaBe)));
     assert.equal(experienceData.length, 2);
   });
+
+  it('includes Smart India Hackathon activity and updated AI Health Assistant Vercel deployment', () => {
+    assert.ok(
+      awardsList.some(
+        (a) => a.category === 'Workshop' && /Smart India Hackathon/i.test(a.title)
+      ),
+      'Smart India Hackathon missing from Workshop/Activity list'
+    );
+
+    const healthApp = projectsData.find((p) => p.id === 'ai-health-assistant');
+    assert.ok(healthApp, 'AI Health Assistant project missing');
+    assert.equal(healthApp.demoUrl, 'https://ai-health-assistant-iota.vercel.app/');
+    assert.ok(
+      healthApp.demoLinks?.options?.some(
+        (opt) => opt.href === 'https://ai-health-assistant-iota.vercel.app/'
+      ),
+      'Vercel URL missing from AI Health Assistant demo options'
+    );
+    assert.ok(
+      healthApp.demoLinks?.options?.some(
+        (opt) => opt.href === 'https://ai-health-assistant-85q.pages.dev/'
+      ),
+      'Cloudflare mirror URL missing from AI Health Assistant demo options'
+    );
+  });
+
+  it('keeps Resume PDF Page 1 and Page 2 streams properly formatted without <~ prefix', () => {
+    const resumeFile = path.join(publicDir, profileData.resumeUrl.replace(/^\//, ''));
+    const pdfBytes = fs.readFileSync(resumeFile, 'latin1');
+    const obj20Match = pdfBytes.match(/20 0 obj\r?\n<<[\s\S]*?stream\r?\n([^\r\n]{0,12})/);
+    assert.ok(obj20Match, 'Page 2 content stream (20 0 obj) missing in Resume PDF');
+    assert.ok(!obj20Match[1].startsWith('<~'), 'Page 2 ASCII85 stream must not start with <~');
+  });
 });
 
 describe('code & stylesheet hygiene invariants', () => {

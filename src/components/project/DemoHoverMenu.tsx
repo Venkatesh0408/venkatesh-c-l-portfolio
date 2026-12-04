@@ -1,8 +1,14 @@
 import React, { useState, useRef, useEffect, useId } from 'react';
 import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
-import { ExternalLink, Zap, Server, Info, ChevronDown } from 'lucide-react';
-import { ProjectDemoLinks } from '../../data/projects';
+import { ExternalLink, Zap, Server, Cloud, Info, ChevronDown } from 'lucide-react';
+import { ProjectDemoLinks, DemoOption } from '../../data/projects';
 import { extractHostname } from '../../utils/portfolioHelpers';
+
+const OPTION_ICONS: Record<DemoOption['kind'], typeof Zap> = {
+  vercel: Zap,
+  render: Server,
+  cloudflare: Cloud,
+};
 
 export interface DemoHoverMenuProps {
   demoLinks: ProjectDemoLinks;
@@ -45,7 +51,7 @@ export const DemoHoverMenu: React.FC<DemoHoverMenuProps> = ({
 }) => {
   const [isHoverOpen, setIsHoverOpen] = useState(false);
   const [isPinned, setIsPinned] = useState(false);
-  const [hoveredOption, setHoveredOption] = useState<'vercel' | 'render' | null>(null);
+  const [hoveredOption, setHoveredOption] = useState<string | null>(null);
   const closeTimeoutRef = useRef<number | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const uniqueId = useId();
@@ -105,24 +111,34 @@ export const DemoHoverMenu: React.FC<DemoHoverMenuProps> = ({
     };
   }, []);
 
-  const options = [
-    {
-      id: 'vercel' as const,
-      title: 'Open on Vercel',
-      domain: extractHostname(demoLinks.vercelUrl),
-      badge: 'FAST • UI',
-      href: demoLinks.vercelUrl,
-      Icon: Zap,
-    },
-    {
-      id: 'render' as const,
-      title: 'Open on Render',
-      domain: extractHostname(demoLinks.renderUrl),
-      badge: 'BACKEND',
-      href: demoLinks.renderUrl,
-      Icon: Server,
-    },
-  ];
+  const resolvedOptions = (
+    demoLinks.options ?? [
+      {
+        id: 'vercel',
+        title: 'Open on Vercel',
+        badge: 'FAST • UI',
+        href: demoLinks.vercelUrl,
+        kind: 'vercel' as const,
+      },
+      ...(demoLinks.renderUrl
+        ? [
+            {
+              id: 'render',
+              title: 'Open on Render',
+              badge: 'BACKEND',
+              href: demoLinks.renderUrl,
+              kind: 'render' as const,
+            },
+          ]
+        : []),
+    ]
+  ).map((opt) => ({
+    ...opt,
+    domain: extractHostname(opt.href),
+    Icon: OPTION_ICONS[opt.kind],
+  }));
+
+  const headerTag = demoLinks.headerTag ?? 'Vercel / Render';
 
   const triggerClasses =
     variant === 'primary'
@@ -206,7 +222,7 @@ export const DemoHoverMenu: React.FC<DemoHoverMenuProps> = ({
                     Choose Live Demo
                   </span>
                   <span className="text-[9px] text-neutral-400 uppercase tracking-wider">
-                    Vercel / Render
+                    {headerTag}
                   </span>
                 </div>
 
@@ -215,7 +231,7 @@ export const DemoHoverMenu: React.FC<DemoHoverMenuProps> = ({
                   className="space-y-1.5 relative"
                   onMouseLeave={() => setHoveredOption(null)}
                 >
-                  {options.map((opt, idx) => {
+                  {resolvedOptions.map((opt, idx) => {
                     const isHovered = hoveredOption === opt.id;
                     const IconComponent = opt.Icon;
 
@@ -315,18 +331,20 @@ export const DemoHoverMenu: React.FC<DemoHoverMenuProps> = ({
                   })}
                 </div>
 
-                {/* Backend Notice Directly Beneath Both Options */}
-                <motion.div
-                  initial={{ opacity: 0, y: 4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.12, duration: 0.22 }}
-                  className="p-2.5 rounded-xl bg-black border border-neutral-800 flex items-start gap-2 font-mono"
-                >
-                  <Info className="w-3.5 h-3.5 text-white shrink-0 mt-0.5" />
-                  <p className="text-[10px] leading-relaxed text-neutral-300">
-                    <span className="text-white font-bold">Backend Note:</span> {demoLinks.backendNote}
-                  </p>
-                </motion.div>
+                {/* Backend Notice Directly Beneath Both Options (when provided) */}
+                {demoLinks.backendNote && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.12, duration: 0.22 }}
+                    className="p-2.5 rounded-xl bg-black border border-neutral-800 flex items-start gap-2 font-mono"
+                  >
+                    <Info className="w-3.5 h-3.5 text-white shrink-0 mt-0.5" />
+                    <p className="text-[10px] leading-relaxed text-neutral-300">
+                      <span className="text-white font-bold">Backend Note:</span> {demoLinks.backendNote}
+                    </p>
+                  </motion.div>
+                )}
               </div>
             </motion.div>
           )}

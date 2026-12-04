@@ -48,6 +48,11 @@ export const awardsList: AwardItem[] = [
     category: "Workshop"
   },
   {
+    id: "smart-india-hackathon",
+    title: "Participated in Smart India Hackathon",
+    category: "Workshop"
+  },
+  {
     id: "msme",
     title: "Participated in an MSME Hackathon",
     category: "Workshop"

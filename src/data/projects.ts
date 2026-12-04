@@ -1,9 +1,19 @@
 export type ProjectTrack = "All" | "Robotics & Automation" | "Software & AI";
 
+export interface DemoOption {
+  id: string;
+  title: string;
+  badge: string;
+  href: string;
+  kind: 'vercel' | 'render' | 'cloudflare';
+}
+
 export interface ProjectDemoLinks {
   vercelUrl: string;
-  renderUrl: string;
-  backendNote: string;
+  renderUrl?: string;
+  headerTag?: string;
+  backendNote?: string;
+  options?: DemoOption[];
 }
 
 export interface ProjectItem {
@@ -86,13 +96,33 @@ export const projectsData: ProjectItem[] = [
     title: "4. AI Health Assistant",
     category: "Digital Assistant & Software Systems",
     track: "Software & AI",
-    tags: ["AI Workflow", "Web App", "Cloudflare Pages"],
+    tags: ["AI Workflow", "Web App", "Vercel", "Cloudflare Pages"],
     points: [
       "Worked on an AI-assisted health information project and explored a digital assistant concept for health-related queries.",
       "Focused on presenting information through a user-friendly interface."
     ],
     githubUrl: "https://github.com/Venkatesh0408",
-    demoUrl: "https://ai-health-assistant-85q.pages.dev/",
+    demoUrl: "https://ai-health-assistant-iota.vercel.app/",
+    demoLinks: {
+      vercelUrl: "https://ai-health-assistant-iota.vercel.app/",
+      headerTag: "Vercel / Cloudflare",
+      options: [
+        {
+          id: "vercel",
+          title: "Open on Vercel",
+          badge: "PRIMARY",
+          href: "https://ai-health-assistant-iota.vercel.app/",
+          kind: "vercel"
+        },
+        {
+          id: "cloudflare",
+          title: "Open on Cloudflare",
+          badge: "PAGES MIRROR",
+          href: "https://ai-health-assistant-85q.pages.dev/",
+          kind: "cloudflare"
+        }
+      ]
+    },
     images: []
   }
 ];
