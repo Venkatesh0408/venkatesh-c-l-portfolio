@@ -337,5 +337,12 @@ describe('10-agent multi-section precision timeline & clean blueprint removal', 
       assert.ok(!/Watch AI Build|AI Build/i.test(src), `Manual AI Build label found in ${label}`);
       assert.ok(!/\bstartBuild\b/.test(src), `Manual startBuild trigger found in ${label}`);
     }
+
+    const overlaySource = fs.readFileSync(
+      path.join(srcDir, 'components', 'agent', 'AgentSwarmOverlay.tsx'),
+      'utf8'
+    );
+    assert.ok(!overlaySource.includes('10 AGENTS BUILDING'), 'Top "10 AGENTS BUILDING" bar must remain removed');
+    assert.ok(!overlaySource.includes('top-20'), 'Top-center HUD banner must not obstruct Hero/Navbar');
   });
 });
