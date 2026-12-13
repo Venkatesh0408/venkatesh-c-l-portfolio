@@ -103,6 +103,22 @@ describe('portfolio data & asset integrity', () => {
         assert.ok(fs.statSync(assetPath).size > 1000, `Empty/corrupt award asset: ${assetPath}`);
       }
     }
+
+    for (const project of projectsData) {
+      if (!project.reportUrl) continue;
+      const reportPath = path.join(publicDir, project.reportUrl.replace(/^\//, ''));
+      assert.ok(fs.existsSync(reportPath), `Missing project report PDF: ${reportPath}`);
+      assert.ok(fs.statSync(reportPath).size > 100000, `Project report unexpectedly small: ${reportPath}`);
+      const header = fs.readFileSync(reportPath, 'latin1').slice(0, 5);
+      assert.equal(header, '%PDF-', `Invalid PDF header in ${reportPath}`);
+    }
+
+    const flagship = projectsData.find((p) => p.id === 'submersible-micro-robot');
+    assert.equal(
+      flagship?.reportUrl,
+      '/assets/Autonomous_Submersible_Micro_Robot_Report.pdf',
+      'Submersible Micro Robot missing official project report PDF path'
+    );
   });
 
   it('prevents duplicate verifiedNote text inside project bullet points', () => {

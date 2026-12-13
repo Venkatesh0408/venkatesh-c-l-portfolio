@@ -1,9 +1,10 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { motion } from 'framer-motion';
-import { ExternalLink, Award, AlertTriangle, ArrowUpRight } from 'lucide-react';
-import { projectsData, ProjectTrack } from '../data/projects';
+import { ExternalLink, Award, AlertTriangle, ArrowUpRight, FileText } from 'lucide-react';
+import { projectsData, ProjectItem, ProjectTrack } from '../data/projects';
 import { GithubIcon } from '../components/ui/Icons';
 import { DemoHoverMenu } from '../components/project/DemoHoverMenu';
+import { PdfViewerModal } from '../components/ui/PdfViewerModal';
 import { filterProjectsByTrack } from '../utils/portfolioHelpers';
 import { AssemblySlot } from '../components/agent/AssemblySlot';
 import { TypedText } from '../components/agent/TypedText';
@@ -12,6 +13,8 @@ const TRACK_OPTIONS: readonly ProjectTrack[] = ['All', 'Robotics & Automation', 
 
 export const ModernProjects: React.FC = () => {
   const [activeTrack, setActiveTrack] = useState<ProjectTrack>('All');
+  const [selectedReportProject, setSelectedReportProject] = useState<ProjectItem | null>(null);
+  const closeReportModal = useCallback(() => setSelectedReportProject(null), []);
 
   const visibleProjects = useMemo(
     () => filterProjectsByTrack(projectsData, activeTrack),
@@ -99,10 +102,15 @@ export const ModernProjects: React.FC = () => {
                         {project.category}
                       </span>
                       {isFlagship && (
-                        <span className="px-2.5 py-0.5 rounded bg-white text-black font-bold flex items-center gap-1">
-                          <Award className="w-3.5 h-3.5" />
-                          <span>1st Prize Winner • Innovex 2026</span>
-                        </span>
+                        <>
+                          <span className="px-2.5 py-0.5 rounded bg-white text-black font-bold flex items-center gap-1">
+                            <Award className="w-3.5 h-3.5" />
+                            <span>1st Prize Winner • Innovex 2026</span>
+                          </span>
+                          <span className="px-2.5 py-0.5 rounded bg-neutral-900 text-neutral-200 border border-neutral-700 font-semibold">
+                            Team Leader • ICRRCE-2026
+                          </span>
+                        </>
                       )}
                     </div>
                     <h3 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
@@ -133,6 +141,17 @@ export const ModernProjects: React.FC = () => {
                           <ExternalLink className="w-3.5 h-3.5" />
                         </a>
                       )
+                    )}
+                    {project.reportUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedReportProject(project)}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-neutral-900 border border-neutral-700 text-neutral-100 hover:text-white hover:border-white transition-colors cursor-pointer"
+                        title="View and download official B.E. project report PDF"
+                      >
+                        <FileText className="w-3.5 h-3.5" />
+                        <span>Project Report</span>
+                      </button>
                     )}
                     {project.githubUrl && (
                       <a
@@ -196,6 +215,17 @@ export const ModernProjects: React.FC = () => {
         </div>
 
       </div>
+
+      <PdfViewerModal
+        isOpen={Boolean(selectedReportProject?.reportUrl)}
+        onClose={closeReportModal}
+        pdfUrl={selectedReportProject?.reportUrl ?? ''}
+        downloadFilename={selectedReportProject?.reportFilename ?? 'Project_Report.pdf'}
+        title={selectedReportProject?.reportTitle ?? selectedReportProject?.title ?? 'Project Report'}
+        subtitle={selectedReportProject?.reportSubtitle ?? 'Official Engineering Project Report • PDF'}
+        footerLabel="VTU / Rajarajeswari College of Engineering • Robotics & Automation"
+        downloadLabel="Download Report PDF"
+      />
     </section>
   );
 };
