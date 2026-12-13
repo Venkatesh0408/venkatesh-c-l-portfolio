@@ -11,12 +11,12 @@ import {
   AgentBuildPhase,
   ElementRect,
   TOTAL_BUILD_DURATION_MS,
+  getInitialBuildState,
 } from '../utils/agentBuildTimeline';
 
 interface AgentBuildActionsValue {
   phase: AgentBuildPhase;
-  reducedMotionNotice: boolean;
-  startBuild: () => void;
+  reducedMotionApplied: boolean;
   skipBuild: () => void;
 }
 
@@ -31,12 +31,12 @@ const AgentBuildActionsContext = createContext<AgentBuildActionsValue | null>(nu
 const AgentBuildTimingContext = createContext<AgentBuildTimingValue | null>(null);
 
 export const AgentBuildProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [phase, setPhase] = useState<AgentBuildPhase>('idle');
-  const [elapsedMs, setElapsedMs] = useState<number>(TOTAL_BUILD_DURATION_MS);
-  const [reducedMotionNotice, setReducedMotionNotice] = useState(false);
+  const [initialState] = useState(getInitialBuildState);
+  const [phase, setPhase] = useState<AgentBuildPhase>(initialState.phase);
+  const [elapsedMs, setElapsedMs] = useState<number>(initialState.elapsedMs);
+  const reducedMotionApplied = initialState.reducedMotionApplied;
 
   const rafRef = useRef<number | null>(null);
-  const noticeTimerRef = useRef<number | null>(null);
   const startTimeRef = useRef<number>(0);
   const lastStateSyncRef = useRef<number>(-100);
   const targetRectsRef = useRef<Map<string, ElementRect>>(new Map());
@@ -78,35 +78,41 @@ export const AgentBuildProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     setPhase('completed');
   }, [cancelAnimation]);
 
-  const startBuild = useCallback(() => {
-    cancelAnimation();
-
-    if (
-      typeof window !== 'undefined' &&
-      window.matchMedia &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    ) {
-      setElapsedMs(TOTAL_BUILD_DURATION_MS);
-      setPhase('completed');
-      setReducedMotionNotice(true);
-      if (noticeTimerRef.current !== null) {
-        window.clearTimeout(noticeTimerRef.current);
+  // Automatically starts the 10-second 10-agent build on initial load / refresh
+  useEffect(() => {
+    if (phase !== 'assembling') {
+      if ('scrollRestoration' in window.history) {
+        window.history.scrollRestoration = 'auto';
       }
-      noticeTimerRef.current = window.setTimeout(() => setReducedMotionNotice(false), 3000);
       return;
     }
 
-    window.scrollTo({ top: 0, behavior: 'auto' });
+    let active = true;
+    if (!window.location.hash) {
+      if ('scrollRestoration' in window.history) {
+        window.history.scrollRestoration = 'manual';
+      }
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+
+    cancelAnimation();
     measureSlotRects();
 
-    setReducedMotionNotice(false);
-    setElapsedMs(0);
-    setPhase('assembling');
+    const postPaintRaf = window.requestAnimationFrame(() => {
+      if (active) measureSlotRects();
+    });
+    if (document.fonts?.ready) {
+      void document.fonts.ready.then(() => {
+        if (active) measureSlotRects();
+      });
+    }
+
     startTimeRef.current = performance.now();
     lastStateSyncRef.current = -100;
 
     const step = (now: number) => {
-      const elapsed = now - startTimeRef.current;
+      if (!active) return;
+      const elapsed = Math.max(0, now - startTimeRef.current);
 
       if (elapsed - lastStateSyncRef.current >= 60 || elapsed >= TOTAL_BUILD_DURATION_MS) {
         lastStateSyncRef.current = elapsed;
@@ -124,7 +130,13 @@ export const AgentBuildProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     };
 
     rafRef.current = window.requestAnimationFrame(step);
-  }, [cancelAnimation, measureSlotRects]);
+
+    return () => {
+      active = false;
+      window.cancelAnimationFrame(postPaintRaf);
+      cancelAnimation();
+    };
+  }, [phase, cancelAnimation, measureSlotRects]);
 
   useEffect(() => {
     if (phase !== 'assembling') return;
@@ -148,23 +160,14 @@ export const AgentBuildProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     };
   }, [phase, skipBuild, measureSlotRects]);
 
-  useEffect(() => {
-    return () => {
-      cancelAnimation();
-      if (noticeTimerRef.current !== null) {
-        window.clearTimeout(noticeTimerRef.current);
-      }
-    };
-  }, [cancelAnimation]);
-
   const progressPercent = Math.min(
     100,
     Math.round((elapsedMs / TOTAL_BUILD_DURATION_MS) * 100)
   );
 
   const actionsValue = useMemo<AgentBuildActionsValue>(
-    () => ({ phase, reducedMotionNotice, startBuild, skipBuild }),
-    [phase, reducedMotionNotice, startBuild, skipBuild]
+    () => ({ phase, reducedMotionApplied, skipBuild }),
+    [phase, reducedMotionApplied, skipBuild]
   );
 
   const timingValue = useMemo<AgentBuildTimingValue>(

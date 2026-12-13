@@ -68,7 +68,7 @@ export const ASSEMBLY_SLOTS: readonly SlotTiming[] = [
     agentId: 'agent-02',
     wireframeAtMs: 550,
     snapAtMs: 1750,
-    actionLog: 'AGENT-02 // Locking Resume & AI Build header triggers',
+    actionLog: 'AGENT-02 // Locking View Resume header control',
     entryOffset: { x: 24, y: -12 },
   },
   {
@@ -316,4 +316,31 @@ export function getActiveTickerLogs(elapsedMs: number, maxItems = 4): SlotTiming
   return ASSEMBLY_SLOTS.filter((slot) => elapsedMs >= slot.wireframeAtMs)
     .sort((a, b) => b.wireframeAtMs - a.wireframeAtMs)
     .slice(0, maxItems);
+}
+
+/** Determines the initial auto-start assembly state on page load or browser refresh. */
+export function getInitialBuildState(prefersReducedMotion?: boolean): {
+  phase: AgentBuildPhase;
+  elapsedMs: number;
+  reducedMotionApplied: boolean;
+} {
+  const reduced =
+    prefersReducedMotion ??
+    (typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  if (reduced) {
+    return {
+      phase: 'completed',
+      elapsedMs: TOTAL_BUILD_DURATION_MS,
+      reducedMotionApplied: true,
+    };
+  }
+
+  return {
+    phase: 'assembling',
+    elapsedMs: 0,
+    reducedMotionApplied: false,
+  };
 }

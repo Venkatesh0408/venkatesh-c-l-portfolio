@@ -16,6 +16,7 @@ import {
   computeCursorPose,
   getSlotStage,
   getActiveTickerLogs,
+  getInitialBuildState,
   type ElementRect,
 } from '../src/utils/agentBuildTimeline.ts';
 import { projectsData } from '../src/data/projects.ts';
@@ -148,6 +149,33 @@ describe('portfolio data & asset integrity', () => {
     assert.ok(obj20Match, 'Page 2 content stream (20 0 obj) missing in Resume PDF');
     assert.ok(!obj20Match[1].startsWith('<~'), 'Page 2 ASCII85 stream must not start with <~');
   });
+
+  it('uses updated LinkedIn URL across profile, codebase, and Resume PDF with zero stale handles', () => {
+    assert.equal(profileData.linkedin, 'https://www.linkedin.com/in/venkatesh-c-l/');
+
+    const filesToCheck = [
+      ...collectFiles(srcDir, ['.ts', '.tsx']),
+      path.join(repoRoot, 'index.html'),
+    ];
+    for (const file of filesToCheck) {
+      const content = fs.readFileSync(file, 'utf8');
+      assert.ok(
+        !/venkatesh-venky|a63639313/i.test(content),
+        `Stale LinkedIn URL handle found in ${file}`
+      );
+    }
+
+    const resumeFile = path.join(publicDir, profileData.resumeUrl.replace(/^\//, ''));
+    const pdfBytes = fs.readFileSync(resumeFile, 'latin1');
+    assert.ok(
+      !/venkatesh-venky|a63639313/i.test(pdfBytes),
+      'Stale LinkedIn handle found in Resume PDF'
+    );
+    assert.ok(
+      pdfBytes.includes('https://www.linkedin.com/in/venkatesh-c-l/'),
+      'Updated LinkedIn URI missing from Resume PDF'
+    );
+  });
 });
 
 describe('code & stylesheet hygiene invariants', () => {
@@ -233,5 +261,39 @@ describe('10-agent 10s build timeline & Canva asset verification', () => {
     }
 
     assert.ok(getActiveTickerLogs(5000, 4).length === 4);
+  });
+
+  it('auto-triggers assembly on initial load and exposes zero manual AI Build buttons', () => {
+    const defaultStart = getInitialBuildState(false);
+    assert.equal(defaultStart.phase, 'assembling');
+    assert.equal(defaultStart.elapsedMs, 0);
+    assert.equal(defaultStart.reducedMotionApplied, false);
+
+    const reducedStart = getInitialBuildState(true);
+    assert.equal(reducedStart.phase, 'completed');
+    assert.equal(reducedStart.elapsedMs, TOTAL_BUILD_DURATION_MS);
+    assert.equal(reducedStart.reducedMotionApplied, true);
+
+    const navbarSource = fs.readFileSync(
+      path.join(srcDir, 'components', 'layout', 'ModernNavbar.tsx'),
+      'utf8'
+    );
+    const heroSource = fs.readFileSync(
+      path.join(srcDir, 'sections', 'ModernHero.tsx'),
+      'utf8'
+    );
+    const contextSource = fs.readFileSync(
+      path.join(srcDir, 'contexts', 'AgentBuildContext.tsx'),
+      'utf8'
+    );
+
+    for (const [label, src] of [
+      ['ModernNavbar.tsx', navbarSource],
+      ['ModernHero.tsx', heroSource],
+      ['AgentBuildContext.tsx', contextSource],
+    ] as const) {
+      assert.ok(!/Watch AI Build|AI Build/i.test(src), `Manual AI Build label found in ${label}`);
+      assert.ok(!/\bstartBuild\b/.test(src), `Manual startBuild trigger found in ${label}`);
+    }
   });
 });

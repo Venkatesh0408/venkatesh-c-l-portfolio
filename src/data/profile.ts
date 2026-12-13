@@ -38,7 +38,7 @@ export const profileData: Profile = {
   phone: "8147134789",
   email: "venkateshcl0408@gmail.com",
   whatsapp: "https://wa.me/918147134789",
-  linkedin: "https://linkedin.com/in/venkatesh-venky-a63639313",
+  linkedin: "https://www.linkedin.com/in/venkatesh-c-l/",
   github: "https://github.com/Venkatesh0408",
   portfolio: "https://venkatesh-c-l-portfolio.vercel.app",
   projectDemo: "https://submersible-micro-robot.vercel.app/",

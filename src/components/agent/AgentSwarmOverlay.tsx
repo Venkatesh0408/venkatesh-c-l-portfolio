@@ -14,7 +14,7 @@ import {
  * skip pill and bottom-left activity ticker.
  */
 export const AgentSwarmOverlay: React.FC = () => {
-  const { phase, reducedMotionNotice, skipBuild } = useAgentBuildActions();
+  const { phase, reducedMotionApplied, skipBuild } = useAgentBuildActions();
   const { elapsedMs, progressPercent, targetRectsRef, getElapsedMs } = useAgentBuildTiming();
 
   const cursorNodesRef = useRef<Array<HTMLDivElement | null>>([]);
@@ -26,7 +26,7 @@ export const AgentSwarmOverlay: React.FC = () => {
     if (phase !== 'assembling') return;
 
     // Move keyboard focus directly to Skip button so keyboard users can skip effortlessly
-    skipBtnRef.current?.focus();
+    skipBtnRef.current?.focus({ preventScroll: true });
 
     const tick = () => {
       const currentElapsed = getElapsedMs();
@@ -78,18 +78,12 @@ export const AgentSwarmOverlay: React.FC = () => {
       <div role="status" aria-live="polite" className="sr-only">
         {phase === 'assembling'
           ? '10 AI cursor agents assembling portfolio layout over 10 seconds. Press Escape or Skip to show full content.'
-          : reducedMotionNotice
+          : reducedMotionApplied
           ? 'Reduced motion preference detected; full portfolio displayed immediately.'
           : phase === 'completed'
           ? 'Portfolio assembly complete.'
           : ''}
       </div>
-
-      {reducedMotionNotice && phase !== 'assembling' && (
-        <div className="fixed bottom-4 right-4 z-50 px-3.5 py-2 rounded-xl bg-neutral-950 border border-neutral-700 text-[11px] font-mono text-white shadow-xl">
-          Reduced motion enabled — full layout shown immediately.
-        </div>
-      )}
 
       {phase === 'assembling' && (
         <div

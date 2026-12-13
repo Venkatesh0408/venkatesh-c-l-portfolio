@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, Mail, Award, CheckCircle2, Globe, Eye, MousePointerClick } from 'lucide-react';
+import { ArrowRight, Mail, Award, CheckCircle2, Globe, Eye } from 'lucide-react';
 import { profileData } from '../data/profile';
 import { educationData } from '../data/education';
 import { projectsData } from '../data/projects';
@@ -60,7 +60,6 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
   onContactMe,
   onViewResume,
 }) => {
-  const { phase, startBuild } = useAgentBuildActions();
   const flagshipDemoLinks = projectsData.find((p) => p.id === 'submersible-micro-robot')?.demoLinks;
 
   return (
@@ -150,17 +149,6 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
                 >
                   <Mail className="w-4 h-4 text-white" />
                   <span>Contact Me</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={startBuild}
-                  disabled={phase === 'assembling'}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-black hover:bg-neutral-900 border border-white/60 hover:border-white disabled:opacity-50 transition-all cursor-pointer font-mono"
-                  title="Watch 10 autonomous cursor agents assemble the UI in 10 seconds"
-                >
-                  <MousePointerClick className="w-4 h-4 text-white" />
-                  <span>Watch AI Build</span>
                 </button>
               </div>
             </AssemblySlot>

@@ -132,7 +132,7 @@ export function AppContent() {
             Skip to content
           </a>
 
-          {/* 10-Pointer Autonomous Build Overlay (active only on Watch AI Build trigger) */}
+          {/* 10-Pointer Autonomous Build Overlay (auto-triggers on page load or refresh) */}
           <AgentSwarmOverlay />
 
           {/* 1. Futuristic Glassmorphic Navigation Header */}

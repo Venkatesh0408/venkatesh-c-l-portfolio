@@ -1,9 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Menu, X, Eye, MousePointerClick } from 'lucide-react';
+import { Menu, X, Eye } from 'lucide-react';
 import { profileData } from '../../data/profile';
 import { PORTFOLIO_SECTIONS } from '../../utils/portfolioHelpers';
 import { AssemblySlot } from '../agent/AssemblySlot';
-import { useAgentBuildActions } from '../../contexts/AgentBuildContext';
 
 interface ModernNavbarProps {
   activeSection: string;
@@ -16,7 +15,6 @@ export const ModernNavbar: React.FC<ModernNavbarProps> = ({
   onNavigate,
   onViewResume,
 }) => {
-  const { phase, startBuild } = useAgentBuildActions();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
@@ -111,20 +109,6 @@ export const ModernNavbar: React.FC<ModernNavbarProps> = ({
         {/* Right Action Controls */}
         <AssemblySlot slotId="nav-cta" label="CONTROLS" className="shrink-0">
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 font-mono">
-            {/* Interactive 10s AI Build Trigger */}
-            <button
-              type="button"
-              onClick={startBuild}
-              disabled={phase === 'assembling'}
-              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold text-white bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 hover:border-white disabled:opacity-50 transition-all cursor-pointer whitespace-nowrap shrink-0"
-              title="Trigger 10-second 10-agent live portfolio build"
-            >
-              <MousePointerClick className="w-3.5 h-3.5 shrink-0" />
-              <span>
-                <span className="hidden 2xl:inline">Watch </span>AI Build
-              </span>
-            </button>
-
             {/* View Resume CTA (Opens Viewer Modal with Download inside) */}
             <button
               type="button"
@@ -188,26 +172,14 @@ export const ModernNavbar: React.FC<ModernNavbarProps> = ({
               </button>
             );
           })}
-          <div className="pt-3 border-t border-neutral-800 flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                startBuild();
-              }}
-              disabled={phase === 'assembling'}
-              className="flex-1 py-2.5 rounded-lg text-xs font-bold text-center text-white bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 disabled:opacity-50 transition-colors cursor-pointer flex items-center justify-center gap-1.5"
-            >
-              <MousePointerClick className="w-3.5 h-3.5" />
-              <span>Watch AI Build</span>
-            </button>
+          <div className="pt-3 border-t border-neutral-800">
             <button
               type="button"
               onClick={() => {
                 setMobileMenuOpen(false);
                 onViewResume();
               }}
-              className="flex-1 py-2.5 rounded-lg text-xs font-bold text-center text-black bg-white hover:bg-neutral-200 transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+              className="w-full py-2.5 rounded-lg text-xs font-bold text-center text-black bg-white hover:bg-neutral-200 transition-colors cursor-pointer flex items-center justify-center gap-1.5"
             >
               <Eye className="w-3.5 h-3.5" />
               <span>View Resume</span>
