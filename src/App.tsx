@@ -3,7 +3,6 @@ import { MotionConfig } from 'framer-motion';
 import { ModernNavbar } from './components/layout/ModernNavbar';
 import { ModernFooter } from './components/layout/ModernFooter';
 import { ModernHero } from './sections/ModernHero';
-import { EngineeringBlueprintBanner } from './sections/EngineeringBlueprintBanner';
 import { ModernAbout } from './sections/ModernAbout';
 import { ModernEducation } from './sections/ModernEducation';
 import { ModernExperience } from './sections/ModernExperience';
@@ -15,7 +14,6 @@ import { ModernContact } from './sections/ModernContact';
 import { ResumeViewerModal } from './components/resume/ResumeViewerModal';
 import { AgentBuildProvider } from './contexts/AgentBuildContext';
 import { AgentSwarmOverlay } from './components/agent/AgentSwarmOverlay';
-import { AssemblySlot } from './components/agent/AssemblySlot';
 import { AlertTriangle } from 'lucide-react';
 import { PORTFOLIO_SECTIONS } from './utils/portfolioHelpers';
 
@@ -142,32 +140,22 @@ export function AppContent() {
             onViewResume={() => setIsResumeViewerOpen(true)}
           />
 
-          {/* 2. Main Single-Page Sections */}
+          {/* 2. Main Single-Page Sections — each orchestrates its own precision agent assembly */}
           <main id="main-content" className="relative">
             <ModernHero
               onExploreProjects={() => scrollToSection('projects')}
               onContactMe={() => scrollToSection('contact')}
               onViewResume={() => setIsResumeViewerOpen(true)}
             />
-
-            <AssemblySlot slotId="blueprint-banner" label="BLUEPRINT">
-              <EngineeringBlueprintBanner />
-            </AssemblySlot>
-
-            <AssemblySlot slotId="below-about-edu" label="SECTIONS 01-03">
-              <ModernAbout />
-              <ModernEducation />
-              <ModernExperience />
-            </AssemblySlot>
-
-            <AssemblySlot slotId="below-projects-final" label="SECTIONS 04-08">
-              <ModernProjects />
-              <ModernSkills />
-              <ModernAchievements />
-              <ModernLanguages />
-              <ModernContact />
-              <ModernFooter onNavigate={scrollToSection} />
-            </AssemblySlot>
+            <ModernAbout />
+            <ModernEducation />
+            <ModernExperience />
+            <ModernProjects />
+            <ModernSkills />
+            <ModernAchievements />
+            <ModernLanguages />
+            <ModernContact />
+            <ModernFooter onNavigate={scrollToSection} />
           </main>
 
           {/* 4. Resume Viewer Modal with Download Button Inside */}

@@ -12,9 +12,13 @@ import {
 import {
   AGENT_CURSORS,
   ASSEMBLY_SLOTS,
+  SECTION_BUILD_ORDER,
+  SECTION_DURATIONS_MS,
   TOTAL_BUILD_DURATION_MS,
   computeCursorPose,
   getSlotStage,
+  getSlotDrawProgress,
+  getSlotsForSection,
   getActiveTickerLogs,
   getInitialBuildState,
   type ElementRect,
@@ -202,56 +206,76 @@ describe('code & stylesheet hygiene invariants', () => {
   });
 });
 
-describe('10-agent 10s build timeline & Canva asset verification', () => {
-  it('verifies Canva engineering blueprint asset exists and is valid size on disk', () => {
-    const bannerPath = path.join(publicDir, 'assets', 'canva-engineering-blueprint.png');
-    assert.ok(fs.existsSync(bannerPath), 'Missing Canva blueprint PNG in public/assets/');
-    assert.ok(fs.statSync(bannerPath).size > 10000, 'Canva blueprint PNG unexpectedly small');
+describe('10-agent multi-section precision timeline & clean blueprint removal', () => {
+  it('confirms Canva blueprint component, PNG asset, and stale slots are removed', () => {
+    const bannerAsset = path.join(publicDir, 'assets', 'canva-engineering-blueprint.png');
+    const bannerComp = path.join(srcDir, 'sections', 'EngineeringBlueprintBanner.tsx');
+    assert.ok(!fs.existsSync(bannerAsset), 'Canva blueprint PNG must be removed');
+    assert.ok(!fs.existsSync(bannerComp), 'EngineeringBlueprintBanner.tsx must be removed');
+
+    const appSource = fs.readFileSync(path.join(srcDir, 'App.tsx'), 'utf8');
+    assert.ok(!appSource.includes('EngineeringBlueprintBanner'));
+    assert.ok(!appSource.includes('blueprint-banner'));
   });
 
-  it('configures all 10 unique cursors finishing within the 10-second duration', () => {
+  it('configures all 10 cursors cleanly across all 10 sections within deterministic durations', () => {
     assert.equal(AGENT_CURSORS.length, 10);
     assert.equal(TOTAL_BUILD_DURATION_MS, 10000);
+    assert.equal(SECTION_BUILD_ORDER.length, 10);
 
     const agentIds = new Set(AGENT_CURSORS.map((a) => a.id));
     assert.equal(agentIds.size, 10);
 
     for (const agentId of agentIds) {
-      const assigned = ASSEMBLY_SLOTS.filter((s) => s.agentId === agentId);
-      assert.ok(assigned.length >= 1, `Agent ${agentId} has no assigned UI slot`);
+      const heroAssigned = getSlotsForSection('hero').filter((s) => s.agentId === agentId);
+      assert.ok(heroAssigned.length >= 1, `Agent ${agentId} has no Hero UI slot`);
     }
 
-    for (const slot of ASSEMBLY_SLOTS) {
-      assert.ok(slot.wireframeAtMs < slot.snapAtMs, `Slot ${slot.slotId} wireframe must precede snap`);
-      assert.ok(slot.snapAtMs <= TOTAL_BUILD_DURATION_MS, `Slot ${slot.slotId} exceeds 10s duration`);
+    for (const sectionId of SECTION_BUILD_ORDER) {
+      const slots = getSlotsForSection(sectionId);
+      assert.ok(slots.length >= 3, `Section ${sectionId} must define granular UI slots`);
+      const maxDur = SECTION_DURATIONS_MS[sectionId];
+      for (const slot of slots) {
+        assert.ok(slot.wireframeAtMs < slot.snapAtMs, `Slot ${slot.slotId} wireframe must precede snap`);
+        assert.ok(slot.snapAtMs <= maxDur, `Slot ${slot.slotId} exceeds section duration ${maxDur}`);
+      }
     }
+
+    assert.equal(
+      new Set(ASSEMBLY_SLOTS.map((s) => s.slotId)).size,
+      ASSEMBLY_SLOTS.length,
+      'Duplicate slotId found in ASSEMBLY_SLOTS'
+    );
   });
 
-  it('transitions slot stages deterministically across assembly and resets in idle/completed', () => {
+  it('transitions slot stages and CAD draw progress deterministically', () => {
+    assert.equal(getSlotStage('hero-title', 0, 'pending'), 'hidden');
     assert.equal(getSlotStage('hero-title', 0, 'idle'), 'snapped');
     assert.equal(getSlotStage('hero-title', 0, 'completed'), 'snapped');
-    assert.equal(getSlotStage('hero-title', 500, 'assembling'), 'hidden');
-    assert.equal(getSlotStage('hero-title', 2000, 'assembling'), 'wireframe');
-    assert.equal(getSlotStage('hero-title', 4000, 'assembling'), 'snapped');
+    assert.equal(getSlotStage('hero-title', 300, 'assembling'), 'hidden');
+    assert.equal(getSlotStage('hero-title', 1400, 'assembling'), 'wireframe');
+    assert.equal(getSlotStage('hero-title', 2500, 'assembling'), 'snapped');
+    assert.equal(getSlotDrawProgress('hero-title', 1400, 'assembling'), 0.5);
   });
 
-  it('computes finite, viewport-clamped poses for all 10 cursors on desktop and mobile', () => {
+  it('keeps cursor poses strictly inside live visible targets and hidden when offscreen (zero roaming)', () => {
     const mockRects = new Map<string, ElementRect>([
       ['nav-brand', { left: 20, top: 16, width: 170, height: 32 }],
       ['hero-title', { left: 32, top: 190, width: 520, height: 110 }],
-      ['below-projects-final', { left: 0, top: 2400, width: 1200, height: 900 }],
+      ['proj-heading', { left: 40, top: 120, width: 500, height: 80 }],
+      ['proj-tabs', { left: 900, top: 140, width: 320, height: 42 }],
     ]);
 
     const viewports = [
       { width: 1440, height: 900 },
       { width: 390, height: 844 },
     ];
-    const sampleTimes = [0, 500, 2500, 5000, 8500, 10000];
+    const sampleTimes = [0, 500, 1400, 2500, 5000, 8500, 10000];
 
     for (const vp of viewports) {
       for (const t of sampleTimes) {
         for (const cursor of AGENT_CURSORS) {
-          const pose = computeCursorPose(cursor.id, mockRects, t, vp);
+          const pose = computeCursorPose(cursor.id, mockRects, t, vp, 'hero');
           assert.ok(Number.isFinite(pose.x) && Number.isFinite(pose.y), `Non-finite pose for ${cursor.id}`);
           assert.ok(pose.x >= 0 && pose.x <= vp.width, `Cursor ${cursor.id} x out of bounds: ${pose.x}`);
           assert.ok(pose.y >= 0 && pose.y <= vp.height, `Cursor ${cursor.id} y out of bounds: ${pose.y}`);
@@ -260,7 +284,21 @@ describe('10-agent 10s build timeline & Canva asset verification', () => {
       }
     }
 
-    assert.ok(getActiveTickerLogs(5000, 4).length === 4);
+    // Offscreen elements must hide the cursor rather than dumping into viewport corners
+    const offscreenOnly = new Map<string, ElementRect>([
+      ['proj-heading', { left: 40, top: 2400, width: 500, height: 80 }],
+    ]);
+    const offPose = computeCursorPose('agent-01', offscreenOnly, 300, { width: 1440, height: 900 }, 'projects');
+    assert.equal(offPose.opacity, 0, 'Offscreen slot must not keep pointer visible/roaming');
+
+    // On-screen button target must lock near button center across full desktop width (no left clamping)
+    const buttonClickPose = computeCursorPose('agent-02', mockRects, 760, { width: 1440, height: 900 }, 'projects');
+    assert.equal(buttonClickPose.opacity, 1);
+    assert.equal(buttonClickPose.x, 1060);
+    assert.equal(buttonClickPose.y, 161);
+
+    assert.ok(getActiveTickerLogs(5000, 3, 'hero').length === 3);
+    assert.ok(getActiveTickerLogs(500, 3, 'projects').length >= 1);
   });
 
   it('auto-triggers assembly on initial load and exposes zero manual AI Build buttons', () => {

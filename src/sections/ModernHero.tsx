@@ -7,7 +7,7 @@ import { GithubIcon, LinkedinIcon } from '../components/ui/Icons';
 import { DemoHoverMenu } from '../components/project/DemoHoverMenu';
 import { CopyButton } from '../components/ui/CopyButton';
 import { AssemblySlot } from '../components/agent/AssemblySlot';
-import { useAgentBuildActions, useAgentBuildTiming } from '../contexts/AgentBuildContext';
+import { useAgentBuildTiming } from '../contexts/AgentBuildContext';
 
 interface ModernHeroProps {
   onExploreProjects: () => void;
@@ -16,21 +16,23 @@ interface ModernHeroProps {
 }
 
 /**
- * Isolated typing display that reserves full headline footprint (zero CLS)
- * and streams characters cleanly at 100% opacity right after hero-title snaps (2.1s–3.4s).
+ * Isolated typing display pinned strictly to Hero build state (never resets during lower sections)
+ * while reserving final headline footprint from frame 0 to prevent CLS.
  */
 const HeroNameDisplay: React.FC<{ fullName: string }> = ({ fullName }) => {
-  const { phase } = useAgentBuildActions();
-  const { elapsedMs } = useAgentBuildTiming();
+  const { sections } = useAgentBuildTiming();
+  const heroState = sections.hero;
+  const heroPhase = heroState?.phase ?? 'completed';
+  const heroElapsedMs = heroState?.elapsedMs ?? 0;
 
   let visibleName = fullName;
   const startMs = 2100;
   const endMs = 3400;
-  if (phase === 'assembling') {
-    if (elapsedMs < startMs) {
+  if (heroPhase === 'assembling') {
+    if (heroElapsedMs < startMs) {
       visibleName = '';
-    } else if (elapsedMs < endMs) {
-      const ratio = (elapsedMs - startMs) / (endMs - startMs);
+    } else if (heroElapsedMs < endMs) {
+      const ratio = (heroElapsedMs - startMs) / (endMs - startMs);
       const count = Math.max(1, Math.ceil(ratio * fullName.length));
       visibleName = fullName.slice(0, count);
     }
@@ -41,13 +43,12 @@ const HeroNameDisplay: React.FC<{ fullName: string }> = ({ fullName }) => {
       aria-label={fullName}
       className="relative text-4xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-[1.1]"
     >
-      {/* Reserves exact desktop & wrapped mobile height from frame 0 to eliminate CLS */}
       <span className="invisible" aria-hidden="true">
         {fullName}
       </span>
       <span className="absolute inset-0" aria-hidden="true">
         {visibleName}
-        {phase === 'assembling' && visibleName.length > 0 && visibleName.length < fullName.length && (
+        {heroPhase === 'assembling' && visibleName.length > 0 && visibleName.length < fullName.length && (
           <span className="inline-block w-1 h-[0.8em] bg-white ml-1 align-middle animate-pulse" />
         )}
       </span>
@@ -69,25 +70,30 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
 
       <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-          
+
           {/* Left Column: Identity & Objective */}
           <div className="lg:col-span-7 space-y-5 relative z-30">
-            
+
             {/* Status Reticle Badge */}
-            <AssemblySlot slotId="hero-badge" label="STATUS">
+            <AssemblySlot slotId="hero-badge" label="STATUS" className="inline-flex">
               <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-neutral-900 border border-neutral-700 text-white text-xs font-mono font-semibold tracking-wide">
                 <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
                 <span>BE – ROBOTICS &amp; AUTOMATION | INTERNSHIP APPLICANT</span>
               </div>
             </AssemblySlot>
 
-            {/* Name & Personal Details Only (No College Name under Name) */}
-            <AssemblySlot slotId="hero-title" label="IDENTITY">
-              <div className="space-y-2">
-                <HeroNameDisplay fullName={profileData.name} />
-                <div className="text-base sm:text-lg font-bold text-neutral-200 font-mono tracking-tight">
-                  Robotics &amp; Automation Engineer
+            {/* Name & Role Header */}
+            <div className="space-y-2">
+              <AssemblySlot slotId="hero-title" label="IDENTITY">
+                <div>
+                  <HeroNameDisplay fullName={profileData.name} />
+                  <div className="text-base sm:text-lg font-bold text-neutral-200 font-mono tracking-tight mt-2">
+                    Robotics &amp; Automation Engineer
+                  </div>
                 </div>
+              </AssemblySlot>
+
+              <AssemblySlot slotId="hero-meta" label="CONTACT_META">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs sm:text-sm text-neutral-400 font-mono">
                   <span>{profileData.location}</span>
                   <span className="text-neutral-600">•</span>
@@ -105,8 +111,8 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
                     <CopyButton value={profileData.email} label="email address" />
                   </span>
                 </div>
-              </div>
-            </AssemblySlot>
+              </AssemblySlot>
+            </div>
 
             {/* Career Objective */}
             <AssemblySlot slotId="hero-objective" label="OBJECTIVE">
@@ -120,9 +126,9 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
               </div>
             </AssemblySlot>
 
-            {/* Functional Call To Actions */}
-            <AssemblySlot slotId="hero-ctas" label="ACTIONS">
-              <div className="flex flex-wrap items-center gap-3 pt-1">
+            {/* Functional Call To Actions (Placed Individually by Agent 05) */}
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <AssemblySlot slotId="hero-btn-projects" className="inline-flex">
                 <button
                   type="button"
                   onClick={onExploreProjects}
@@ -131,8 +137,9 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
                   <span>View Projects</span>
                   <ArrowRight className="w-4 h-4 text-black" />
                 </button>
+              </AssemblySlot>
 
-                {/* View Resume Button (Opens Modal with Download Inside) */}
+              <AssemblySlot slotId="hero-btn-resume" className="inline-flex">
                 <button
                   type="button"
                   onClick={onViewResume}
@@ -141,7 +148,9 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
                   <Eye className="w-4 h-4 text-white" />
                   <span>View Resume</span>
                 </button>
+              </AssemblySlot>
 
+              <AssemblySlot slotId="hero-btn-contact" className="inline-flex">
                 <button
                   type="button"
                   onClick={onContactMe}
@@ -150,13 +159,14 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
                   <Mail className="w-4 h-4 text-white" />
                   <span>Contact Me</span>
                 </button>
-              </div>
-            </AssemblySlot>
+              </AssemblySlot>
+            </div>
 
-            {/* Professional Links */}
-            <AssemblySlot slotId="hero-links" label="LINKS" className="relative z-20">
-              <div className="pt-3 border-t border-neutral-800 flex flex-wrap items-center gap-3 text-xs font-mono text-neutral-400">
-                <span className="font-bold text-white">Links:</span>
+            {/* Professional Links (Bound Individually by Agent 06) */}
+            <div className="pt-3 border-t border-neutral-800 flex flex-wrap items-center gap-3 text-xs font-mono text-neutral-400 relative z-20">
+              <span className="font-bold text-white">Links:</span>
+
+              <AssemblySlot slotId="hero-link-linkedin" className="inline-flex">
                 <a
                   href={profileData.linkedin}
                   target="_blank"
@@ -166,6 +176,9 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
                   <LinkedinIcon className="w-3.5 h-3.5" />
                   <span>LinkedIn</span>
                 </a>
+              </AssemblySlot>
+
+              <AssemblySlot slotId="hero-link-github" className="inline-flex">
                 <a
                   href={profileData.github}
                   target="_blank"
@@ -175,7 +188,10 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
                   <GithubIcon className="w-3.5 h-3.5" />
                   <span>GitHub</span>
                 </a>
-                {flagshipDemoLinks && (
+              </AssemblySlot>
+
+              {flagshipDemoLinks && (
+                <AssemblySlot slotId="hero-link-demo" className="inline-flex">
                   <DemoHoverMenu
                     demoLinks={flagshipDemoLinks}
                     label="Project Demo"
@@ -184,22 +200,24 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
                     direction="down"
                     icon={<Globe className="w-3.5 h-3.5 text-white" />}
                   />
-                )}
-              </div>
-            </AssemblySlot>
+                </AssemblySlot>
+              )}
+            </div>
           </div>
 
-          {/* Right Column: Academic & Credential Overview synced from single source of truth */}
+          {/* Right Column: Academic & Credential Overview */}
           <div className="lg:col-span-5 space-y-4">
             <AssemblySlot slotId="hero-cred-shell" label="HUD">
               <div className="hud-panel hud-corner rounded-3xl p-6 relative border border-neutral-800 bg-neutral-950">
-                <div className="flex items-center justify-between pb-3 border-b border-neutral-800 font-mono text-xs">
-                  <span className="text-white font-bold flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-white" />
-                    ACADEMIC &amp; CREDENTIAL PROFILE
-                  </span>
-                  <span className="text-neutral-400 text-[10px]">VERIFIED</span>
-                </div>
+                <AssemblySlot slotId="hero-hud-status" label="HEADER">
+                  <div className="flex items-center justify-between pb-3 border-b border-neutral-800 font-mono text-xs">
+                    <span className="text-white font-bold flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-white" />
+                      ACADEMIC &amp; CREDENTIAL PROFILE
+                    </span>
+                    <span className="text-neutral-400 text-[10px]">VERIFIED</span>
+                  </div>
+                </AssemblySlot>
 
                 {/* Award Callout */}
                 <AssemblySlot slotId="hero-award" label="AWARD">
@@ -214,22 +232,19 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
                   </div>
                 </AssemblySlot>
 
-                {/* Derived from educationData + profileData.stats */}
-                <AssemblySlot slotId="hero-creds" label="METRICS">
-                  <div className="space-y-2.5 text-xs font-mono">
-                    {educationData.map((edu) => {
-                      const metricLabel =
-                        edu.id === 'be-robotics'
-                          ? 'CGPA'
-                          : edu.id === 'diploma-eee'
-                          ? 'Score / CGPA'
-                          : 'Percentage';
-                      const shortInstitution = edu.institution.split(',')[0].split(' (')[0];
-                      return (
-                        <div
-                          key={edu.id}
-                          className="flex items-center justify-between gap-3 p-3 rounded-xl bg-neutral-900/60 border border-neutral-800"
-                        >
+                {/* Individual Credential Telemetry Rows */}
+                <div className="space-y-2.5 text-xs font-mono">
+                  {educationData.map((edu) => {
+                    const metricLabel =
+                      edu.id === 'be-robotics'
+                        ? 'CGPA'
+                        : edu.id === 'diploma-eee'
+                        ? 'Score / CGPA'
+                        : 'Percentage';
+                    const shortInstitution = edu.institution.split(',')[0].split(' (')[0];
+                    return (
+                      <AssemblySlot key={edu.id} slotId={`hero-edu-${edu.id}`} label={metricLabel}>
+                        <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-neutral-900/60 border border-neutral-800">
                           <div className="min-w-0">
                             <div className="text-white font-bold">{edu.degree}</div>
                             <div className="text-[10px] text-neutral-400">
@@ -243,9 +258,11 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
                             </span>
                           </div>
                         </div>
-                      );
-                    })}
+                      </AssemblySlot>
+                    );
+                  })}
 
+                  <AssemblySlot slotId="hero-cred-internships" label="INTERNSHIPS">
                     <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-neutral-900/60 border border-neutral-800">
                       <div>
                         <div className="text-white font-bold">Internships</div>
@@ -258,13 +275,13 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
                         </span>
                       </div>
                     </div>
-                  </div>
-                </AssemblySlot>
+                  </AssemblySlot>
+                </div>
               </div>
             </AssemblySlot>
 
-            <AssemblySlot slotId="hero-verified" label="BADGE">
-              <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-neutral-950 border border-neutral-800 text-[11px] font-mono text-neutral-300">
+            <AssemblySlot slotId="hero-verified" label="BADGE" className="inline-flex w-full">
+              <div className="w-full flex items-center gap-2 px-3.5 py-2 rounded-xl bg-neutral-950 border border-neutral-800 text-[11px] font-mono text-neutral-300">
                 <CheckCircle2 className="w-4 h-4 text-white shrink-0" />
                 <span>Verified Academic &amp; Engineering Profile.</span>
               </div>

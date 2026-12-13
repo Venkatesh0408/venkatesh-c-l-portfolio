@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Trophy, Wrench, CheckCircle2, X, Eye, Download, ExternalLink } from 'lucide-react';
 import { awardsList, AwardItem } from '../data/achievements';
 import { useModalAccessibility } from '../hooks/useModalAccessibility';
+import { AssemblySlot } from '../components/agent/AssemblySlot';
 
 export const ModernAchievements: React.FC = () => {
   const [selectedAward, setSelectedAward] = useState<AwardItem | null>(null);
@@ -18,90 +19,98 @@ export const ModernAchievements: React.FC = () => {
       <div className="absolute inset-0 tech-grid opacity-10 pointer-events-none" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
-        
+
         {/* Section Heading */}
-        <div className="max-w-3xl mb-12">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-neutral-900 border border-neutral-700 text-white text-xs font-mono font-bold uppercase tracking-wider mb-3">
-            <span>06 // Achievements &amp; Workshops</span>
+        <AssemblySlot slotId="ach-heading" label="06 // ACHIEVEMENTS" className="max-w-3xl mb-12">
+          <div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-neutral-900 border border-neutral-700 text-white text-xs font-mono font-bold uppercase tracking-wider mb-3">
+              <span>06 // Achievements &amp; Workshops</span>
+            </div>
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+              Achievements &amp; Workshops
+            </h2>
+            <p className="mt-2 text-neutral-400 text-sm sm:text-base leading-relaxed">
+              Collegiate awards, hackathons, and certified engineering workshops.
+            </p>
           </div>
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
-            Achievements &amp; Workshops
-          </h2>
-          <p className="mt-2 text-neutral-400 text-sm sm:text-base leading-relaxed">
-            Collegiate awards, hackathons, and certified engineering workshops.
-          </p>
-        </div>
+        </AssemblySlot>
 
         {/* Two Columns: Awards & Workshops (Equal height stretched on desktop) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-          
+
           {/* Awards & Achievements Column */}
-          <div className="lg:col-span-7 hud-panel hud-corner rounded-3xl p-7 flex flex-col justify-between h-full bg-neutral-950 border border-neutral-800">
-            <div className="space-y-4">
-              <div className="flex items-center gap-2 text-xs font-mono text-white font-bold uppercase tracking-wider pb-3 border-b border-neutral-800">
-                <Trophy className="w-4 h-4 text-white" />
-                <span>AWARDS &amp; RECOGNITIONS</span>
+          <AssemblySlot slotId="ach-awards-shell" label="AWARDS" className="lg:col-span-7 h-full" fullHeight>
+            <div className="hud-panel hud-corner rounded-3xl p-7 flex flex-col justify-between h-full bg-neutral-950 border border-neutral-800">
+              <div className="space-y-4">
+                <div className="flex items-center gap-2 text-xs font-mono text-white font-bold uppercase tracking-wider pb-3 border-b border-neutral-800">
+                  <Trophy className="w-4 h-4 text-white" />
+                  <span>AWARDS &amp; RECOGNITIONS</span>
+                </div>
+
+                <ul className="space-y-3.5 pt-1">
+                  {awards.map((award) => (
+                    <li key={award.id}>
+                      <AssemblySlot slotId={`ach-award-${award.id}`} label="AWARD">
+                        <div className="p-3.5 rounded-2xl bg-neutral-900 border border-neutral-800 flex items-start justify-between gap-3 text-xs sm:text-sm text-neutral-200">
+                          <div className="flex items-start gap-2.5">
+                            <span className="text-white font-bold font-mono mt-0.5">•</span>
+                            <span className="leading-relaxed">{award.title}</span>
+                          </div>
+
+                          {award.scanUrl && (
+                            <button
+                              type="button"
+                              onClick={() => setSelectedAward(award)}
+                              className="shrink-0 px-2.5 py-1 rounded-lg bg-neutral-800 text-white hover:bg-white hover:text-black font-mono text-xs font-bold transition-all flex items-center gap-1 cursor-pointer border border-neutral-700"
+                              title={award.id === "sports" ? "View Award Trophies" : "View Certificate"}
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                              <span>View</span>
+                            </button>
+                          )}
+                        </div>
+                      </AssemblySlot>
+                    </li>
+                  ))}
+                </ul>
               </div>
 
-              <ul className="space-y-3.5 pt-1">
-                {awards.map((award) => (
-                  <li
-                    key={award.id}
-                    className="p-3.5 rounded-2xl bg-neutral-900 border border-neutral-800 flex items-start justify-between gap-3 text-xs sm:text-sm text-neutral-200"
-                  >
-                    <div className="flex items-start gap-2.5">
-                      <span className="text-white font-bold font-mono mt-0.5">•</span>
-                      <span className="leading-relaxed">{award.title}</span>
-                    </div>
-
-                    {award.scanUrl && (
-                      <button
-                        type="button"
-                        onClick={() => setSelectedAward(award)}
-                        className="shrink-0 px-2.5 py-1 rounded-lg bg-neutral-800 text-white hover:bg-white hover:text-black font-mono text-xs font-bold transition-all flex items-center gap-1 cursor-pointer border border-neutral-700"
-                        title={award.id === "sports" ? "View Award Trophies" : "View Certificate"}
-                      >
-                        <Eye className="w-3.5 h-3.5" />
-                        <span>View</span>
-                      </button>
-                    )}
-                  </li>
-                ))}
-              </ul>
+              <div className="pt-4 mt-4 border-t border-neutral-800 flex items-center gap-1.5 text-neutral-400 text-xs font-mono">
+                <CheckCircle2 className="w-4 h-4 text-white" />
+                <span>Verified Certificates &amp; Trophy Records</span>
+              </div>
             </div>
-
-            <div className="pt-4 mt-4 border-t border-neutral-800 flex items-center gap-1.5 text-neutral-400 text-xs font-mono">
-              <CheckCircle2 className="w-4 h-4 text-white" />
-              <span>Verified Certificates &amp; Trophy Records</span>
-            </div>
-          </div>
+          </AssemblySlot>
 
           {/* Workshops & Activities Column */}
-          <div className="lg:col-span-5 hud-panel hud-corner rounded-3xl p-7 flex flex-col justify-between h-full bg-neutral-950 border border-neutral-800">
-            <div className="space-y-4">
-              <div className="flex items-center gap-2 text-xs font-mono text-white font-bold uppercase tracking-wider pb-3 border-b border-neutral-800">
-                <Wrench className="w-4 h-4 text-white" />
-                <span>WORKSHOPS &amp; ACTIVITIES</span>
+          <AssemblySlot slotId="ach-workshops-shell" label="WORKSHOPS" className="lg:col-span-5 h-full" fullHeight>
+            <div className="hud-panel hud-corner rounded-3xl p-7 flex flex-col justify-between h-full bg-neutral-950 border border-neutral-800">
+              <div className="space-y-4">
+                <div className="flex items-center gap-2 text-xs font-mono text-white font-bold uppercase tracking-wider pb-3 border-b border-neutral-800">
+                  <Wrench className="w-4 h-4 text-white" />
+                  <span>WORKSHOPS &amp; ACTIVITIES</span>
+                </div>
+
+                <ul className="space-y-3.5 pt-1">
+                  {workshops.map((workshop) => (
+                    <li key={workshop.id}>
+                      <AssemblySlot slotId={`ach-workshop-${workshop.id}`} label="ACTIVITY">
+                        <div className="p-3.5 rounded-2xl bg-neutral-900 border border-neutral-800 flex items-start gap-2.5 text-xs sm:text-sm text-neutral-200">
+                          <span className="text-white font-bold font-mono mt-0.5">•</span>
+                          <span className="leading-relaxed">{workshop.title}</span>
+                        </div>
+                      </AssemblySlot>
+                    </li>
+                  ))}
+                </ul>
               </div>
 
-              <ul className="space-y-3.5 pt-1">
-                {workshops.map((workshop) => (
-                  <li
-                    key={workshop.id}
-                    className="p-3.5 rounded-2xl bg-neutral-900 border border-neutral-800 flex items-start gap-2.5 text-xs sm:text-sm text-neutral-200"
-                  >
-                    <span className="text-white font-bold font-mono mt-0.5">•</span>
-                    <span className="leading-relaxed">{workshop.title}</span>
-                  </li>
-                ))}
-              </ul>
+              <div className="pt-4 mt-4 border-t border-neutral-800 flex items-center gap-1.5 text-neutral-400 text-xs font-mono">
+                <CheckCircle2 className="w-4 h-4 text-white" />
+                <span>Certified Technical Participation</span>
+              </div>
             </div>
-
-            <div className="pt-4 mt-4 border-t border-neutral-800 flex items-center gap-1.5 text-neutral-400 text-xs font-mono">
-              <CheckCircle2 className="w-4 h-4 text-white" />
-              <span>Certified Technical Participation</span>
-            </div>
-          </div>
+          </AssemblySlot>
 
         </div>
 

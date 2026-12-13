@@ -9,53 +9,94 @@ import React, {
 } from 'react';
 import {
   AgentBuildPhase,
+  BuildSectionId,
   ElementRect,
+  SECTION_BUILD_ORDER,
+  SECTION_DURATIONS_MS,
   TOTAL_BUILD_DURATION_MS,
   getInitialBuildState,
+  getSlotTiming,
 } from '../utils/agentBuildTimeline';
+
+interface SectionRuntimeState {
+  phase: AgentBuildPhase;
+  elapsedMs: number;
+}
+
+type SectionsMap = Record<BuildSectionId, SectionRuntimeState>;
+
+function createInitialSections(reducedMotion: boolean): SectionsMap {
+  const initial: Partial<SectionsMap> = {};
+  for (const id of SECTION_BUILD_ORDER) {
+    if (reducedMotion) {
+      initial[id] = { phase: 'completed', elapsedMs: SECTION_DURATIONS_MS[id] };
+    } else if (id === 'hero') {
+      initial[id] = { phase: 'assembling', elapsedMs: 0 };
+    } else {
+      initial[id] = { phase: 'pending', elapsedMs: 0 };
+    }
+  }
+  return initial as SectionsMap;
+}
 
 interface AgentBuildActionsValue {
   phase: AgentBuildPhase;
+  activeSectionId: BuildSectionId | null;
   reducedMotionApplied: boolean;
+  sections: SectionsMap;
   skipBuild: () => void;
+  getSectionPhase: (sectionId: BuildSectionId) => AgentBuildPhase;
 }
 
 interface AgentBuildTimingValue {
   elapsedMs: number;
+  activeDurationMs: number;
   progressPercent: number;
-  targetRectsRef: React.MutableRefObject<Map<string, ElementRect>>;
-  getElapsedMs: () => number;
+  sections: SectionsMap;
+  getActiveElapsedMs: () => number;
+  registerSlotElement: (slotId: string, el: HTMLElement | null) => void;
+  measureVisibleSlotRects: (sectionId: BuildSectionId) => Map<string, ElementRect>;
 }
 
 const AgentBuildActionsContext = createContext<AgentBuildActionsValue | null>(null);
 const AgentBuildTimingContext = createContext<AgentBuildTimingValue | null>(null);
 
 export const AgentBuildProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [initialState] = useState(getInitialBuildState);
-  const [phase, setPhase] = useState<AgentBuildPhase>(initialState.phase);
-  const [elapsedMs, setElapsedMs] = useState<number>(initialState.elapsedMs);
-  const reducedMotionApplied = initialState.reducedMotionApplied;
+  const [initialBoot] = useState(getInitialBuildState);
+  const reducedMotionApplied = initialBoot.reducedMotionApplied;
 
+  const [sections, setSections] = useState<SectionsMap>(() =>
+    createInitialSections(reducedMotionApplied)
+  );
+  const [activeSectionId, setActiveSectionId] = useState<BuildSectionId | null>(
+    reducedMotionApplied ? null : 'hero'
+  );
+
+  const sectionsRef = useRef<SectionsMap>(sections);
+  sectionsRef.current = sections;
+  const activeSectionRef = useRef<BuildSectionId | null>(activeSectionId);
+  activeSectionRef.current = activeSectionId;
+
+  const slotElementsRef = useRef<Map<string, HTMLElement>>(new Map());
   const rafRef = useRef<number | null>(null);
   const startTimeRef = useRef<number>(0);
   const lastStateSyncRef = useRef<number>(-100);
-  const targetRectsRef = useRef<Map<string, ElementRect>>(new Map());
+  const userSkippedRef = useRef<boolean>(false);
 
-  const cancelAnimation = useCallback(() => {
-    if (rafRef.current !== null) {
-      window.cancelAnimationFrame(rafRef.current);
-      rafRef.current = null;
+  const registerSlotElement = useCallback((slotId: string, el: HTMLElement | null) => {
+    if (el) {
+      slotElementsRef.current.set(slotId, el);
+    } else {
+      slotElementsRef.current.delete(slotId);
     }
   }, []);
 
-  const measureSlotRects = useCallback(() => {
+  const measureVisibleSlotRects = useCallback((sectionId: BuildSectionId) => {
     const nextMap = new Map<string, ElementRect>();
-    const nodes = document.querySelectorAll<HTMLElement>('[data-agent-slot]');
-    nodes.forEach((node) => {
-      const slotId = node.dataset.agentSlot;
-      if (!slotId) return;
+    slotElementsRef.current.forEach((node, slotId) => {
+      const timing = getSlotTiming(slotId);
+      if (timing && timing.sectionId !== sectionId) return;
       const r = node.getBoundingClientRect();
-      // Skip display:none elements (width/height 0) so hidden responsive nav doesn't pull cursors to (0,0)
       if (r.width <= 0 || r.height <= 0) return;
       nextMap.set(slotId, {
         left: r.left,
@@ -64,31 +105,99 @@ export const AgentBuildProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         height: r.height,
       });
     });
-    targetRectsRef.current = nextMap;
+    return nextMap;
   }, []);
 
-  const getElapsedMs = useCallback(() => {
-    if (phase !== 'assembling') return TOTAL_BUILD_DURATION_MS;
-    return Math.min(Math.max(0, performance.now() - startTimeRef.current), TOTAL_BUILD_DURATION_MS);
-  }, [phase]);
+  const cancelAnimation = useCallback(() => {
+    if (rafRef.current !== null) {
+      window.cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+  }, []);
 
   const skipBuild = useCallback(() => {
     cancelAnimation();
-    setElapsedMs(TOTAL_BUILD_DURATION_MS);
-    setPhase('completed');
+    userSkippedRef.current = true;
+    const completedAll = createInitialSections(true);
+    sectionsRef.current = completedAll;
+    activeSectionRef.current = null;
+    setSections(completedAll);
+    setActiveSectionId(null);
   }, [cancelAnimation]);
 
-  // Automatically starts the 10-second 10-agent build on initial load / refresh
-  useEffect(() => {
-    if (phase !== 'assembling') {
-      if ('scrollRestoration' in window.history) {
-        window.history.scrollRestoration = 'auto';
+  const evaluateSectionsInView = useCallback(() => {
+    if (reducedMotionApplied || userSkippedRef.current) return;
+
+    const vh = window.innerHeight || 900;
+    const current = sectionsRef.current;
+    let nextState: SectionsMap | null = null;
+    let currentActive = activeSectionRef.current;
+
+    const ensureDraft = () => {
+      if (!nextState) {
+        nextState = { ...current };
       }
-      return;
+      return nextState;
+    };
+
+    for (const id of SECTION_BUILD_ORDER) {
+      const el = document.getElementById(id);
+      if (!el) continue;
+      const rect = el.getBoundingClientRect();
+      const state = current[id];
+
+      // Auto-complete any pending/active section scrolled completely above the top viewport edge
+      if (rect.bottom <= 80 && state.phase !== 'completed') {
+        ensureDraft()[id] = { phase: 'completed', elapsedMs: SECTION_DURATIONS_MS[id] };
+        if (currentActive === id) {
+          currentActive = null;
+        }
+      } else if (
+        id !== 'hero' &&
+        currentActive === id &&
+        rect.top >= vh + 24 &&
+        state.phase === 'assembling'
+      ) {
+        // Return below-fold section cleanly to pending if scrolled away upward before finishing
+        ensureDraft()[id] = { phase: 'pending', elapsedMs: 0 };
+        currentActive = null;
+      }
     }
 
+    // Pick the topmost pending section intersecting the viewport if nothing is currently assembling
+    if (currentActive === null) {
+      for (const id of SECTION_BUILD_ORDER) {
+        const latestState = (nextState ?? current)[id];
+        if (latestState.phase !== 'pending') continue;
+        const el = document.getElementById(id);
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.top < vh * 0.9 && rect.bottom > 80) {
+          ensureDraft()[id] = { phase: 'assembling', elapsedMs: 0 };
+          currentActive = id;
+          break;
+        }
+      }
+    }
+
+    if (nextState) {
+      sectionsRef.current = nextState;
+      setSections(nextState);
+    }
+    if (currentActive !== activeSectionRef.current) {
+      activeSectionRef.current = currentActive;
+      setActiveSectionId(currentActive);
+    }
+  }, [reducedMotionApplied]);
+
+  // Runs the single active section's high-resolution build clock & triggers next visible section on finish
+  useEffect(() => {
+    if (!activeSectionId) return;
+
+    const durationMs = SECTION_DURATIONS_MS[activeSectionId] ?? TOTAL_BUILD_DURATION_MS;
     let active = true;
-    if (!window.location.hash) {
+
+    if (activeSectionId === 'hero' && !window.location.hash) {
       if ('scrollRestoration' in window.history) {
         window.history.scrollRestoration = 'manual';
       }
@@ -96,17 +205,6 @@ export const AgentBuildProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     }
 
     cancelAnimation();
-    measureSlotRects();
-
-    const postPaintRaf = window.requestAnimationFrame(() => {
-      if (active) measureSlotRects();
-    });
-    if (document.fonts?.ready) {
-      void document.fonts.ready.then(() => {
-        if (active) measureSlotRects();
-      });
-    }
-
     startTimeRef.current = performance.now();
     lastStateSyncRef.current = -100;
 
@@ -114,15 +212,31 @@ export const AgentBuildProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       if (!active) return;
       const elapsed = Math.max(0, now - startTimeRef.current);
 
-      if (elapsed - lastStateSyncRef.current >= 60 || elapsed >= TOTAL_BUILD_DURATION_MS) {
+      if (elapsed - lastStateSyncRef.current >= 50 || elapsed >= durationMs) {
         lastStateSyncRef.current = elapsed;
-        setElapsedMs(Math.min(elapsed, TOTAL_BUILD_DURATION_MS));
+        const clamped = Math.min(elapsed, durationMs);
+        const completed = elapsed >= durationMs;
+        const next: SectionsMap = {
+          ...sectionsRef.current,
+          [activeSectionId]: {
+            phase: completed ? ('completed' as AgentBuildPhase) : 'assembling',
+            elapsedMs: clamped,
+          },
+        };
+        sectionsRef.current = next;
+        setSections(next);
       }
 
-      if (elapsed >= TOTAL_BUILD_DURATION_MS) {
+      if (elapsed >= durationMs) {
         rafRef.current = null;
-        setElapsedMs(TOTAL_BUILD_DURATION_MS);
-        setPhase('completed');
+        if ('scrollRestoration' in window.history && activeSectionId === 'hero') {
+          window.history.scrollRestoration = 'auto';
+        }
+        activeSectionRef.current = null;
+        setActiveSectionId(null);
+        window.requestAnimationFrame(() => {
+          evaluateSectionsInView();
+        });
         return;
       }
 
@@ -133,46 +247,121 @@ export const AgentBuildProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
     return () => {
       active = false;
-      window.cancelAnimationFrame(postPaintRaf);
       cancelAnimation();
     };
-  }, [phase, cancelAnimation, measureSlotRects]);
+  }, [activeSectionId, cancelAnimation, evaluateSectionsInView]);
 
+  // Observe every section (`hero`, `about` .. `footer`) + scroll position so visible sections always build
   useEffect(() => {
-    if (phase !== 'assembling') return;
+    if (reducedMotionApplied || userSkippedRef.current) return;
 
-    const handleGeometryChange = () => measureSlotRects();
+    let scrollScheduled = false;
+    const onScrollOrResize = () => {
+      if (scrollScheduled) return;
+      scrollScheduled = true;
+      window.requestAnimationFrame(() => {
+        scrollScheduled = false;
+        evaluateSectionsInView();
+      });
+    };
+
+    const observer =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            () => {
+              evaluateSectionsInView();
+            },
+            { threshold: [0, 0.08, 0.25] }
+          )
+        : null;
+
+    for (const id of SECTION_BUILD_ORDER) {
+      const el = document.getElementById(id);
+      if (el && observer) observer.observe(el);
+    }
+
+    window.addEventListener('scroll', onScrollOrResize, { passive: true });
+    window.addEventListener('resize', onScrollOrResize);
+    window.addEventListener('hashchange', onScrollOrResize);
+
+    // Evaluate once on mount in case direct hash navigation scrolled down immediately
+    const initialCheck = window.setTimeout(evaluateSectionsInView, 120);
+
+    return () => {
+      window.clearTimeout(initialCheck);
+      observer?.disconnect();
+      window.removeEventListener('scroll', onScrollOrResize);
+      window.removeEventListener('resize', onScrollOrResize);
+      window.removeEventListener('hashchange', onScrollOrResize);
+    };
+  }, [reducedMotionApplied, evaluateSectionsInView]);
+
+  // Global Escape handler while any section is assembling
+  useEffect(() => {
+    if (!activeSectionId) return;
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
-      // Avoid intercepting Escape when a modal dialog is open on top
       if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
       event.preventDefault();
       skipBuild();
     };
 
-    window.addEventListener('resize', handleGeometryChange);
-    window.addEventListener('scroll', handleGeometryChange, { passive: true });
     window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.removeEventListener('resize', handleGeometryChange);
-      window.removeEventListener('scroll', handleGeometryChange);
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [phase, skipBuild, measureSlotRects]);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [activeSectionId, skipBuild]);
 
-  const progressPercent = Math.min(
-    100,
-    Math.round((elapsedMs / TOTAL_BUILD_DURATION_MS) * 100)
+  const phase: AgentBuildPhase = activeSectionId ? 'assembling' : 'completed';
+  const activeDurationMs = activeSectionId
+    ? SECTION_DURATIONS_MS[activeSectionId]
+    : TOTAL_BUILD_DURATION_MS;
+  const elapsedMs = activeSectionId ? sections[activeSectionId]?.elapsedMs ?? 0 : activeDurationMs;
+
+  const getActiveElapsedMs = useCallback(() => {
+    const id = activeSectionRef.current;
+    if (!id) return TOTAL_BUILD_DURATION_MS;
+    const dur = SECTION_DURATIONS_MS[id] ?? TOTAL_BUILD_DURATION_MS;
+    return Math.min(Math.max(0, performance.now() - startTimeRef.current), dur);
+  }, []);
+
+  const getSectionPhase = useCallback(
+    (sectionId: BuildSectionId): AgentBuildPhase => sections[sectionId]?.phase ?? 'completed',
+    [sections]
   );
 
+  const progressPercent = Math.min(100, Math.round((elapsedMs / Math.max(1, activeDurationMs)) * 100));
+
   const actionsValue = useMemo<AgentBuildActionsValue>(
-    () => ({ phase, reducedMotionApplied, skipBuild }),
-    [phase, reducedMotionApplied, skipBuild]
+    () => ({
+      phase,
+      activeSectionId,
+      reducedMotionApplied,
+      sections,
+      skipBuild,
+      getSectionPhase,
+    }),
+    [phase, activeSectionId, reducedMotionApplied, sections, skipBuild, getSectionPhase]
   );
 
   const timingValue = useMemo<AgentBuildTimingValue>(
-    () => ({ elapsedMs, progressPercent, targetRectsRef, getElapsedMs }),
-    [elapsedMs, progressPercent, getElapsedMs]
+    () => ({
+      elapsedMs,
+      activeDurationMs,
+      progressPercent,
+      sections,
+      getActiveElapsedMs,
+      registerSlotElement,
+      measureVisibleSlotRects,
+    }),
+    [
+      elapsedMs,
+      activeDurationMs,
+      progressPercent,
+      sections,
+      getActiveElapsedMs,
+      registerSlotElement,
+      measureVisibleSlotRects,
+    ]
   );
 
   return (
@@ -184,7 +373,7 @@ export const AgentBuildProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   );
 };
 
-/** Stable action & phase hook (does not re-render on 16Hz progress ticks). */
+/** Stable action & per-section state hook. */
 export function useAgentBuildActions(): AgentBuildActionsValue {
   const ctx = useContext(AgentBuildActionsContext);
   if (!ctx) {
@@ -193,7 +382,7 @@ export function useAgentBuildActions(): AgentBuildActionsValue {
   return ctx;
 }
 
-/** High-frequency timing hook for assembly slots and the 10-cursor overlay. */
+/** High-resolution timing & DOM rect hook for assembly slots and overlay cursors. */
 export function useAgentBuildTiming(): AgentBuildTimingValue {
   const ctx = useContext(AgentBuildTimingContext);
   if (!ctx) {

@@ -5,6 +5,7 @@ import { projectsData } from '../data/projects';
 import { GithubIcon, LinkedinIcon, WhatsappIcon } from '../components/ui/Icons';
 import { DemoHoverMenu } from '../components/project/DemoHoverMenu';
 import { CopyButton } from '../components/ui/CopyButton';
+import { AssemblySlot } from '../components/agent/AssemblySlot';
 
 export const ModernContact: React.FC = () => {
   const flagshipDemoLinks = projectsData.find((p) => p.id === 'submersible-micro-robot')?.demoLinks;
@@ -38,154 +39,166 @@ export const ModernContact: React.FC = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
         
         {/* Section Heading */}
-        <div className="max-w-3xl mb-12">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-neutral-900 border border-neutral-700 text-white text-xs font-mono font-bold uppercase tracking-wider mb-3">
-            <span>08 // Contact & Inquiries</span>
+        <AssemblySlot slotId="contact-heading" label="08 // CONTACT" className="max-w-3xl mb-12">
+          <div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-neutral-900 border border-neutral-700 text-white text-xs font-mono font-bold uppercase tracking-wider mb-3">
+              <span>08 // Contact & Inquiries</span>
+            </div>
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+              Contact Venkatesh C L
+            </h2>
+            <p className="mt-2 text-neutral-400 text-sm sm:text-base leading-relaxed">
+              Choose your preferred channel below—reach out via Email or connect instantly on WhatsApp.
+            </p>
           </div>
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
-            Contact Venkatesh C L
-          </h2>
-          <p className="mt-2 text-neutral-400 text-sm sm:text-base leading-relaxed">
-            Choose your preferred channel below—reach out via Email or connect instantly on WhatsApp.
-          </p>
-        </div>
+        </AssemblySlot>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          
+
           {/* Left Column: Direct Links & Channels */}
           <div className="lg:col-span-5 space-y-4 relative z-30">
-            
-            <div className="hud-panel hud-corner z-30 rounded-3xl p-7 space-y-4 bg-neutral-950 border border-neutral-800">
-              <h3 className="text-xs font-mono font-bold text-white uppercase tracking-wider pb-2 border-b border-neutral-800">
-                DIRECT CONTACT CHANNELS
-              </h3>
+            <AssemblySlot slotId="contact-channels-shell" label="CHANNELS">
+              <div className="hud-panel hud-corner z-30 rounded-3xl p-7 space-y-4 bg-neutral-950 border border-neutral-800">
+                <h3 className="text-xs font-mono font-bold text-white uppercase tracking-wider pb-2 border-b border-neutral-800">
+                  DIRECT CONTACT CHANNELS
+                </h3>
 
-              <div className="space-y-3">
-                {/* 1. Email */}
-                <div className="flex items-center justify-between gap-2 p-3 rounded-2xl bg-neutral-900 hover:bg-neutral-800/70 border border-neutral-800 hover:border-white text-neutral-300 transition-all group">
-                  <a
-                    href={`mailto:${profileData.email}`}
-                    className="flex items-center gap-3.5 min-w-0 flex-1 group-hover:text-white"
-                    title="Send direct email"
-                  >
-                    <div className="w-10 h-10 rounded-xl bg-neutral-800 flex items-center justify-center text-white shrink-0">
-                      <Mail className="w-4 h-4" />
+                <div className="space-y-3">
+                  {/* 1. Email */}
+                  <AssemblySlot slotId="contact-email" label="EMAIL">
+                    <div className="flex items-center justify-between gap-2 p-3 rounded-2xl bg-neutral-900 hover:bg-neutral-800/70 border border-neutral-800 hover:border-white text-neutral-300 transition-all group">
+                      <a
+                        href={`mailto:${profileData.email}`}
+                        className="flex items-center gap-3.5 min-w-0 flex-1 group-hover:text-white"
+                        title="Send direct email"
+                      >
+                        <div className="w-10 h-10 rounded-xl bg-neutral-800 flex items-center justify-center text-white shrink-0">
+                          <Mail className="w-4 h-4" />
+                        </div>
+                        <div className="overflow-hidden">
+                          <div className="text-[10px] text-neutral-400 font-mono font-bold uppercase">Email Address</div>
+                          <div className="text-xs sm:text-sm font-semibold truncate group-hover:text-white transition-colors">
+                            {profileData.email}
+                          </div>
+                        </div>
+                      </a>
+                      <CopyButton value={profileData.email} label="email address" />
                     </div>
-                    <div className="overflow-hidden">
-                      <div className="text-[10px] text-neutral-400 font-mono font-bold uppercase">Email Address</div>
-                      <div className="text-xs sm:text-sm font-semibold truncate group-hover:text-white transition-colors">
-                        {profileData.email}
+                  </AssemblySlot>
+
+                  {/* 2. WhatsApp Direct */}
+                  <AssemblySlot slotId="contact-whatsapp" label="WHATSAPP">
+                    <a
+                      href="https://wa.me/918147134789"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-3.5 p-3 rounded-2xl bg-neutral-900 hover:bg-neutral-800/70 border border-neutral-800 hover:border-white text-neutral-300 hover:text-white transition-all group"
+                      title="Chat directly on WhatsApp"
+                    >
+                      <div className="w-10 h-10 rounded-xl bg-neutral-800 flex items-center justify-center text-white shrink-0">
+                        <WhatsappIcon className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <div className="text-[10px] text-neutral-400 font-mono font-bold uppercase">WhatsApp Direct</div>
+                        <div className="text-xs sm:text-sm font-semibold group-hover:text-white transition-colors font-mono">
+                          +91 8147134789
+                        </div>
+                      </div>
+                    </a>
+                  </AssemblySlot>
+
+                  {/* 3. Phone */}
+                  <AssemblySlot slotId="contact-phone" label="PHONE">
+                    <div className="flex items-center justify-between gap-2 p-3 rounded-2xl bg-neutral-900 hover:bg-neutral-800/70 border border-neutral-800 hover:border-white text-neutral-300 transition-all group">
+                      <a
+                        href={`tel:${profileData.phone}`}
+                        className="flex items-center gap-3.5 min-w-0 flex-1 group-hover:text-white"
+                        title="Direct phone call"
+                      >
+                        <div className="w-10 h-10 rounded-xl bg-neutral-800 flex items-center justify-center text-white shrink-0">
+                          <Phone className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <div className="text-[10px] text-neutral-400 font-mono font-bold uppercase">Phone Number</div>
+                          <div className="text-xs sm:text-sm font-semibold group-hover:text-white transition-colors font-mono">
+                            {profileData.phone}
+                          </div>
+                        </div>
+                      </a>
+                      <CopyButton value={profileData.phone} label="phone number" />
+                    </div>
+                  </AssemblySlot>
+
+                  {/* 4. Location */}
+                  <AssemblySlot slotId="contact-location" label="LOCATION">
+                    <div className="flex items-center gap-3.5 p-3 rounded-2xl bg-neutral-900 border border-neutral-800 text-neutral-300">
+                      <div className="w-10 h-10 rounded-xl bg-neutral-800 flex items-center justify-center text-white shrink-0">
+                        <MapPin className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <div className="text-[10px] text-neutral-400 font-mono font-bold uppercase">Location</div>
+                        <div className="text-xs sm:text-sm font-semibold text-white">
+                          {profileData.location}
+                        </div>
                       </div>
                     </div>
-                  </a>
-                  <CopyButton value={profileData.email} label="email address" />
+                  </AssemblySlot>
                 </div>
 
-                {/* 2. WhatsApp Direct */}
-                <a
-                  href="https://wa.me/918147134789"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-3.5 p-3 rounded-2xl bg-neutral-900 hover:bg-neutral-800/70 border border-neutral-800 hover:border-white text-neutral-300 hover:text-white transition-all group"
-                  title="Chat directly on WhatsApp"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-neutral-800 flex items-center justify-center text-white shrink-0">
-                    <WhatsappIcon className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <div className="text-[10px] text-neutral-400 font-mono font-bold uppercase">WhatsApp Direct</div>
-                    <div className="text-xs sm:text-sm font-semibold group-hover:text-white transition-colors font-mono">
-                      +91 8147134789
+                {/* Professional Links */}
+                <AssemblySlot slotId="contact-links" label="PROFILES">
+                  <div className="pt-3 border-t border-neutral-800 space-y-2 relative z-20">
+                    <div className="text-[10px] text-neutral-400 font-mono uppercase tracking-wider">
+                      Professional Profiles &amp; Projects
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 font-mono text-xs">
+                      <a
+                        href={profileData.linkedin}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="p-2.5 rounded-xl bg-neutral-900 border border-neutral-800 hover:border-white text-neutral-300 hover:text-white flex items-center gap-2 transition-all"
+                      >
+                        <LinkedinIcon className="w-4 h-4 text-white" />
+                        <span>LinkedIn</span>
+                      </a>
+                      <a
+                        href={profileData.github}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="p-2.5 rounded-xl bg-neutral-900 border border-neutral-800 hover:border-white text-neutral-300 hover:text-white flex items-center gap-2 transition-all"
+                      >
+                        <GithubIcon className="w-4 h-4 text-white" />
+                        <span>GitHub</span>
+                      </a>
+                      <a
+                        href={profileData.portfolio}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="p-2.5 rounded-xl bg-neutral-900 border border-neutral-800 hover:border-white text-neutral-300 hover:text-white flex items-center gap-2 transition-all col-span-2"
+                      >
+                        <Globe className="w-4 h-4 text-white" />
+                        <span>Portfolio (vercel.app)</span>
+                      </a>
+                      {flagshipDemoLinks && (
+                        <DemoHoverMenu
+                          demoLinks={flagshipDemoLinks}
+                          label="Project Demo (Vercel / Render)"
+                          variant="card"
+                          align="left"
+                          direction="down"
+                          icon={<Globe className="w-4 h-4 text-white" />}
+                          className="col-span-2 w-full"
+                        />
+                      )}
                     </div>
                   </div>
-                </a>
-
-                {/* 3. Phone */}
-                <div className="flex items-center justify-between gap-2 p-3 rounded-2xl bg-neutral-900 hover:bg-neutral-800/70 border border-neutral-800 hover:border-white text-neutral-300 transition-all group">
-                  <a
-                    href={`tel:${profileData.phone}`}
-                    className="flex items-center gap-3.5 min-w-0 flex-1 group-hover:text-white"
-                    title="Direct phone call"
-                  >
-                    <div className="w-10 h-10 rounded-xl bg-neutral-800 flex items-center justify-center text-white shrink-0">
-                      <Phone className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <div className="text-[10px] text-neutral-400 font-mono font-bold uppercase">Phone Number</div>
-                      <div className="text-xs sm:text-sm font-semibold group-hover:text-white transition-colors font-mono">
-                        {profileData.phone}
-                      </div>
-                    </div>
-                  </a>
-                  <CopyButton value={profileData.phone} label="phone number" />
-                </div>
-
-                {/* 4. Location */}
-                <div className="flex items-center gap-3.5 p-3 rounded-2xl bg-neutral-900 border border-neutral-800 text-neutral-300">
-                  <div className="w-10 h-10 rounded-xl bg-neutral-800 flex items-center justify-center text-white shrink-0">
-                    <MapPin className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <div className="text-[10px] text-neutral-400 font-mono font-bold uppercase">Location</div>
-                    <div className="text-xs sm:text-sm font-semibold text-white">
-                      {profileData.location}
-                    </div>
-                  </div>
-                </div>
+                </AssemblySlot>
               </div>
-
-              {/* Professional Links */}
-              <div className="pt-3 border-t border-neutral-800 space-y-2 relative z-20">
-                <div className="text-[10px] text-neutral-400 font-mono uppercase tracking-wider">
-                  Professional Profiles &amp; Projects
-                </div>
-                <div className="grid grid-cols-2 gap-2 font-mono text-xs">
-                  <a
-                    href={profileData.linkedin}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="p-2.5 rounded-xl bg-neutral-900 border border-neutral-800 hover:border-white text-neutral-300 hover:text-white flex items-center gap-2 transition-all"
-                  >
-                    <LinkedinIcon className="w-4 h-4 text-white" />
-                    <span>LinkedIn</span>
-                  </a>
-                  <a
-                    href={profileData.github}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="p-2.5 rounded-xl bg-neutral-900 border border-neutral-800 hover:border-white text-neutral-300 hover:text-white flex items-center gap-2 transition-all"
-                  >
-                    <GithubIcon className="w-4 h-4 text-white" />
-                    <span>GitHub</span>
-                  </a>
-                  <a
-                    href={profileData.portfolio}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="p-2.5 rounded-xl bg-neutral-900 border border-neutral-800 hover:border-white text-neutral-300 hover:text-white flex items-center gap-2 transition-all col-span-2"
-                  >
-                    <Globe className="w-4 h-4 text-white" />
-                    <span>Portfolio (vercel.app)</span>
-                  </a>
-                  {flagshipDemoLinks && (
-                    <DemoHoverMenu
-                      demoLinks={flagshipDemoLinks}
-                      label="Project Demo (Vercel / Render)"
-                      variant="card"
-                      align="left"
-                      direction="down"
-                      icon={<Globe className="w-4 h-4 text-white" />}
-                      className="col-span-2 w-full"
-                    />
-                  )}
-                </div>
-              </div>
-            </div>
-
+            </AssemblySlot>
           </div>
 
           {/* Right Column: User Choice Form (Email vs WhatsApp) */}
-          <div className="lg:col-span-7 relative z-10">
+          <AssemblySlot slotId="contact-form-card" label="MESSAGE COMPOSER" className="lg:col-span-7 relative z-10">
             <div className="hud-panel hud-corner rounded-3xl p-7 sm:p-8 bg-neutral-950 border border-neutral-800">
               
               {/* Channel Selector Header */}
@@ -322,7 +335,7 @@ export const ModernContact: React.FC = () => {
                 </div>
               </form>
             </div>
-          </div>
+          </AssemblySlot>
 
         </div>
 
