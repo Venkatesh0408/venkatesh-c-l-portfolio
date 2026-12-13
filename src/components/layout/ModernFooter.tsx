@@ -4,6 +4,7 @@ import { profileData } from '../../data/profile';
 import { PORTFOLIO_SECTIONS } from '../../utils/portfolioHelpers';
 import { GithubIcon, LinkedinIcon, WhatsappIcon } from '../ui/Icons';
 import { AssemblySlot } from '../agent/AssemblySlot';
+import { TypedText } from '../agent/TypedText';
 
 interface ModernFooterProps {
   onNavigate: (sectionId: string) => void;
@@ -32,8 +33,11 @@ export const ModernFooter: React.FC<ModernFooterProps> = ({ onNavigate }) => {
                 </span>
               </div>
               <p className="text-neutral-400 text-xs leading-relaxed max-w-md">
-                B.E. in Robotics and Automation from Rajarajeswari College of Engineering, Bengaluru.
-                Focused on autonomous underwater vehicles, embedded firmware, industrial electrical cabinets, and sensor calibration.
+                <TypedText
+                  slotId="footer-identity"
+                  text="B.E. in Robotics and Automation from Rajarajeswari College of Engineering, Bengaluru. Focused on autonomous underwater vehicles, embedded firmware, industrial electrical cabinets, and sensor calibration."
+                  asBlock
+                />
               </p>
               <div className="flex items-center gap-2 text-neutral-300 text-xs font-mono font-medium pt-1">
                 <ShieldCheck className="w-4 h-4 shrink-0 text-white" />

@@ -6,6 +6,7 @@ import { GithubIcon, LinkedinIcon, WhatsappIcon } from '../components/ui/Icons';
 import { DemoHoverMenu } from '../components/project/DemoHoverMenu';
 import { CopyButton } from '../components/ui/CopyButton';
 import { AssemblySlot } from '../components/agent/AssemblySlot';
+import { TypedText } from '../components/agent/TypedText';
 
 export const ModernContact: React.FC = () => {
   const flagshipDemoLinks = projectsData.find((p) => p.id === 'submersible-micro-robot')?.demoLinks;
@@ -39,13 +40,13 @@ export const ModernContact: React.FC = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
         
         {/* Section Heading */}
-        <AssemblySlot slotId="contact-heading" label="08 // CONTACT" className="max-w-3xl mb-12">
+        <AssemblySlot slotId="contact-heading" className="max-w-3xl mb-12">
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-neutral-900 border border-neutral-700 text-white text-xs font-mono font-bold uppercase tracking-wider mb-3">
               <span>08 // Contact & Inquiries</span>
             </div>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
-              Contact Venkatesh C L
+              <TypedText slotId="contact-heading" text="Contact Venkatesh C L" startMs={320} endMs={740} asBlock />
             </h2>
             <p className="mt-2 text-neutral-400 text-sm sm:text-base leading-relaxed">
               Choose your preferred channel below—reach out via Email or connect instantly on WhatsApp.
@@ -78,7 +79,7 @@ export const ModernContact: React.FC = () => {
                         <div className="overflow-hidden">
                           <div className="text-[10px] text-neutral-400 font-mono font-bold uppercase">Email Address</div>
                           <div className="text-xs sm:text-sm font-semibold truncate group-hover:text-white transition-colors">
-                            {profileData.email}
+                            <TypedText slotId="contact-email" text={profileData.email} />
                           </div>
                         </div>
                       </a>
@@ -101,7 +102,7 @@ export const ModernContact: React.FC = () => {
                       <div>
                         <div className="text-[10px] text-neutral-400 font-mono font-bold uppercase">WhatsApp Direct</div>
                         <div className="text-xs sm:text-sm font-semibold group-hover:text-white transition-colors font-mono">
-                          +91 8147134789
+                          <TypedText slotId="contact-whatsapp" text="+91 8147134789" />
                         </div>
                       </div>
                     </a>
@@ -121,7 +122,7 @@ export const ModernContact: React.FC = () => {
                         <div>
                           <div className="text-[10px] text-neutral-400 font-mono font-bold uppercase">Phone Number</div>
                           <div className="text-xs sm:text-sm font-semibold group-hover:text-white transition-colors font-mono">
-                            {profileData.phone}
+                            <TypedText slotId="contact-phone" text={profileData.phone} />
                           </div>
                         </div>
                       </a>
@@ -206,7 +207,7 @@ export const ModernContact: React.FC = () => {
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <h3 className="text-lg font-bold text-white tracking-tight">
-                      Send a Message
+                      <TypedText slotId="contact-form-card" text="Send a Message" asBlock />
                     </h3>
                     <p className="text-xs text-neutral-400 mt-0.5 font-mono">
                       Choose how you would like to connect:

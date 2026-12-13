@@ -6,6 +6,7 @@ import { GithubIcon } from '../components/ui/Icons';
 import { DemoHoverMenu } from '../components/project/DemoHoverMenu';
 import { filterProjectsByTrack } from '../utils/portfolioHelpers';
 import { AssemblySlot } from '../components/agent/AssemblySlot';
+import { TypedText } from '../components/agent/TypedText';
 
 const TRACK_OPTIONS: readonly ProjectTrack[] = ['All', 'Robotics & Automation', 'Software & AI'];
 
@@ -25,13 +26,13 @@ export const ModernProjects: React.FC = () => {
 
         {/* Section Heading & Filter Tabs */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
-          <AssemblySlot slotId="proj-heading" label="04 // PROJECTS" className="max-w-2xl">
+          <AssemblySlot slotId="proj-heading" className="max-w-2xl">
             <div>
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-neutral-900 border border-neutral-700 text-white text-xs font-mono font-bold uppercase tracking-wider mb-3">
                 <span>04 // Projects</span>
               </div>
               <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
-                Projects
+                <TypedText slotId="proj-heading" text="Projects" startMs={320} endMs={740} asBlock />
               </h2>
               <p className="mt-2 text-neutral-400 text-sm sm:text-base leading-relaxed">
                 Engineering projects developed across robotics, embedded systems, industrial automation, and software.
@@ -105,7 +106,7 @@ export const ModernProjects: React.FC = () => {
                       )}
                     </div>
                     <h3 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
-                      {project.title}
+                      <TypedText slotId={`proj-${project.id}`} text={project.title} asBlock />
                     </h3>
                   </div>
 

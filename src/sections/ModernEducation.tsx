@@ -2,6 +2,7 @@ import React from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { educationData } from '../data/education';
 import { AssemblySlot } from '../components/agent/AssemblySlot';
+import { TypedText } from '../components/agent/TypedText';
 
 export const ModernEducation: React.FC = () => {
   return (
@@ -11,13 +12,13 @@ export const ModernEducation: React.FC = () => {
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 relative">
 
         {/* Section Heading */}
-        <AssemblySlot slotId="edu-heading" label="02 // EDUCATION" className="max-w-3xl mb-12">
+        <AssemblySlot slotId="edu-heading" className="max-w-3xl mb-12">
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-neutral-900 border border-neutral-700 text-white text-xs font-mono font-bold uppercase tracking-wider mb-3">
               <span>02 // Education</span>
             </div>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
-              Education
+              <TypedText slotId="edu-heading" text="Education" startMs={320} endMs={740} asBlock />
             </h2>
             <p className="mt-2 text-neutral-400 text-sm sm:text-base leading-relaxed">
               Academic qualifications in Robotics & Automation Engineering, Electrical & Electronics, and SSLC.
@@ -31,9 +32,10 @@ export const ModernEducation: React.FC = () => {
             const isBE = edu.id === 'be-robotics';
             const isDiploma = edu.id === 'diploma-eee';
             const scoreLabel = isBE ? "CGPA" : isDiploma ? "Percentage / CGPA" : "Percentage";
+            const rowSlot = `edu-${edu.id}`;
 
             return (
-              <AssemblySlot key={edu.id} slotId={`edu-${edu.id}`} label={scoreLabel}>
+              <AssemblySlot key={edu.id} slotId={rowSlot}>
                 <div className="py-7 sm:py-9 flex flex-col md:flex-row md:items-center justify-between gap-6 transition-colors hover:bg-neutral-950/60 px-2 sm:px-4 rounded-xl">
                   <div className="space-y-2 max-w-2xl">
                     <div className="flex items-center gap-2.5 font-mono text-xs">
@@ -44,7 +46,7 @@ export const ModernEducation: React.FC = () => {
                     </div>
 
                     <h3 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
-                      {edu.degree}
+                      <TypedText slotId={rowSlot} text={edu.degree} asBlock />
                     </h3>
 
                     <p className="text-xs sm:text-sm font-mono text-neutral-400">
@@ -57,7 +59,7 @@ export const ModernEducation: React.FC = () => {
                       {scoreLabel}
                     </div>
                     <div className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-                      {edu.score}
+                      <TypedText slotId={rowSlot} text={edu.score} />
                     </div>
                     <div className="flex items-center md:justify-end gap-1.5 text-[11px] text-neutral-400 mt-1">
                       <CheckCircle2 className="w-3.5 h-3.5 text-white" />

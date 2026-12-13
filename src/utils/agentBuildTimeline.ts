@@ -2,7 +2,7 @@ export const TOTAL_BUILD_DURATION_MS = 10000;
 
 export type AgentBuildPhase = 'pending' | 'idle' | 'assembling' | 'completed';
 
-export type SlotStage = 'hidden' | 'wireframe' | 'snapped';
+export type SlotStage = 'hidden' | 'placing' | 'snapped';
 
 export type SlotVisualKind = 'card' | 'button' | 'pill' | 'text' | 'row' | 'frame';
 
@@ -46,15 +46,15 @@ export const SECTION_LABELS: Record<BuildSectionId, string> = {
 
 export const SECTION_DURATIONS_MS: Record<BuildSectionId, number> = {
   hero: TOTAL_BUILD_DURATION_MS,
-  about: 2400,
-  education: 2100,
-  experience: 2000,
-  projects: 2800,
-  skills: 2300,
-  achievements: 2600,
-  languages: 1900,
-  contact: 2600,
-  footer: 1800,
+  about: 2800,
+  education: 2400,
+  experience: 2400,
+  projects: 3200,
+  skills: 2600,
+  achievements: 2800,
+  languages: 2000,
+  contact: 2800,
+  footer: 2000,
 };
 
 export interface AgentCursorDef {
@@ -68,8 +68,10 @@ export interface SlotTiming {
   sectionId: BuildSectionId;
   agentId: string;
   visualKind: SlotVisualKind;
-  wireframeAtMs: number;
+  startAtMs: number;
+  moveEndMs: number;
   snapAtMs: number;
+  moveOffset: { x: number; y: number };
   actionLog: string;
 }
 
@@ -90,11 +92,11 @@ export interface CursorPose {
 export const AGENT_CURSORS: readonly AgentCursorDef[] = [
   { id: 'agent-01', code: '01', label: 'NAV_CORE' },
   { id: 'agent-02', code: '02', label: 'HDR_CTRL' },
-  { id: 'agent-03', code: '03', label: 'IDENTITY' },
-  { id: 'agent-04', code: '04', label: 'SPEC_UI' },
+  { id: 'agent-03', code: '03', label: 'TYPOGRAPHY' },
+  { id: 'agent-04', code: '04', label: 'CONTENT' },
   { id: 'agent-05', code: '05', label: 'ACTIONS' },
   { id: 'agent-06', code: '06', label: 'LINKS' },
-  { id: 'agent-07', code: '07', label: 'HUD_SYS' },
+  { id: 'agent-07', code: '07', label: 'HUD_CARD' },
   { id: 'agent-08', code: '08', label: 'RECORDS' },
   { id: 'agent-09', code: '09', label: 'METRICS' },
   { id: 'agent-10', code: '10', label: 'VERIFIER' },
@@ -107,720 +109,876 @@ export const ASSEMBLY_SLOTS: readonly SlotTiming[] = [
     sectionId: 'hero',
     agentId: 'agent-01',
     visualKind: 'frame',
-    wireframeAtMs: 120,
+    startAtMs: 100,
+    moveEndMs: 750,
     snapAtMs: 950,
-    actionLog: 'AGENT-01 // Mounting VC monogram & Robotics header mark',
+    moveOffset: { x: -18, y: -8 },
+    actionLog: 'AGENT-01 // Sliding VC monogram & engineer title into navbar',
   },
   {
     slotId: 'nav-links',
     sectionId: 'hero',
     agentId: 'agent-01',
     visualKind: 'row',
-    wireframeAtMs: 1200,
-    snapAtMs: 2650,
-    actionLog: 'AGENT-01 // Aligning 9-section top navigation rail',
+    startAtMs: 1050,
+    moveEndMs: 1950,
+    snapAtMs: 2400,
+    moveOffset: { x: 0, y: -12 },
+    actionLog: 'AGENT-01 // Placing 9-section navigation rail',
   },
   {
     slotId: 'nav-cta',
     sectionId: 'hero',
     agentId: 'agent-02',
     visualKind: 'button',
-    wireframeAtMs: 420,
-    snapAtMs: 1550,
-    actionLog: 'AGENT-02 // Locking View Resume header CTA',
+    startAtMs: 350,
+    moveEndMs: 1150,
+    snapAtMs: 1400,
+    moveOffset: { x: 18, y: -8 },
+    actionLog: 'AGENT-02 // Placing View Resume header button',
   },
   {
     slotId: 'hero-badge',
     sectionId: 'hero',
     agentId: 'agent-02',
     visualKind: 'pill',
-    wireframeAtMs: 1850,
-    snapAtMs: 3000,
-    actionLog: 'AGENT-02 // Calibrating Internship Applicant status pill',
+    startAtMs: 1650,
+    moveEndMs: 2150,
+    snapAtMs: 3100,
+    moveOffset: { x: -14, y: 10 },
+    actionLog: 'AGENT-02 // Typing Internship Applicant status pill',
   },
   {
     slotId: 'hero-title',
     sectionId: 'hero',
     agentId: 'agent-03',
     visualKind: 'text',
-    wireframeAtMs: 700,
-    snapAtMs: 2100,
-    actionLog: 'AGENT-03 // Streaming VENKATESH C L hero typography',
+    startAtMs: 550,
+    moveEndMs: 1100,
+    snapAtMs: 3250,
+    moveOffset: { x: -16, y: 10 },
+    actionLog: 'AGENT-03 // Typing VENKATESH C L & Robotics Engineer role',
   },
   {
     slotId: 'hero-meta',
     sectionId: 'hero',
     agentId: 'agent-03',
     visualKind: 'row',
-    wireframeAtMs: 2400,
-    snapAtMs: 4050,
-    actionLog: 'AGENT-03 // Binding phone, email & copy controls',
+    startAtMs: 3400,
+    moveEndMs: 3900,
+    snapAtMs: 5100,
+    moveOffset: { x: -12, y: 10 },
+    actionLog: 'AGENT-03 // Typing Bengaluru location, phone & email',
   },
   {
     slotId: 'hero-objective',
     sectionId: 'hero',
     agentId: 'agent-04',
     visualKind: 'card',
-    wireframeAtMs: 1350,
-    snapAtMs: 3800,
-    actionLog: 'AGENT-04 // Drawing Career Objective specification box',
+    startAtMs: 1400,
+    moveEndMs: 2250,
+    snapAtMs: 6150,
+    moveOffset: { x: -20, y: 14 },
+    actionLog: 'AGENT-04 // Typing full Career Objective statement',
   },
   {
     slotId: 'hero-btn-projects',
     sectionId: 'hero',
     agentId: 'agent-05',
     visualKind: 'button',
-    wireframeAtMs: 3900,
-    snapAtMs: 5150,
-    actionLog: 'AGENT-05 // Positioning View Projects CTA button',
+    startAtMs: 4400,
+    moveEndMs: 5300,
+    snapAtMs: 5550,
+    moveOffset: { x: -12, y: 16 },
+    actionLog: 'AGENT-05 // Placing View Projects button',
   },
   {
     slotId: 'hero-btn-resume',
     sectionId: 'hero',
     agentId: 'agent-05',
     visualKind: 'button',
-    wireframeAtMs: 5350,
-    snapAtMs: 6550,
-    actionLog: 'AGENT-05 // Positioning View Resume CTA button',
+    startAtMs: 5750,
+    moveEndMs: 6550,
+    snapAtMs: 6800,
+    moveOffset: { x: 0, y: 16 },
+    actionLog: 'AGENT-05 // Placing View Resume button',
   },
   {
     slotId: 'hero-btn-contact',
     sectionId: 'hero',
     agentId: 'agent-05',
     visualKind: 'button',
-    wireframeAtMs: 6750,
-    snapAtMs: 7900,
-    actionLog: 'AGENT-05 // Positioning Contact Me CTA button',
+    startAtMs: 7000,
+    moveEndMs: 7800,
+    snapAtMs: 8050,
+    moveOffset: { x: 12, y: 16 },
+    actionLog: 'AGENT-05 // Placing Contact Me button',
   },
   {
     slotId: 'hero-link-linkedin',
     sectionId: 'hero',
     agentId: 'agent-06',
     visualKind: 'pill',
-    wireframeAtMs: 4500,
-    snapAtMs: 5850,
-    actionLog: 'AGENT-06 // Binding LinkedIn profile link',
+    startAtMs: 5200,
+    moveEndMs: 6050,
+    snapAtMs: 6300,
+    moveOffset: { x: -12, y: 12 },
+    actionLog: 'AGENT-06 // Connecting LinkedIn profile pill',
   },
   {
     slotId: 'hero-link-github',
     sectionId: 'hero',
     agentId: 'agent-06',
     visualKind: 'pill',
-    wireframeAtMs: 6050,
-    snapAtMs: 7350,
-    actionLog: 'AGENT-06 // Binding GitHub repository link',
+    startAtMs: 6500,
+    moveEndMs: 7300,
+    snapAtMs: 7550,
+    moveOffset: { x: 0, y: 12 },
+    actionLog: 'AGENT-06 // Connecting GitHub repository pill',
   },
   {
     slotId: 'hero-link-demo',
     sectionId: 'hero',
     agentId: 'agent-06',
     visualKind: 'pill',
-    wireframeAtMs: 7550,
-    snapAtMs: 8850,
-    actionLog: 'AGENT-06 // Calibrating Flagship Live Demo menu',
+    startAtMs: 7750,
+    moveEndMs: 8650,
+    snapAtMs: 8900,
+    moveOffset: { x: 12, y: 12 },
+    actionLog: 'AGENT-06 // Connecting Project Demo selector',
   },
   {
     slotId: 'hero-cred-shell',
     sectionId: 'hero',
     agentId: 'agent-07',
     visualKind: 'frame',
-    wireframeAtMs: 600,
-    snapAtMs: 2250,
-    actionLog: 'AGENT-07 // Framing Academic & Credential HUD container',
+    startAtMs: 600,
+    moveEndMs: 1650,
+    snapAtMs: 1900,
+    moveOffset: { x: 22, y: -10 },
+    actionLog: 'AGENT-07 // Positioning Academic & Credential Profile card',
   },
   {
     slotId: 'hero-award',
     sectionId: 'hero',
     agentId: 'agent-07',
     visualKind: 'card',
-    wireframeAtMs: 2550,
-    snapAtMs: 4650,
-    actionLog: 'AGENT-07 // Pinning Innovex 2026 First Prize callout',
+    startAtMs: 2150,
+    moveEndMs: 2950,
+    snapAtMs: 4400,
+    moveOffset: { x: 18, y: 10 },
+    actionLog: 'AGENT-07 // Typing Innovex 2026 First Prize callout',
   },
   {
     slotId: 'hero-edu-be-robotics',
     sectionId: 'hero',
     agentId: 'agent-08',
     visualKind: 'row',
-    wireframeAtMs: 2350,
-    snapAtMs: 4900,
-    actionLog: 'AGENT-08 // Placing B.E. Robotics (CGPA 7.8) telemetry row',
+    startAtMs: 2550,
+    moveEndMs: 3350,
+    snapAtMs: 4700,
+    moveOffset: { x: 18, y: 12 },
+    actionLog: 'AGENT-08 // Typing B.E. Robotics (CGPA 7.8) telemetry',
   },
   {
     slotId: 'hero-edu-diploma-eee',
     sectionId: 'hero',
     agentId: 'agent-08',
     visualKind: 'row',
-    wireframeAtMs: 5150,
-    snapAtMs: 7550,
-    actionLog: 'AGENT-08 // Placing Diploma EEE (75.40% | 8.29) row',
+    startAtMs: 4950,
+    moveEndMs: 5750,
+    snapAtMs: 7250,
+    moveOffset: { x: 18, y: 12 },
+    actionLog: 'AGENT-08 // Typing Diploma EEE (75.40% | 8.29) record',
   },
   {
     slotId: 'hero-edu-sslc',
     sectionId: 'hero',
     agentId: 'agent-09',
     visualKind: 'row',
-    wireframeAtMs: 3100,
-    snapAtMs: 5750,
-    actionLog: 'AGENT-09 // Placing SSLC (70.8%) academic row',
+    startAtMs: 3550,
+    moveEndMs: 4350,
+    snapAtMs: 5600,
+    moveOffset: { x: 18, y: 12 },
+    actionLog: 'AGENT-09 // Typing SSLC (70.8%) academic score',
   },
   {
     slotId: 'hero-cred-internships',
     sectionId: 'hero',
     agentId: 'agent-09',
     visualKind: 'row',
-    wireframeAtMs: 6000,
-    snapAtMs: 8350,
-    actionLog: 'AGENT-09 // Linking Arrow & XNG Automation internships',
+    startAtMs: 5900,
+    moveEndMs: 6750,
+    snapAtMs: 8250,
+    moveOffset: { x: 18, y: 12 },
+    actionLog: 'AGENT-09 // Typing Arrow & XNG Automation internships',
   },
   {
     slotId: 'hero-hud-status',
     sectionId: 'hero',
     agentId: 'agent-10',
     visualKind: 'row',
-    wireframeAtMs: 900,
-    snapAtMs: 2600,
-    actionLog: 'AGENT-10 // Verifying HUD live status header',
+    startAtMs: 1350,
+    moveEndMs: 1850,
+    snapAtMs: 2700,
+    moveOffset: { x: 14, y: 0 },
+    actionLog: 'AGENT-10 // Typing Credential HUD header label',
   },
   {
     slotId: 'hero-verified',
     sectionId: 'hero',
     agentId: 'agent-10',
     visualKind: 'pill',
-    wireframeAtMs: 7700,
-    snapAtMs: 9650,
-    actionLog: 'AGENT-10 // Sealing Verified Academic & Engineering Profile',
+    startAtMs: 7900,
+    moveEndMs: 8550,
+    snapAtMs: 9700,
+    moveOffset: { x: 0, y: 12 },
+    actionLog: 'AGENT-10 // Typing Verified Academic & Engineering seal',
   },
 
-  // ======================== 01 // ABOUT (2,400ms) ========================
+  // ======================== 01 // ABOUT (2,800ms) ========================
   {
     slotId: 'about-heading',
     sectionId: 'about',
     agentId: 'agent-01',
     visualKind: 'text',
-    wireframeAtMs: 40,
-    snapAtMs: 480,
-    actionLog: 'AGENT-01 // Mounting Section 01 About header',
+    startAtMs: 40,
+    moveEndMs: 320,
+    snapAtMs: 780,
+    moveOffset: { x: -16, y: 8 },
+    actionLog: 'AGENT-01 // Typing Section 01 About heading',
   },
   {
     slotId: 'about-objective-card',
     sectionId: 'about',
     agentId: 'agent-04',
     visualKind: 'card',
-    wireframeAtMs: 220,
-    snapAtMs: 980,
-    actionLog: 'AGENT-04 // Locking Career Objective & highlights panel',
+    startAtMs: 220,
+    moveEndMs: 720,
+    snapAtMs: 1850,
+    moveOffset: { x: -18, y: 12 },
+    actionLog: 'AGENT-04 // Typing Career Objective & engineering highlights',
   },
   {
     slotId: 'about-interests-shell',
     sectionId: 'about',
     agentId: 'agent-06',
     visualKind: 'frame',
-    wireframeAtMs: 480,
-    snapAtMs: 1120,
-    actionLog: 'AGENT-06 // Framing 8 Areas of Interest grid',
+    startAtMs: 500,
+    moveEndMs: 1050,
+    snapAtMs: 1250,
+    moveOffset: { x: 0, y: 14 },
+    actionLog: 'AGENT-06 // Placing 8 Areas of Interest panel',
   },
   {
     slotId: 'about-interest-0',
     sectionId: 'about',
     agentId: 'agent-07',
     visualKind: 'pill',
-    wireframeAtMs: 1020,
-    snapAtMs: 1520,
-    actionLog: 'AGENT-07 // Placing discipline chip 01',
+    startAtMs: 1100,
+    moveEndMs: 1550,
+    snapAtMs: 1750,
+    moveOffset: { x: -10, y: 10 },
+    actionLog: 'AGENT-07 // Moving & typing Robotics discipline',
   },
   {
     slotId: 'about-interest-1',
     sectionId: 'about',
     agentId: 'agent-08',
     visualKind: 'pill',
-    wireframeAtMs: 1080,
-    snapAtMs: 1580,
-    actionLog: 'AGENT-08 // Placing discipline chip 02',
+    startAtMs: 1160,
+    moveEndMs: 1620,
+    snapAtMs: 1820,
+    moveOffset: { x: -10, y: 10 },
+    actionLog: 'AGENT-08 // Moving & typing Embedded Systems',
   },
   {
     slotId: 'about-interest-2',
     sectionId: 'about',
     agentId: 'agent-09',
     visualKind: 'pill',
-    wireframeAtMs: 1140,
-    snapAtMs: 1640,
-    actionLog: 'AGENT-09 // Placing discipline chip 03',
+    startAtMs: 1220,
+    moveEndMs: 1680,
+    snapAtMs: 1880,
+    moveOffset: { x: 10, y: 10 },
+    actionLog: 'AGENT-09 // Moving & typing Industrial Automation',
   },
   {
     slotId: 'about-interest-3',
     sectionId: 'about',
     agentId: 'agent-10',
     visualKind: 'pill',
-    wireframeAtMs: 1200,
-    snapAtMs: 1700,
-    actionLog: 'AGENT-10 // Placing discipline chip 04',
+    startAtMs: 1280,
+    moveEndMs: 1740,
+    snapAtMs: 1940,
+    moveOffset: { x: 10, y: 10 },
+    actionLog: 'AGENT-10 // Moving & typing Electrical Automation',
   },
   {
     slotId: 'about-interest-4',
     sectionId: 'about',
     agentId: 'agent-07',
     visualKind: 'pill',
-    wireframeAtMs: 1640,
-    snapAtMs: 2080,
-    actionLog: 'AGENT-07 // Placing discipline chip 05',
+    startAtMs: 1840,
+    moveEndMs: 2240,
+    snapAtMs: 2440,
+    moveOffset: { x: -10, y: 10 },
+    actionLog: 'AGENT-07 // Placing Electronics Engineering',
   },
   {
     slotId: 'about-interest-5',
     sectionId: 'about',
     agentId: 'agent-08',
     visualKind: 'pill',
-    wireframeAtMs: 1700,
-    snapAtMs: 2140,
-    actionLog: 'AGENT-08 // Placing discipline chip 06',
+    startAtMs: 1900,
+    moveEndMs: 2300,
+    snapAtMs: 2500,
+    moveOffset: { x: -10, y: 10 },
+    actionLog: 'AGENT-08 // Placing Additive Manufacturing',
   },
   {
     slotId: 'about-interest-6',
     sectionId: 'about',
     agentId: 'agent-09',
     visualKind: 'pill',
-    wireframeAtMs: 1760,
-    snapAtMs: 2200,
-    actionLog: 'AGENT-09 // Placing discipline chip 07',
+    startAtMs: 1960,
+    moveEndMs: 2360,
+    snapAtMs: 2560,
+    moveOffset: { x: 10, y: 10 },
+    actionLog: 'AGENT-09 // Placing Aerospace Engineering',
   },
   {
     slotId: 'about-interest-7',
     sectionId: 'about',
     agentId: 'agent-10',
     visualKind: 'pill',
-    wireframeAtMs: 1820,
-    snapAtMs: 2280,
-    actionLog: 'AGENT-10 // Sealing discipline chip 08',
+    startAtMs: 2020,
+    moveEndMs: 2460,
+    snapAtMs: 2680,
+    moveOffset: { x: 10, y: 10 },
+    actionLog: 'AGENT-10 // Placing Machine Vision discipline',
   },
 
-  // ======================== 02 // EDUCATION (2,100ms) ========================
+  // ======================== 02 // EDUCATION (2,400ms) ========================
   {
     slotId: 'edu-heading',
     sectionId: 'education',
     agentId: 'agent-01',
     visualKind: 'text',
-    wireframeAtMs: 40,
-    snapAtMs: 480,
-    actionLog: 'AGENT-01 // Mounting Section 02 Education header',
+    startAtMs: 40,
+    moveEndMs: 320,
+    snapAtMs: 740,
+    moveOffset: { x: -16, y: 8 },
+    actionLog: 'AGENT-01 // Typing Section 02 Education heading',
   },
   {
     slotId: 'edu-be-robotics',
     sectionId: 'education',
     agentId: 'agent-07',
     visualKind: 'row',
-    wireframeAtMs: 320,
-    snapAtMs: 980,
-    actionLog: 'AGENT-07 // Locking B.E. Robotics & Automation row',
+    startAtMs: 340,
+    moveEndMs: 820,
+    snapAtMs: 1320,
+    moveOffset: { x: -18, y: 10 },
+    actionLog: 'AGENT-07 // Moving & typing B.E. Robotics record',
   },
   {
     slotId: 'edu-diploma-eee',
     sectionId: 'education',
     agentId: 'agent-08',
     visualKind: 'row',
-    wireframeAtMs: 760,
-    snapAtMs: 1460,
-    actionLog: 'AGENT-08 // Locking Diploma EEE academic row',
+    startAtMs: 800,
+    moveEndMs: 1280,
+    snapAtMs: 1780,
+    moveOffset: { x: -18, y: 10 },
+    actionLog: 'AGENT-08 // Moving & typing Diploma EEE record',
   },
   {
     slotId: 'edu-sslc',
     sectionId: 'education',
     agentId: 'agent-09',
     visualKind: 'row',
-    wireframeAtMs: 1220,
-    snapAtMs: 1960,
-    actionLog: 'AGENT-09 // Locking SSLC qualification row',
+    startAtMs: 1280,
+    moveEndMs: 1760,
+    snapAtMs: 2260,
+    moveOffset: { x: -18, y: 10 },
+    actionLog: 'AGENT-09 // Moving & typing SSLC qualification row',
   },
 
-  // ======================== 03 // EXPERIENCE (2,000ms) ========================
+  // ======================== 03 // EXPERIENCE (2,400ms) ========================
   {
     slotId: 'exp-heading',
     sectionId: 'experience',
     agentId: 'agent-01',
     visualKind: 'text',
-    wireframeAtMs: 40,
-    snapAtMs: 460,
-    actionLog: 'AGENT-01 // Mounting Section 03 Internship Experience header',
+    startAtMs: 40,
+    moveEndMs: 320,
+    snapAtMs: 740,
+    moveOffset: { x: -16, y: 8 },
+    actionLog: 'AGENT-01 // Typing Section 03 Internship Experience heading',
   },
   {
     slotId: 'exp-arrow-automation',
     sectionId: 'experience',
     agentId: 'agent-04',
     visualKind: 'card',
-    wireframeAtMs: 360,
-    snapAtMs: 1220,
-    actionLog: 'AGENT-04 // Assembling Arrow Automation internship card',
+    startAtMs: 360,
+    moveEndMs: 920,
+    snapAtMs: 1620,
+    moveOffset: { x: -20, y: 14 },
+    actionLog: 'AGENT-04 // Placing Arrow Automation card & typing points',
   },
   {
     slotId: 'exp-xng-automation',
     sectionId: 'experience',
     agentId: 'agent-05',
     visualKind: 'card',
-    wireframeAtMs: 780,
-    snapAtMs: 1840,
-    actionLog: 'AGENT-05 // Assembling XNG Automation internship card',
+    startAtMs: 780,
+    moveEndMs: 1360,
+    snapAtMs: 2220,
+    moveOffset: { x: 20, y: 14 },
+    actionLog: 'AGENT-05 // Placing XNG Automation card & typing points',
   },
 
-  // ======================== 04 // PROJECTS (2,800ms) ========================
+  // ======================== 04 // PROJECTS (3,200ms) ========================
   {
     slotId: 'proj-heading',
     sectionId: 'projects',
     agentId: 'agent-01',
     visualKind: 'text',
-    wireframeAtMs: 40,
-    snapAtMs: 480,
-    actionLog: 'AGENT-01 // Mounting Section 04 Projects header',
+    startAtMs: 40,
+    moveEndMs: 320,
+    snapAtMs: 740,
+    moveOffset: { x: -16, y: 8 },
+    actionLog: 'AGENT-01 // Typing Section 04 Projects heading',
   },
   {
     slotId: 'proj-tabs',
     sectionId: 'projects',
     agentId: 'agent-02',
     visualKind: 'pill',
-    wireframeAtMs: 240,
-    snapAtMs: 760,
-    actionLog: 'AGENT-02 // Calibrating discipline track filter bar',
+    startAtMs: 260,
+    moveEndMs: 760,
+    snapAtMs: 920,
+    moveOffset: { x: 16, y: 8 },
+    actionLog: 'AGENT-02 // Positioning track filter selector',
   },
   {
     slotId: 'proj-submersible-micro-robot',
     sectionId: 'projects',
     agentId: 'agent-03',
     visualKind: 'card',
-    wireframeAtMs: 480,
-    snapAtMs: 1280,
-    actionLog: 'AGENT-03 // Building Submersible Micro Robot flagship card',
+    startAtMs: 480,
+    moveEndMs: 1020,
+    snapAtMs: 1580,
+    moveOffset: { x: -18, y: 14 },
+    actionLog: 'AGENT-03 // Moving & typing Submersible Micro Robot flagship',
   },
   {
     slotId: 'proj-automated-fish-boat',
     sectionId: 'projects',
     agentId: 'agent-04',
     visualKind: 'card',
-    wireframeAtMs: 920,
-    snapAtMs: 1740,
-    actionLog: 'AGENT-04 // Building Automated Fish-Catching Boat card',
+    startAtMs: 980,
+    moveEndMs: 1520,
+    snapAtMs: 2080,
+    moveOffset: { x: -18, y: 14 },
+    actionLog: 'AGENT-04 // Moving & typing Automated Fish-Catching Boat',
   },
   {
     slotId: 'proj-plc-object-segregation',
     sectionId: 'projects',
     agentId: 'agent-05',
     visualKind: 'card',
-    wireframeAtMs: 1380,
-    snapAtMs: 2200,
-    actionLog: 'AGENT-05 // Building PLC Object Segregation prototype card',
+    startAtMs: 1480,
+    moveEndMs: 2020,
+    snapAtMs: 2560,
+    moveOffset: { x: -18, y: 14 },
+    actionLog: 'AGENT-05 // Moving & typing PLC Object Segregation prototype',
   },
   {
     slotId: 'proj-ai-health-assistant',
     sectionId: 'projects',
     agentId: 'agent-06',
     visualKind: 'card',
-    wireframeAtMs: 1840,
-    snapAtMs: 2660,
-    actionLog: 'AGENT-06 // Binding AI Health Assistant deployments',
+    startAtMs: 1980,
+    moveEndMs: 2520,
+    snapAtMs: 3060,
+    moveOffset: { x: -18, y: 14 },
+    actionLog: 'AGENT-06 // Moving & typing AI Health Assistant project',
   },
 
-  // ======================== 05 // SKILLS (2,300ms) ========================
+  // ======================== 05 // SKILLS (2,600ms) ========================
   {
     slotId: 'skills-heading',
     sectionId: 'skills',
     agentId: 'agent-01',
     visualKind: 'text',
-    wireframeAtMs: 40,
-    snapAtMs: 460,
-    actionLog: 'AGENT-01 // Mounting Section 05 Technical Skills header',
+    startAtMs: 40,
+    moveEndMs: 320,
+    snapAtMs: 740,
+    moveOffset: { x: -16, y: 8 },
+    actionLog: 'AGENT-01 // Typing Section 05 Technical Skills heading',
   },
   {
     slotId: 'skills-cat-0',
     sectionId: 'skills',
     agentId: 'agent-03',
     visualKind: 'card',
-    wireframeAtMs: 320,
-    snapAtMs: 1020,
-    actionLog: 'AGENT-03 // Locking Embedded & Electronics matrix',
+    startAtMs: 340,
+    moveEndMs: 820,
+    snapAtMs: 1220,
+    moveOffset: { x: -16, y: 12 },
+    actionLog: 'AGENT-03 // Moving & typing Embedded & Electronics card',
   },
   {
     slotId: 'skills-cat-1',
     sectionId: 'skills',
     agentId: 'agent-04',
     visualKind: 'card',
-    wireframeAtMs: 620,
-    snapAtMs: 1380,
-    actionLog: 'AGENT-04 // Locking Industrial Automation matrix',
+    startAtMs: 680,
+    moveEndMs: 1180,
+    snapAtMs: 1580,
+    moveOffset: { x: 16, y: 12 },
+    actionLog: 'AGENT-04 // Moving & typing Industrial Automation card',
   },
   {
     slotId: 'skills-cat-2',
     sectionId: 'skills',
     agentId: 'agent-05',
     visualKind: 'card',
-    wireframeAtMs: 980,
-    snapAtMs: 1780,
-    actionLog: 'AGENT-05 // Locking Design & Fabrication matrix',
+    startAtMs: 1120,
+    moveEndMs: 1620,
+    snapAtMs: 2020,
+    moveOffset: { x: -16, y: 12 },
+    actionLog: 'AGENT-05 // Moving & typing Design & Fabrication card',
   },
   {
     slotId: 'skills-cat-3',
     sectionId: 'skills',
     agentId: 'agent-06',
     visualKind: 'card',
-    wireframeAtMs: 1340,
-    snapAtMs: 2160,
-    actionLog: 'AGENT-06 // Locking Project Tools & Platforms matrix',
+    startAtMs: 1520,
+    moveEndMs: 2040,
+    snapAtMs: 2460,
+    moveOffset: { x: 16, y: 12 },
+    actionLog: 'AGENT-06 // Moving & typing Project Tools & Platforms card',
   },
 
-  // ======================== 06 // ACHIEVEMENTS (2,600ms) ========================
+  // ======================== 06 // ACHIEVEMENTS (2,800ms) ========================
   {
     slotId: 'ach-heading',
     sectionId: 'achievements',
     agentId: 'agent-01',
     visualKind: 'text',
-    wireframeAtMs: 40,
-    snapAtMs: 460,
-    actionLog: 'AGENT-01 // Mounting Section 06 Achievements header',
+    startAtMs: 40,
+    moveEndMs: 320,
+    snapAtMs: 740,
+    moveOffset: { x: -16, y: 8 },
+    actionLog: 'AGENT-01 // Typing Section 06 Achievements heading',
   },
   {
     slotId: 'ach-awards-shell',
     sectionId: 'achievements',
     agentId: 'agent-07',
     visualKind: 'frame',
-    wireframeAtMs: 260,
-    snapAtMs: 820,
-    actionLog: 'AGENT-07 // Framing Awards & Recognitions column',
+    startAtMs: 260,
+    moveEndMs: 760,
+    snapAtMs: 920,
+    moveOffset: { x: -18, y: 12 },
+    actionLog: 'AGENT-07 // Placing Awards & Recognitions card',
   },
   {
     slotId: 'ach-workshops-shell',
     sectionId: 'achievements',
     agentId: 'agent-06',
     visualKind: 'frame',
-    wireframeAtMs: 380,
-    snapAtMs: 940,
-    actionLog: 'AGENT-06 // Framing Workshops & Activities column',
+    startAtMs: 380,
+    moveEndMs: 880,
+    snapAtMs: 1040,
+    moveOffset: { x: 18, y: 12 },
+    actionLog: 'AGENT-06 // Placing Workshops & Activities card',
   },
   {
     slotId: 'ach-award-innovesta',
     sectionId: 'achievements',
     agentId: 'agent-08',
     visualKind: 'row',
-    wireframeAtMs: 680,
-    snapAtMs: 1120,
-    actionLog: 'AGENT-08 // Linking INNOVESTA 2K26 certificate',
+    startAtMs: 720,
+    moveEndMs: 1120,
+    snapAtMs: 1280,
+    moveOffset: { x: -12, y: 8 },
+    actionLog: 'AGENT-08 // Moving INNOVESTA 2K26 certificate record',
   },
   {
     slotId: 'ach-award-innovex',
     sectionId: 'achievements',
     agentId: 'agent-09',
     visualKind: 'row',
-    wireframeAtMs: 880,
-    snapAtMs: 1340,
-    actionLog: 'AGENT-09 // Linking Innovex 2026 First Prize record',
+    startAtMs: 920,
+    moveEndMs: 1320,
+    snapAtMs: 1480,
+    moveOffset: { x: -12, y: 8 },
+    actionLog: 'AGENT-09 // Moving Innovex 2026 First Prize record',
   },
   {
     slotId: 'ach-award-silent-stream',
     sectionId: 'achievements',
     agentId: 'agent-08',
     visualKind: 'row',
-    wireframeAtMs: 1220,
-    snapAtMs: 1680,
-    actionLog: 'AGENT-08 // Linking Silent Stream SCR certificate',
+    startAtMs: 1320,
+    moveEndMs: 1720,
+    snapAtMs: 1880,
+    moveOffset: { x: -12, y: 8 },
+    actionLog: 'AGENT-08 // Moving Silent Stream SCR film award',
   },
   {
     slotId: 'ach-award-sports',
     sectionId: 'achievements',
     agentId: 'agent-09',
     visualKind: 'row',
-    wireframeAtMs: 1460,
-    snapAtMs: 1940,
-    actionLog: 'AGENT-09 // Linking Tug of War & Chess trophies',
+    startAtMs: 1540,
+    moveEndMs: 1940,
+    snapAtMs: 2100,
+    moveOffset: { x: -12, y: 8 },
+    actionLog: 'AGENT-09 // Moving Tug of War & Chess trophies',
   },
   {
     slotId: 'ach-award-agentic-ai',
     sectionId: 'achievements',
     agentId: 'agent-08',
     visualKind: 'row',
-    wireframeAtMs: 1800,
-    snapAtMs: 2260,
-    actionLog: 'AGENT-08 // Linking Agentic AI Hackathon certificate',
+    startAtMs: 1920,
+    moveEndMs: 2340,
+    snapAtMs: 2520,
+    moveOffset: { x: -12, y: 8 },
+    actionLog: 'AGENT-08 // Moving Agentic AI Hackathon certificate',
   },
   {
     slotId: 'ach-workshop-pneumatics',
     sectionId: 'achievements',
     agentId: 'agent-10',
     visualKind: 'row',
-    wireframeAtMs: 960,
-    snapAtMs: 1460,
-    actionLog: 'AGENT-10 // Verifying Pneumatics 5-day workshop',
+    startAtMs: 1020,
+    moveEndMs: 1440,
+    snapAtMs: 1600,
+    moveOffset: { x: 12, y: 8 },
+    actionLog: 'AGENT-10 // Moving Pneumatics 5-day workshop',
   },
   {
     slotId: 'ach-workshop-smart-india-hackathon',
     sectionId: 'achievements',
     agentId: 'agent-05',
     visualKind: 'row',
-    wireframeAtMs: 1360,
-    snapAtMs: 1920,
-    actionLog: 'AGENT-05 // Adding Smart India Hackathon activity',
+    startAtMs: 1460,
+    moveEndMs: 1900,
+    snapAtMs: 2060,
+    moveOffset: { x: 12, y: 8 },
+    actionLog: 'AGENT-05 // Moving Smart India Hackathon activity',
   },
   {
     slotId: 'ach-workshop-msme',
     sectionId: 'achievements',
     agentId: 'agent-10',
     visualKind: 'row',
-    wireframeAtMs: 1680,
-    snapAtMs: 2380,
-    actionLog: 'AGENT-10 // Verifying MSME Hackathon record',
+    startAtMs: 1820,
+    moveEndMs: 2420,
+    snapAtMs: 2660,
+    moveOffset: { x: 12, y: 8 },
+    actionLog: 'AGENT-10 // Moving MSME Hackathon activity',
   },
 
-  // ======================== 07 // LANGUAGES (1,900ms) ========================
+  // ======================== 07 // LANGUAGES (2,000ms) ========================
   {
     slotId: 'lang-heading',
     sectionId: 'languages',
     agentId: 'agent-01',
     visualKind: 'text',
-    wireframeAtMs: 40,
-    snapAtMs: 440,
-    actionLog: 'AGENT-01 // Mounting Section 07 Languages header',
+    startAtMs: 40,
+    moveEndMs: 320,
+    snapAtMs: 700,
+    moveOffset: { x: -16, y: 8 },
+    actionLog: 'AGENT-01 // Typing Section 07 Languages heading',
   },
   {
     slotId: 'lang-shell',
     sectionId: 'languages',
     agentId: 'agent-02',
     visualKind: 'frame',
-    wireframeAtMs: 260,
-    snapAtMs: 760,
-    actionLog: 'AGENT-02 // Framing Language Proficiencies HUD',
+    startAtMs: 260,
+    moveEndMs: 740,
+    snapAtMs: 900,
+    moveOffset: { x: 0, y: 12 },
+    actionLog: 'AGENT-02 // Placing Language Proficiencies panel',
   },
   {
     slotId: 'lang-card-0',
     sectionId: 'languages',
     agentId: 'agent-03',
     visualKind: 'card',
-    wireframeAtMs: 680,
-    snapAtMs: 1220,
-    actionLog: 'AGENT-03 // Locking Kannada proficiency module',
+    startAtMs: 720,
+    moveEndMs: 1160,
+    snapAtMs: 1420,
+    moveOffset: { x: -14, y: 10 },
+    actionLog: 'AGENT-03 // Moving & typing Kannada card',
   },
   {
     slotId: 'lang-card-1',
     sectionId: 'languages',
     agentId: 'agent-04',
     visualKind: 'card',
-    wireframeAtMs: 920,
-    snapAtMs: 1480,
-    actionLog: 'AGENT-04 // Locking Hindi proficiency module',
+    startAtMs: 980,
+    moveEndMs: 1420,
+    snapAtMs: 1680,
+    moveOffset: { x: 0, y: 10 },
+    actionLog: 'AGENT-04 // Moving & typing Hindi card',
   },
   {
     slotId: 'lang-card-2',
     sectionId: 'languages',
     agentId: 'agent-05',
     visualKind: 'card',
-    wireframeAtMs: 1180,
-    snapAtMs: 1760,
-    actionLog: 'AGENT-05 // Locking English proficiency module',
+    startAtMs: 1240,
+    moveEndMs: 1680,
+    snapAtMs: 1900,
+    moveOffset: { x: 14, y: 10 },
+    actionLog: 'AGENT-05 // Moving & typing English card',
   },
 
-  // ======================== 08 // CONTACT (2,600ms) ========================
+  // ======================== 08 // CONTACT (2,800ms) ========================
   {
     slotId: 'contact-heading',
     sectionId: 'contact',
     agentId: 'agent-01',
     visualKind: 'text',
-    wireframeAtMs: 40,
-    snapAtMs: 460,
-    actionLog: 'AGENT-01 // Mounting Section 08 Contact header',
+    startAtMs: 40,
+    moveEndMs: 320,
+    snapAtMs: 740,
+    moveOffset: { x: -16, y: 8 },
+    actionLog: 'AGENT-01 // Typing Section 08 Contact heading',
   },
   {
     slotId: 'contact-channels-shell',
     sectionId: 'contact',
     agentId: 'agent-02',
     visualKind: 'frame',
-    wireframeAtMs: 260,
-    snapAtMs: 800,
-    actionLog: 'AGENT-02 // Framing Direct Contact Channels shell',
+    startAtMs: 260,
+    moveEndMs: 780,
+    snapAtMs: 940,
+    moveOffset: { x: -18, y: 12 },
+    actionLog: 'AGENT-02 // Placing Direct Contact Channels panel',
   },
   {
     slotId: 'contact-email',
     sectionId: 'contact',
     agentId: 'agent-03',
     visualKind: 'row',
-    wireframeAtMs: 620,
-    snapAtMs: 1120,
-    actionLog: 'AGENT-03 // Binding direct email channel',
+    startAtMs: 640,
+    moveEndMs: 1060,
+    snapAtMs: 1260,
+    moveOffset: { x: -12, y: 8 },
+    actionLog: 'AGENT-03 // Moving & typing Email channel',
   },
   {
     slotId: 'contact-whatsapp',
     sectionId: 'contact',
     agentId: 'agent-04',
     visualKind: 'row',
-    wireframeAtMs: 860,
-    snapAtMs: 1380,
-    actionLog: 'AGENT-04 // Binding WhatsApp live chat channel',
+    startAtMs: 900,
+    moveEndMs: 1320,
+    snapAtMs: 1520,
+    moveOffset: { x: -12, y: 8 },
+    actionLog: 'AGENT-04 // Moving & typing WhatsApp channel',
   },
   {
     slotId: 'contact-phone',
     sectionId: 'contact',
     agentId: 'agent-05',
     visualKind: 'row',
-    wireframeAtMs: 1120,
-    snapAtMs: 1640,
-    actionLog: 'AGENT-05 // Binding phone uplink & copy action',
+    startAtMs: 1180,
+    moveEndMs: 1600,
+    snapAtMs: 1800,
+    moveOffset: { x: -12, y: 8 },
+    actionLog: 'AGENT-05 // Moving & typing Phone channel',
   },
   {
     slotId: 'contact-location',
     sectionId: 'contact',
     agentId: 'agent-06',
     visualKind: 'row',
-    wireframeAtMs: 1380,
-    snapAtMs: 1880,
-    actionLog: 'AGENT-06 // Locking Bengaluru location badge',
+    startAtMs: 1460,
+    moveEndMs: 1860,
+    snapAtMs: 2060,
+    moveOffset: { x: -12, y: 8 },
+    actionLog: 'AGENT-06 // Moving & typing Location row',
   },
   {
     slotId: 'contact-links',
     sectionId: 'contact',
     agentId: 'agent-07',
     visualKind: 'row',
-    wireframeAtMs: 1620,
-    snapAtMs: 2160,
-    actionLog: 'AGENT-07 // Binding LinkedIn, GitHub & Demo menu',
+    startAtMs: 1720,
+    moveEndMs: 2140,
+    snapAtMs: 2320,
+    moveOffset: { x: -12, y: 8 },
+    actionLog: 'AGENT-07 // Placing LinkedIn, GitHub & Demo pills',
   },
   {
     slotId: 'contact-form-card',
     sectionId: 'contact',
     agentId: 'agent-08',
     visualKind: 'card',
-    wireframeAtMs: 1020,
-    snapAtMs: 2440,
-    actionLog: 'AGENT-08 // Mounting interactive Email & WhatsApp composer',
+    startAtMs: 1060,
+    moveEndMs: 1640,
+    snapAtMs: 2620,
+    moveOffset: { x: 20, y: 14 },
+    actionLog: 'AGENT-08 // Moving & typing interactive Message composer',
   },
 
-  // ======================== FOOTER (1,800ms) ========================
+  // ======================== FOOTER (2,000ms) ========================
   {
     slotId: 'footer-identity',
     sectionId: 'footer',
     agentId: 'agent-01',
     visualKind: 'card',
-    wireframeAtMs: 60,
-    snapAtMs: 740,
-    actionLog: 'AGENT-01 // Mounting Footer bio & Verified badge',
+    startAtMs: 60,
+    moveEndMs: 560,
+    snapAtMs: 1180,
+    moveOffset: { x: -16, y: 10 },
+    actionLog: 'AGENT-01 // Typing Footer bio & Verified seal',
   },
   {
     slotId: 'footer-index',
     sectionId: 'footer',
     agentId: 'agent-02',
     visualKind: 'row',
-    wireframeAtMs: 360,
-    snapAtMs: 1080,
-    actionLog: 'AGENT-02 // Binding Portfolio Index navigation links',
+    startAtMs: 380,
+    moveEndMs: 920,
+    snapAtMs: 1220,
+    moveOffset: { x: 0, y: 12 },
+    actionLog: 'AGENT-02 // Placing Portfolio Index links',
   },
   {
     slotId: 'footer-uplink',
     sectionId: 'footer',
     agentId: 'agent-03',
     visualKind: 'row',
-    wireframeAtMs: 680,
-    snapAtMs: 1420,
-    actionLog: 'AGENT-03 // Locking Direct Uplink & social buttons',
+    startAtMs: 720,
+    moveEndMs: 1280,
+    snapAtMs: 1580,
+    moveOffset: { x: 16, y: 12 },
+    actionLog: 'AGENT-03 // Moving Direct Uplink channels & social links',
   },
   {
     slotId: 'footer-bottom',
     sectionId: 'footer',
     agentId: 'agent-10',
     visualKind: 'row',
-    wireframeAtMs: 1120,
-    snapAtMs: 1680,
-    actionLog: 'AGENT-10 // Sealing footer copyright & Back-to-top bar',
+    startAtMs: 1220,
+    moveEndMs: 1660,
+    snapAtMs: 1880,
+    moveOffset: { x: 0, y: 10 },
+    actionLog: 'AGENT-10 // Typing Footer attribution & Back-to-top bar',
   },
 ];
 
@@ -841,15 +999,15 @@ export function getSlotStage(slotId: string, elapsedMs: number, phase: AgentBuil
   }
   const slot = SLOT_BY_ID.get(slotId);
   if (!slot) {
-    return elapsedMs >= TOTAL_BUILD_DURATION_MS * 0.7 ? 'snapped' : 'wireframe';
+    return elapsedMs >= TOTAL_BUILD_DURATION_MS * 0.7 ? 'snapped' : 'placing';
   }
   if (elapsedMs >= slot.snapAtMs) return 'snapped';
-  if (elapsedMs >= slot.wireframeAtMs) return 'wireframe';
+  if (elapsedMs >= slot.startAtMs) return 'placing';
   return 'hidden';
 }
 
-/** Returns normalized [0, 1] wireframe trace progress for active slots. */
-export function getSlotDrawProgress(
+/** Returns eased [0, 1] physical placement movement progress for a slot. */
+export function getSlotMoveProgress(
   slotId: string,
   elapsedMs: number,
   phase: AgentBuildPhase
@@ -857,11 +1015,11 @@ export function getSlotDrawProgress(
   if (phase === 'idle' || phase === 'completed') return 1;
   if (phase === 'pending') return 0;
   const slot = SLOT_BY_ID.get(slotId);
-  if (!slot) return 0;
-  if (elapsedMs <= slot.wireframeAtMs) return 0;
-  if (elapsedMs >= slot.snapAtMs) return 1;
-  const span = Math.max(1, slot.snapAtMs - slot.wireframeAtMs);
-  return Math.min(1, Math.max(0, (elapsedMs - slot.wireframeAtMs) / span));
+  if (!slot) return 1;
+  if (elapsedMs <= slot.startAtMs) return 0;
+  if (elapsedMs >= slot.moveEndMs) return 1;
+  const span = Math.max(1, slot.moveEndMs - slot.startAtMs);
+  return easeInOutCubic((elapsedMs - slot.startAtMs) / span);
 }
 
 export function getSlotTiming(slotId: string): SlotTiming | undefined {
@@ -886,12 +1044,12 @@ function isRectVisibleInViewport(
   return rect.top + rect.height > minVisibleBottom && rect.top < vh - 8;
 }
 
-function computeSlotVertices(
+function computeGripAnchor(
   slot: SlotTiming,
   rect: ElementRect,
   vw: number,
   vh: number
-): { startPt: { x: number; y: number }; lockPt: { x: number; y: number } } {
+): { x: number; y: number } {
   const minTop = slot.slotId.startsWith('nav-') ? 4 : 68;
   const visLeft = Math.max(6, Math.min(rect.left, vw - 20));
   const visRight = Math.max(visLeft + 16, Math.min(rect.left + rect.width, vw - 10));
@@ -900,45 +1058,31 @@ function computeSlotVertices(
   const visWidth = visRight - visLeft;
   const visHeight = visBot - visTop;
 
-  const startPt = {
-    x: visLeft + Math.min(6, visWidth * 0.14),
-    y: visTop + Math.min(6, visHeight * 0.2),
-  };
-
   if (slot.visualKind === 'button' || slot.visualKind === 'pill') {
     return {
-      startPt,
-      lockPt: {
-        x: visLeft + visWidth * 0.5,
-        y: visTop + visHeight * 0.5,
-      },
+      x: visLeft + visWidth * 0.5,
+      y: visTop + visHeight * 0.5,
     };
   }
 
   if (slot.visualKind === 'text') {
     return {
-      startPt,
-      lockPt: {
-        x: visLeft + Math.min(visWidth * 0.78, 300),
-        y: visTop + Math.min(visHeight * 0.52, 24),
-      },
+      x: visLeft + Math.min(visWidth * 0.62, 240),
+      y: visTop + Math.min(visHeight * 0.45, 22),
     };
   }
 
-  // 'row' | 'card' | 'frame': trace top-left corner cleanly across to top-right lock reticle
+  // 'row' | 'card' | 'frame': top header grip corner of the actual component being placed
   return {
-    startPt,
-    lockPt: {
-      x: visRight - Math.min(12, visWidth * 0.1),
-      y: visTop + Math.min(12, visHeight * 0.22),
-    },
+    x: visLeft + Math.min(28, visWidth * 0.25),
+    y: visTop + Math.min(18, visHeight * 0.28),
   };
 }
 
 /**
- * Computes surgical screen-space coordinates and click timing for an agent within a section.
- * Cursors appear right at each visible target's corner, trace directly to its lock vertex,
- * click accurately on snap, and hide immediately instead of roaming across empty space.
+ * Computes realistic drag-to-place & typing focus coordinates for an active agent cursor.
+ * While an element slides into position [startAtMs .. moveEndMs], the pointer needle stays
+ * pixel-locked on the element's exact grip point, then rests while typing completes.
  */
 export function computeCursorPose(
   agentId: string,
@@ -954,22 +1098,26 @@ export function computeCursorPose(
   const visibleSteps = ASSEMBLY_SLOTS.filter(
     (s) => s.sectionId === sectionId && s.agentId === agentId
   )
-    .sort((a, b) => a.wireframeAtMs - b.wireframeAtMs)
+    .sort((a, b) => a.startAtMs - b.startAtMs)
     .map((slot) => {
       const rect = rects.get(slot.slotId);
       if (!isRectVisibleInViewport(rect, vw, vh, slot.slotId)) {
         return null;
       }
-      const { startPt, lockPt } = computeSlotVertices(slot, rect, vw, vh);
-      return { slot, startPt, lockPt };
+      const gripPt = computeGripAnchor(slot, rect, vw, vh);
+      const originPt = {
+        x: gripPt.x + slot.moveOffset.x,
+        y: gripPt.y + slot.moveOffset.y,
+      };
+      return { slot, originPt, gripPt };
     })
     .filter(
       (
         item
       ): item is {
         slot: SlotTiming;
-        startPt: { x: number; y: number };
-        lockPt: { x: number; y: number };
+        originPt: { x: number; y: number };
+        gripPt: { x: number; y: number };
       } => item !== null
     );
 
@@ -979,45 +1127,51 @@ export function computeCursorPose(
 
   const first = visibleSteps[0];
   const last = visibleSteps[visibleSteps.length - 1];
-  const appearAt = Math.max(0, first.slot.wireframeAtMs - 140);
-  const fadeOutStart = Math.min(durationMs, last.slot.snapAtMs + 200);
-  const disappearAt = Math.min(durationMs, last.slot.snapAtMs + 400);
+  const appearAt = Math.max(0, first.slot.startAtMs - 120);
+  const fadeOutStart = Math.min(durationMs, last.slot.snapAtMs + 180);
+  const disappearAt = Math.min(durationMs, last.slot.snapAtMs + 380);
 
   if (tMs < appearAt || tMs >= disappearAt) {
     return {
-      x: Math.min(Math.max(4, first.startPt.x), Math.max(8, vw - 8)),
-      y: Math.min(Math.max(4, first.startPt.y), Math.max(12, vh - 10)),
+      x: Math.min(Math.max(4, first.originPt.x), Math.max(8, vw - 8)),
+      y: Math.min(Math.max(4, first.originPt.y), Math.max(12, vh - 10)),
       opacity: 0,
       isClicking: false,
     };
   }
 
   let opacity = 1;
-  if (tMs < first.slot.wireframeAtMs) {
-    const entrySpan = Math.max(1, first.slot.wireframeAtMs - appearAt);
+  if (tMs < first.slot.startAtMs) {
+    const entrySpan = Math.max(1, first.slot.startAtMs - appearAt);
     opacity = Math.min(1, Math.max(0, (tMs - appearAt) / entrySpan));
   } else if (tMs > fadeOutStart) {
     const exitSpan = Math.max(1, disappearAt - fadeOutStart);
     opacity = Math.max(0, Math.min(1, 1 - (tMs - fadeOutStart) / exitSpan));
   }
 
-  // Exact piecewise waypoints between startPt and lockPt (no random offsets)
+  // Piece-wise timeline keeping cursor glued to component's offset during physical drag [startAtMs -> moveEndMs]
   const waypoints: Array<{ t: number; x: number; y: number }> = [
-    {
-      t: appearAt,
-      x: Math.max(4, first.startPt.x - 10),
-      y: Math.max(4, first.startPt.y - 10),
-    },
+    { t: appearAt, x: first.originPt.x, y: first.originPt.y },
   ];
 
   visibleSteps.forEach((step, idx) => {
-    waypoints.push({ t: step.slot.wireframeAtMs, x: step.startPt.x, y: step.startPt.y });
-    waypoints.push({ t: step.slot.snapAtMs, x: step.lockPt.x, y: step.lockPt.y });
-    const clickHoldEnd =
-      idx < visibleSteps.length - 1
-        ? Math.min(step.slot.snapAtMs + 140, visibleSteps[idx + 1].slot.wireframeAtMs)
-        : disappearAt;
-    waypoints.push({ t: clickHoldEnd, x: step.lockPt.x, y: step.lockPt.y });
+    waypoints.push({ t: step.slot.startAtMs, x: step.originPt.x, y: step.originPt.y });
+    waypoints.push({ t: step.slot.moveEndMs, x: step.gripPt.x, y: step.gripPt.y });
+
+    // Subtle right-hand reading/typing glide while TypedText finishes streaming
+    const endTypePt =
+      step.slot.visualKind === 'text' && step.slot.snapAtMs > step.slot.moveEndMs + 250
+        ? {
+            x: Math.min(vw - 24, step.gripPt.x + 64),
+            y: step.gripPt.y + 4,
+          }
+        : step.gripPt;
+
+    waypoints.push({ t: step.slot.snapAtMs, x: endTypePt.x, y: endTypePt.y });
+
+    if (idx === visibleSteps.length - 1) {
+      waypoints.push({ t: disappearAt, x: endTypePt.x, y: endTypePt.y });
+    }
   });
 
   let segStart = waypoints[0];
@@ -1036,8 +1190,11 @@ export function computeCursorPose(
   const span = Math.max(1, segEnd.t - segStart.t);
   const progress = easeInOutCubic((tMs - segStart.t) / span);
 
+  // Subtle click beat when placing or locking an element
   const isClicking = visibleSteps.some(
-    (s) => tMs >= s.slot.snapAtMs - 50 && tMs <= s.slot.snapAtMs + 200
+    (s) =>
+      (tMs >= s.slot.moveEndMs - 40 && tMs <= s.slot.moveEndMs + 160) ||
+      (tMs >= s.slot.snapAtMs - 40 && tMs <= s.slot.snapAtMs + 160)
   );
 
   const rawX = segStart.x + (segEnd.x - segStart.x) * progress;
@@ -1058,9 +1215,9 @@ export function getActiveTickerLogs(
   sectionId: BuildSectionId = 'hero'
 ): SlotTiming[] {
   return ASSEMBLY_SLOTS.filter(
-    (slot) => slot.sectionId === sectionId && elapsedMs >= slot.wireframeAtMs
+    (slot) => slot.sectionId === sectionId && elapsedMs >= slot.startAtMs
   )
-    .sort((a, b) => b.wireframeAtMs - a.wireframeAtMs)
+    .sort((a, b) => b.startAtMs - a.startAtMs)
     .slice(0, maxItems);
 }
 

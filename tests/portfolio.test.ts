@@ -17,7 +17,7 @@ import {
   TOTAL_BUILD_DURATION_MS,
   computeCursorPose,
   getSlotStage,
-  getSlotDrawProgress,
+  getSlotMoveProgress,
   getSlotsForSection,
   getActiveTickerLogs,
   getInitialBuildState,
@@ -236,10 +236,14 @@ describe('10-agent multi-section precision timeline & clean blueprint removal', 
       assert.ok(slots.length >= 3, `Section ${sectionId} must define granular UI slots`);
       const maxDur = SECTION_DURATIONS_MS[sectionId];
       for (const slot of slots) {
-        assert.ok(slot.wireframeAtMs < slot.snapAtMs, `Slot ${slot.slotId} wireframe must precede snap`);
+        assert.ok(slot.startAtMs < slot.moveEndMs, `Slot ${slot.slotId} startAtMs must precede moveEndMs`);
+        assert.ok(slot.moveEndMs <= slot.snapAtMs, `Slot ${slot.slotId} moveEndMs must precede/equal snapAtMs`);
         assert.ok(slot.snapAtMs <= maxDur, `Slot ${slot.slotId} exceeds section duration ${maxDur}`);
       }
     }
+
+    const slotCompSource = fs.readFileSync(path.join(srcDir, 'components', 'agent', 'AssemblySlot.tsx'), 'utf8');
+    assert.ok(!/WIREFRAME|border-dashed/.test(slotCompSource), 'AssemblySlot must not render wireframe loading boxes');
 
     assert.equal(
       new Set(ASSEMBLY_SLOTS.map((s) => s.slotId)).size,
@@ -248,17 +252,17 @@ describe('10-agent multi-section precision timeline & clean blueprint removal', 
     );
   });
 
-  it('transitions slot stages and CAD draw progress deterministically', () => {
+  it('transitions slot stages and physical drag progress without loading boxes', () => {
     assert.equal(getSlotStage('hero-title', 0, 'pending'), 'hidden');
     assert.equal(getSlotStage('hero-title', 0, 'idle'), 'snapped');
     assert.equal(getSlotStage('hero-title', 0, 'completed'), 'snapped');
     assert.equal(getSlotStage('hero-title', 300, 'assembling'), 'hidden');
-    assert.equal(getSlotStage('hero-title', 1400, 'assembling'), 'wireframe');
-    assert.equal(getSlotStage('hero-title', 2500, 'assembling'), 'snapped');
-    assert.equal(getSlotDrawProgress('hero-title', 1400, 'assembling'), 0.5);
+    assert.equal(getSlotStage('hero-title', 1400, 'assembling'), 'placing');
+    assert.equal(getSlotStage('hero-title', 3400, 'assembling'), 'snapped');
+    assert.equal(getSlotMoveProgress('hero-title', 825, 'assembling'), 0.5);
   });
 
-  it('keeps cursor poses strictly inside live visible targets and hidden when offscreen (zero roaming)', () => {
+  it('locks cursor poses directly onto moving components and hides when offscreen', () => {
     const mockRects = new Map<string, ElementRect>([
       ['nav-brand', { left: 20, top: 16, width: 170, height: 32 }],
       ['hero-title', { left: 32, top: 190, width: 520, height: 110 }],
@@ -291,7 +295,7 @@ describe('10-agent multi-section precision timeline & clean blueprint removal', 
     const offPose = computeCursorPose('agent-01', offscreenOnly, 300, { width: 1440, height: 900 }, 'projects');
     assert.equal(offPose.opacity, 0, 'Offscreen slot must not keep pointer visible/roaming');
 
-    // On-screen button target must lock near button center across full desktop width (no left clamping)
+    // On-screen button target locks onto button center at moveEndMs (760ms for proj-tabs)
     const buttonClickPose = computeCursorPose('agent-02', mockRects, 760, { width: 1440, height: 900 }, 'projects');
     assert.equal(buttonClickPose.opacity, 1);
     assert.equal(buttonClickPose.x, 1060);
