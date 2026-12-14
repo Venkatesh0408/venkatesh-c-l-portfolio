@@ -27,7 +27,7 @@ export const ModernSkills: React.FC = () => {
         {/* Section Heading */}
         <AssemblySlot slotId="skills-heading" className="max-w-3xl mb-12">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-neutral-900 border border-neutral-700 text-white text-xs font-mono font-bold uppercase tracking-wider mb-3">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-neutral-900/40 backdrop-blur-sm border border-neutral-700 text-white text-xs font-mono font-bold uppercase tracking-wider mb-3">
               <span>05 // Technical Skills</span>
             </div>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
@@ -53,7 +53,7 @@ export const ModernSkills: React.FC = () => {
                 <div className="hud-panel hud-corner rounded-3xl p-7 flex flex-col justify-between h-full hover:border-neutral-700 transition-all duration-300 border border-neutral-800">
                   <div>
                     <div className="flex items-center gap-3 pb-3 border-b border-neutral-800 mb-4">
-                      <div className="w-10 h-10 rounded-xl bg-neutral-900 border border-neutral-800 flex items-center justify-center shrink-0">
+                      <div className="w-10 h-10 rounded-xl bg-neutral-900/35 border border-neutral-800 flex items-center justify-center shrink-0">
                         {getCategoryIcon(group.category)}
                       </div>
                       <h3 className="text-lg font-bold text-white tracking-tight font-mono min-w-0">
@@ -65,7 +65,7 @@ export const ModernSkills: React.FC = () => {
                     {group.items.map((item, itemIdx) => (
                       <span
                         key={itemIdx}
-                        className="px-3.5 py-1.5 rounded-xl bg-neutral-900 border border-neutral-800 text-neutral-200 text-xs font-mono hover:border-white transition-colors"
+                        className="px-3.5 py-1.5 rounded-xl bg-neutral-900/32 border border-neutral-800 text-neutral-200 text-xs font-mono hover:border-white transition-colors"
                       >
                         {item}
                       </span>

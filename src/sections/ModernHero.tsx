@@ -35,7 +35,7 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
 
             {/* Status Reticle Badge */}
             <AssemblySlot slotId="hero-badge" className="inline-flex">
-              <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-neutral-900 border border-neutral-700 text-white text-xs font-mono font-semibold tracking-wide">
+              <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-neutral-900/35 backdrop-blur-sm border border-neutral-700 text-white text-xs font-mono font-semibold tracking-wide">
                 <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
                 <TypedText
                   slotId="hero-badge"
@@ -119,7 +119,7 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
 
             {/* Career Objective */}
             <AssemblySlot slotId="hero-objective">
-              <div className="p-4 rounded-2xl bg-neutral-950/58 backdrop-blur-md border border-neutral-800 space-y-1.5">
+              <div className="p-4 rounded-2xl bg-neutral-950/24 backdrop-blur-[5px] border border-neutral-800 space-y-1.5">
                 <RevealAfter
                   slotId="hero-objective"
                   startMs={2600}
@@ -157,7 +157,7 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
                 <button
                   type="button"
                   onClick={onViewResume}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 hover:border-white transition-all cursor-pointer font-mono"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-neutral-900/38 hover:bg-neutral-800/55 backdrop-blur-sm border border-neutral-700 hover:border-white transition-all cursor-pointer font-mono"
                 >
                   <Eye className="w-4 h-4 text-white" />
                   <span>View Resume</span>
@@ -168,7 +168,7 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
                 <button
                   type="button"
                   onClick={onContactMe}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-neutral-300 hover:text-white bg-neutral-950 hover:bg-neutral-900 border border-neutral-800 hover:border-neutral-700 transition-all cursor-pointer font-mono"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-neutral-300 hover:text-white bg-neutral-950/32 hover:bg-neutral-900/50 backdrop-blur-sm border border-neutral-800 hover:border-neutral-700 transition-all cursor-pointer font-mono"
                 >
                   <Mail className="w-4 h-4 text-white" />
                   <span>Contact Me</span>
@@ -187,7 +187,7 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
                   href={profileData.linkedin}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-neutral-950 border border-neutral-800 hover:border-white hover:text-white transition-all"
+                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-neutral-950/32 backdrop-blur-sm border border-neutral-800 hover:border-white hover:text-white transition-all"
                 >
                   <LinkedinIcon className="w-3.5 h-3.5" />
                   <span>LinkedIn</span>
@@ -199,7 +199,7 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
                   href={profileData.github}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-neutral-950 border border-neutral-800 hover:border-white hover:text-white transition-all"
+                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-neutral-950/32 backdrop-blur-sm border border-neutral-800 hover:border-white hover:text-white transition-all"
                 >
                   <GithubIcon className="w-3.5 h-3.5" />
                   <span>GitHub</span>
@@ -244,7 +244,7 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
 
                 {/* Award Callout */}
                 <AssemblySlot slotId="hero-award">
-                  <div className="my-4 p-3 rounded-2xl bg-neutral-900 border border-neutral-800 flex items-start gap-3">
+                  <div className="my-4 p-3 rounded-2xl bg-neutral-900/26 border border-neutral-800/80 flex items-start gap-3">
                     <Award className="w-5 h-5 text-white shrink-0 mt-0.5" />
                     <div className="text-xs min-w-0 flex-1">
                       <div className="font-bold text-white">
@@ -290,7 +290,7 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
 
                     return (
                       <AssemblySlot key={edu.id} slotId={rowSlot}>
-                        <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-neutral-900/60 border border-neutral-800">
+                        <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-neutral-900/24 border border-neutral-800/80">
                           <div className="min-w-0 flex-1">
                             <div className="text-white font-bold">
                               <TypedText
@@ -334,7 +334,7 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
                   })}
 
                   <AssemblySlot slotId="hero-cred-internships">
-                    <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-neutral-900/60 border border-neutral-800">
+                    <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-neutral-900/24 border border-neutral-800/80">
                       <div className="min-w-0 flex-1">
                         <div className="text-white font-bold">
                           <TypedText
@@ -380,7 +380,7 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
             </AssemblySlot>
 
             <AssemblySlot slotId="hero-verified" className="inline-flex w-full">
-              <div className="w-full flex items-center gap-2 px-3.5 py-2 rounded-xl bg-neutral-950 border border-neutral-800 text-[11px] font-mono text-neutral-300">
+              <div className="w-full flex items-center gap-2 px-3.5 py-2 rounded-xl bg-neutral-950/28 backdrop-blur-[4px] border border-neutral-800 text-[11px] font-mono text-neutral-300">
                 <CheckCircle2 className="w-4 h-4 text-white shrink-0" />
                 <TypedText
                   slotId="hero-verified"

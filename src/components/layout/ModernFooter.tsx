@@ -28,7 +28,7 @@ export const ModernFooter: React.FC<ModernFooterProps> = ({ onNavigate }) => {
                 <span className="text-white font-black text-lg tracking-tight">
                   {profileData.name}
                 </span>
-                <span className="px-2.5 py-0.5 rounded text-[10px] font-mono font-bold bg-neutral-900 text-white border border-neutral-700">
+                <span className="px-2.5 py-0.5 rounded text-[10px] font-mono font-bold bg-neutral-900/40 text-white border border-neutral-700">
                   ROBOTICS &amp; AUTOMATION
                 </span>
               </div>
@@ -101,7 +101,7 @@ export const ModernFooter: React.FC<ModernFooterProps> = ({ onNavigate }) => {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="GitHub Profile"
-                  className="w-8 h-8 rounded-lg bg-neutral-900 border border-neutral-800 flex items-center justify-center text-neutral-300 hover:text-white hover:border-white transition-all"
+                  className="w-8 h-8 rounded-lg bg-neutral-900/35 border border-neutral-800 flex items-center justify-center text-neutral-300 hover:text-white hover:border-white transition-all"
                   title="GitHub Profile"
                 >
                   <GithubIcon className="w-4 h-4" />
@@ -111,7 +111,7 @@ export const ModernFooter: React.FC<ModernFooterProps> = ({ onNavigate }) => {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="LinkedIn Profile"
-                  className="w-8 h-8 rounded-lg bg-neutral-900 border border-neutral-800 flex items-center justify-center text-neutral-300 hover:text-white hover:border-white transition-all"
+                  className="w-8 h-8 rounded-lg bg-neutral-900/35 border border-neutral-800 flex items-center justify-center text-neutral-300 hover:text-white hover:border-white transition-all"
                   title="LinkedIn Profile"
                 >
                   <LinkedinIcon className="w-4 h-4" />
@@ -122,7 +122,7 @@ export const ModernFooter: React.FC<ModernFooterProps> = ({ onNavigate }) => {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="WhatsApp Chat"
-                    className="w-8 h-8 rounded-lg bg-neutral-900 border border-neutral-800 flex items-center justify-center text-neutral-300 hover:text-white hover:border-white transition-all"
+                    className="w-8 h-8 rounded-lg bg-neutral-900/35 border border-neutral-800 flex items-center justify-center text-neutral-300 hover:text-white hover:border-white transition-all"
                     title="WhatsApp Chat"
                   >
                     <WhatsappIcon className="w-4 h-4" />

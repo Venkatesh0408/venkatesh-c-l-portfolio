@@ -31,7 +31,7 @@ export const ModernProjects: React.FC = () => {
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
           <AssemblySlot slotId="proj-heading" className="max-w-2xl">
             <div>
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-neutral-900 border border-neutral-700 text-white text-xs font-mono font-bold uppercase tracking-wider mb-3">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-neutral-900/40 backdrop-blur-sm border border-neutral-700 text-white text-xs font-mono font-bold uppercase tracking-wider mb-3">
                 <span>04 // Projects</span>
               </div>
               <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
@@ -47,7 +47,7 @@ export const ModernProjects: React.FC = () => {
             <div
               role="tablist"
               aria-label="Filter projects by discipline"
-              className="inline-flex flex-wrap items-center gap-1.5 p-1.5 rounded-xl bg-neutral-950 border border-neutral-800 font-mono text-xs"
+              className="inline-flex flex-wrap items-center gap-1.5 p-1.5 rounded-xl bg-neutral-950/32 backdrop-blur-sm border border-neutral-800 font-mono text-xs"
             >
               {TRACK_OPTIONS.map((track) => {
                 const isSelected = activeTrack === track;
@@ -88,7 +88,7 @@ export const ModernProjects: React.FC = () => {
             return (
               <AssemblySlot key={project.id} slotId={`proj-${project.id}`} label={project.category}>
                 <div
-                  className={`rounded-2xl bg-neutral-950/60 backdrop-blur-md border p-6 sm:p-8 transition-all duration-200 relative ${
+                  className={`rounded-2xl bg-neutral-950/24 backdrop-blur-[5px] border p-6 sm:p-8 transition-all duration-200 relative ${
                     isFlagship
                       ? 'border-neutral-700 hover:border-white shadow-[0_4px_30px_rgba(255,255,255,0.05)]'
                       : 'border-neutral-800 hover:border-neutral-600'
@@ -98,7 +98,7 @@ export const ModernProjects: React.FC = () => {
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-neutral-800">
                   <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
-                      <span className="px-2.5 py-0.5 rounded bg-neutral-900 text-neutral-300 border border-neutral-700 font-medium">
+                      <span className="px-2.5 py-0.5 rounded bg-neutral-900/35 text-neutral-300 border border-neutral-700 font-medium">
                         {project.category}
                       </span>
                       {isFlagship && (
@@ -107,7 +107,7 @@ export const ModernProjects: React.FC = () => {
                             <Award className="w-3.5 h-3.5" />
                             <span>1st Prize Winner • Innovex 2026</span>
                           </span>
-                          <span className="px-2.5 py-0.5 rounded bg-neutral-900 text-neutral-200 border border-neutral-700 font-semibold">
+                          <span className="px-2.5 py-0.5 rounded bg-neutral-900/35 text-neutral-200 border border-neutral-700 font-semibold">
                             Team Leader • ICRRCE-2026
                           </span>
                         </>
@@ -146,7 +146,7 @@ export const ModernProjects: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setSelectedReportProject(project)}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-neutral-900 border border-neutral-700 text-neutral-100 hover:text-white hover:border-white transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-neutral-900/35 border border-neutral-700 text-neutral-100 hover:text-white hover:border-white transition-colors cursor-pointer"
                         title="View and download official B.E. project report PDF"
                       >
                         <FileText className="w-3.5 h-3.5" />
@@ -158,7 +158,7 @@ export const ModernProjects: React.FC = () => {
                         href={project.githubUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-neutral-900 border border-neutral-700 text-neutral-200 hover:text-white hover:border-white transition-colors"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-neutral-900/35 border border-neutral-700 text-neutral-200 hover:text-white hover:border-white transition-colors"
                         title="View GitHub repository"
                       >
                         <GithubIcon className="w-3.5 h-3.5" />
@@ -175,7 +175,7 @@ export const ModernProjects: React.FC = () => {
                     {project.tags.map((tag) => (
                       <span
                         key={tag}
-                        className="px-2.5 py-0.5 rounded-md bg-neutral-900 border border-neutral-800 text-[11px] text-neutral-300"
+                        className="px-2.5 py-0.5 rounded-md bg-neutral-900/30 border border-neutral-800 text-[11px] text-neutral-300"
                       >
                         {tag}
                       </span>
@@ -200,7 +200,7 @@ export const ModernProjects: React.FC = () => {
 
                 {/* Verified Technical Boundary Note */}
                 {project.verifiedNote && (
-                  <div className="mt-5 p-3.5 rounded-xl bg-neutral-900 border border-neutral-700 text-xs font-mono text-neutral-300 flex items-start gap-2.5">
+                  <div className="mt-5 p-3.5 rounded-xl bg-neutral-900/28 border border-neutral-700/80 text-xs font-mono text-neutral-300 flex items-start gap-2.5">
                     <AlertTriangle className="w-4 h-4 text-white shrink-0 mt-0.5" />
                     <div className="space-y-0.5">
                       <span className="font-bold text-white uppercase tracking-wider">Technical Note:</span>

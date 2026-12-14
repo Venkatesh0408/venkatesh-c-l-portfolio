@@ -24,7 +24,7 @@ export const ModernAchievements: React.FC = () => {
         {/* Section Heading */}
         <AssemblySlot slotId="ach-heading" className="max-w-3xl mb-12">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-neutral-900 border border-neutral-700 text-white text-xs font-mono font-bold uppercase tracking-wider mb-3">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-neutral-900/40 backdrop-blur-sm border border-neutral-700 text-white text-xs font-mono font-bold uppercase tracking-wider mb-3">
               <span>06 // Achievements &amp; Workshops</span>
             </div>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
@@ -54,7 +54,7 @@ export const ModernAchievements: React.FC = () => {
                     return (
                       <li key={award.id}>
                         <AssemblySlot slotId={rowSlot}>
-                          <div className="p-3.5 rounded-2xl bg-neutral-900 border border-neutral-800 flex items-start justify-between gap-3 text-xs sm:text-sm text-neutral-200">
+                          <div className="p-3.5 rounded-2xl bg-neutral-900/28 border border-neutral-800/80 flex items-start justify-between gap-3 text-xs sm:text-sm text-neutral-200">
                             <div className="flex items-start gap-2.5 flex-1 min-w-0">
                               <span className="text-white font-bold font-mono mt-0.5">•</span>
                               <span className="leading-relaxed flex-1">
@@ -103,7 +103,7 @@ export const ModernAchievements: React.FC = () => {
                     return (
                       <li key={workshop.id}>
                         <AssemblySlot slotId={rowSlot}>
-                          <div className="p-3.5 rounded-2xl bg-neutral-900 border border-neutral-800 flex items-start gap-2.5 text-xs sm:text-sm text-neutral-200">
+                          <div className="p-3.5 rounded-2xl bg-neutral-900/28 border border-neutral-800/80 flex items-start gap-2.5 text-xs sm:text-sm text-neutral-200">
                             <span className="text-white font-bold font-mono mt-0.5">•</span>
                             <span className="leading-relaxed flex-1">
                               <TypedText slotId={rowSlot} text={workshop.title} asBlock />

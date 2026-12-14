@@ -1,15 +1,22 @@
 /**
- * Procedural kinematics and calligraphic silhouette geometry engine for the
+ * Procedural 3D volumetric kinematics and calligraphic mesh generator for the
  * interactive monochrome dragon background.
  *
- * Models a 36-segment sinuous serpent spine with smooth open S-curve undulation,
- * direct cursor-aiming head orientation, dorsal neck spikes, 3 calligraphic
- * crescent wing blades lifted cleanly into dorsal space, and a bifurcated twin tail.
+ * Combines high-reflex cursor pursuit, automatic 360-degree 3D orbital circling
+ * around an idle pointer (~1.4s dwell), and a real-time depth-sorted 3D diamond-keeled
+ * polygonal mesh preserving the iconic horned snout, hollow eye, dorsal spines,
+ * 3 swept crescent wings, and bifurcated twin tail silhouette.
  */
 
 export interface Vec2 {
   x: number;
   y: number;
+}
+
+export interface Vec3 {
+  x: number;
+  y: number;
+  z: number;
 }
 
 export interface DragonTarget {
@@ -25,6 +32,8 @@ export interface ViewportSize {
 
 export interface DragonState {
   nodes: Vec2[];
+  nodes3D: Vec3[];
+  rollAngle: number;
   headAngle: number;
   headRenderAngle: number;
   dorsalFlip: 1 | -1;
@@ -36,6 +45,10 @@ export interface DragonState {
   wingFlexVelocity: number;
   segmentLength: number;
   scale: number;
+  idleTimeSec: number;
+  orbitAngle: number;
+  lastPointerX: number;
+  lastPointerY: number;
 }
 
 export interface SpineRibbonOutline {
@@ -59,9 +72,17 @@ export interface HeadGeometryWorld {
   eyeCutout: Vec2[];
 }
 
+export interface ProjectedFacet3D {
+  pts: Vec2[];
+  avgZ: number;
+  shade: number; // 0 (deep shadow) -> 1 (bright lunar specular highlight)
+  isRecessedEye?: boolean;
+}
+
 export const DRAGON_SEGMENT_COUNT = 36;
 export const DRAGON_FORK_INDEX = 25;
 export const DRAGON_SHOULDER_INDEX = 7;
+export const IDLE_ORBIT_DELAY_SEC = 1.35;
 
 export function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
@@ -79,67 +100,103 @@ export function lerpAngle(from: number, to: number, alpha: number): number {
   return normalizeAngle(from + diff * clamp(alpha, 0, 1));
 }
 
+function sub3(a: Vec3, b: Vec3): Vec3 {
+  return { x: a.x - b.x, y: a.y - b.y, z: a.z - b.z };
+}
+
+function add3(a: Vec3, b: Vec3): Vec3 {
+  return { x: a.x + b.x, y: a.y + b.y, z: a.z + b.z };
+}
+
+function mul3(a: Vec3, s: number): Vec3 {
+  return { x: a.x * s, y: a.y * s, z: a.z * s };
+}
+
+function dot3(a: Vec3, b: Vec3): number {
+  return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+
+function cross3(a: Vec3, b: Vec3): Vec3 {
+  return {
+    x: a.y * b.z - a.z * b.y,
+    y: a.z * b.x - a.x * b.z,
+    z: a.x * b.y - a.y * b.x,
+  };
+}
+
+function normalize3(v: Vec3): Vec3 {
+  const len = Math.hypot(v.x, v.y, v.z) || 1;
+  return { x: v.x / len, y: v.y / len, z: v.z / len };
+}
+
 export function computeDragonDimensions(viewport: ViewportSize): {
   segmentLength: number;
   scale: number;
 } {
   const minDim = Math.min(Math.max(320, viewport.width), Math.max(480, viewport.height));
-  const rawSeg = minDim * 0.0112;
-  const segmentLength = clamp(rawSeg, 5.8, 10.2);
+  const rawSeg = minDim * 0.0114;
+  const segmentLength = clamp(rawSeg, 5.9, 10.4);
   const scale = segmentLength / 9.8;
   return { segmentLength, scale };
 }
 
 /**
- * Generates an initial artistic S-curve posture matching the iconic lunar
- * dragon silhouette on first paint before any pointer input occurs.
+ * Generates an initial sculpted 3D S-curve pose inside the upper lunar area.
  */
 export function createInitialDragonState(viewport: ViewportSize): DragonState {
   const { segmentLength, scale } = computeDragonDimensions(viewport);
 
-  // Place upper body gracefully inside open lunar sky region
   const headX = viewport.width * (viewport.width >= 1024 ? 0.59 : 0.65);
   const headY = viewport.height * (viewport.width >= 1024 ? 0.41 : 0.31);
 
-  // Sample classic sweeping S-curve matching the reference lunar dragon:
-  // Neck sweeps left-down around chest, belly arcs proudly forward-right, twin tail trails cleanly down-right
   const nodes: Vec2[] = [];
+  const nodes3D: Vec3[] = [];
   for (let i = 0; i < DRAGON_SEGMENT_COUNT; i++) {
     const t = i / (DRAGON_SEGMENT_COUNT - 1);
     const sOffset = t * 2.75 + Math.sin(t * Math.PI) * 0.92;
     const theta = normalizeAngle(Math.PI + 0.36 - sOffset);
+    const zWave = Math.sin(t * Math.PI * 1.6) * 28 * scale;
+
     if (i === 0) {
       nodes.push({ x: headX, y: headY });
+      nodes3D.push({ x: headX, y: headY, z: 18 * scale });
     } else {
       const prev = nodes[i - 1];
-      nodes.push({
+      const pt = {
         x: prev.x + Math.cos(theta) * segmentLength,
         y: prev.y + Math.sin(theta) * segmentLength,
-      });
+      };
+      nodes.push(pt);
+      nodes3D.push({ x: pt.x, y: pt.y, z: zWave });
     }
   }
 
-  const initialHeading = 0.36; // poised down-right just like the uploaded illustration
+  const initialHeading = 0.36;
   return {
     nodes,
+    nodes3D,
+    rollAngle: 0.14,
     headAngle: initialHeading,
     headRenderAngle: initialHeading,
     dorsalFlip: 1,
     flipHoldTimer: 0,
-    speed: 28,
+    speed: 60,
     angularVelocity: 0,
     wavePhase: 0,
     wingFlex: 0,
     wingFlexVelocity: 0,
     segmentLength,
     scale,
+    idleTimeSec: 0,
+    orbitAngle: -0.4,
+    lastPointerX: headX,
+    lastPointerY: headY,
   };
 }
 
 /**
- * Advances snake physics and cursor tracking smoothly using frame-rate-independent dt.
- * Maintains an open graceful S-curve (never knotting on itself when pointer pauses),
- * while continuously pointing the head snout straight toward the mouse cursor.
+ * Advances high-reflex dragon motion, 3D banking/depth waves, and automatic
+ * 360-degree circular orbiting around stationary pointers after ~1.35s idle dwell.
  */
 export function stepDragonKinematics(
   prev: DragonState,
@@ -152,125 +209,172 @@ export function stepDragonKinematics(
   const { segmentLength, scale } = computeDragonDimensions(viewport);
 
   const head = prev.nodes[0];
+  const headZPrev = prev.nodes3D[0]?.z ?? 0;
 
-  // Calm figure-8 idle patrol across Hero negative space before first pointer movement
-  const idleGoalX =
-    viewport.width * (viewport.width >= 1024 ? 0.55 : 0.53) +
-    Math.cos(elapsedSeconds * 0.35) * viewport.width * 0.14;
-  const idleGoalY =
-    viewport.height * 0.38 +
-    Math.sin(elapsedSeconds * 0.70) * viewport.height * 0.10;
+  // Detect cursor stillness vs fresh movement to trigger 1.35s idle circular orbiting
+  const pointerMovedDist = target.active
+    ? Math.hypot(target.x - prev.lastPointerX, target.y - prev.lastPointerY)
+    : 0;
+  const idleTimeSec = !target.active
+    ? 0
+    : pointerMovedDist > 3.5
+      ? 0
+      : prev.idleTimeSec + dt;
 
-  const goalX = target.active ? target.x : idleGoalX;
-  const goalY = target.active ? target.y : idleGoalY;
+  const lastPointerX = target.active && pointerMovedDist > 3.5 ? target.x : prev.lastPointerX;
+  const lastPointerY = target.active && pointerMovedDist > 3.5 ? target.y : prev.lastPointerY;
 
-  const dx = goalX - head.x;
-  const dy = goalY - head.y;
-  const distToGoal = Math.hypot(dx, dy);
-  const directPointerBearing = distToGoal > 1e-3 ? Math.atan2(dy, dx) : prev.headAngle;
+  const isOrbiting = target.active && idleTimeSec >= IDLE_ORBIT_DELAY_SEC;
+  const orbitBlend = isOrbiting ? clamp((idleTimeSec - IDLE_ORBIT_DELAY_SEC) / 0.45, 0, 1) : 0;
 
-  // Stand-off cruise curve: glides smoothly toward far pointer, then settles into a poised
-  // breathing S-curve facing the mouse (never collapsing into an inward tight ring).
-  const standoffDist = 72 * scale;
-  const approachFactor = clamp((distToGoal - standoffDist) / (230 * scale), 0, 1);
-  const isPoisedNearPointer = target.active && distToGoal <= standoffDist * 1.35;
-
-  const desiredSpeed = target.active
-    ? isPoisedNearPointer
-      ? Math.max(0, distToGoal - standoffDist * 0.65) * 0.42
-      : 38 * scale + Math.pow(approachFactor, 0.82) * 330 * scale
-    : 46 * scale;
-
-  const speed = prev.speed + (desiredSpeed - prev.speed) * clamp(dt * 4.5, 0, 1);
-  const poiseBlend = clamp(1 - speed / (56 * scale), 0, 1);
-
-  const waveFreq = 2.0 + (speed / (300 * scale)) * 2.2;
-  const wavePhase = prev.wavePhase + dt * waveFreq;
-
-  // Steer toward pointer smoothly while cruising; lock steady attentive heading when poised
-  let steerHeading = directPointerBearing;
-  if (!isPoisedNearPointer) {
-    const slitherWeave = Math.sin(wavePhase) * (0.14 + approachFactor * 0.22);
-    steerHeading = normalizeAngle(directPointerBearing + slitherWeave);
+  // Compute orbital advance smoothly synced from current angle around cursor when idle dwell triggers
+  let orbitAngle = prev.orbitAngle;
+  if (target.active && !isOrbiting) {
+    orbitAngle = Math.atan2(head.y - target.y, head.x - target.x);
+  } else if (isOrbiting) {
+    orbitAngle = normalizeAngle(prev.orbitAngle + 1.78 * dt);
   }
 
-  const angleDiff = normalizeAngle(steerHeading - prev.headAngle);
-  const maxTurnPerStep = (2.8 + approachFactor * 1.6) * dt;
+  // Agile idle showcase orbit before first pointer movement
+  const prePointerGoalX =
+    viewport.width * (viewport.width >= 1024 ? 0.56 : 0.54) +
+    Math.cos(elapsedSeconds * 0.62) * viewport.width * 0.17;
+  const prePointerGoalY =
+    viewport.height * 0.38 +
+    Math.sin(elapsedSeconds * 1.24) * viewport.height * 0.11;
+
+  // 3D elliptical flight orbit around idle pointer
+  const orbitRadiusX = clamp(128 * scale, 74, 158);
+  const orbitRadiusY = clamp(92 * scale, 52, 114);
+  const orbitCenterGoalX = target.x + Math.cos(orbitAngle) * orbitRadiusX;
+  const orbitCenterGoalY = target.y + Math.sin(orbitAngle) * orbitRadiusY;
+  const orbitTargetZ = Math.sin(orbitAngle) * 115 * scale;
+
+  const chaseGoalX = target.active
+    ? orbitCenterGoalX * orbitBlend + target.x * (1 - orbitBlend)
+    : prePointerGoalX;
+  const chaseGoalY = target.active
+    ? orbitCenterGoalY * orbitBlend + target.y * (1 - orbitBlend)
+    : prePointerGoalY;
+
+  const dxGoal = chaseGoalX - head.x;
+  const dyGoal = chaseGoalY - head.y;
+  const distToGoal = Math.hypot(dxGoal, dyGoal);
+  const steerGoalBearing = distToGoal > 1e-3 ? Math.atan2(dyGoal, dxGoal) : prev.headAngle;
+
+  // True pointer bearing so face looks straight at pointer during chase & idle orbit
+  const pointerDx = (target.active ? target.x : prePointerGoalX) - head.x;
+  const pointerDy = (target.active ? target.y : prePointerGoalY) - head.y;
+  const directPointerBearing =
+    Math.hypot(pointerDx, pointerDy) > 1e-3 ? Math.atan2(pointerDy, pointerDx) : prev.headAngle;
+
+  // High-reflex speed scaling: snappy pursuit when pointer darts, brisk orbit speed when circling
+  const standoffDist = 34 * scale * (1 - orbitBlend);
+  const approachFactor = clamp((distToGoal - standoffDist) / (190 * scale), 0, 1);
+
+  const chaseSpeed = 88 * scale + Math.pow(approachFactor, 0.72) * 560 * scale;
+  const orbitSpeed = Math.hypot(
+    -Math.sin(orbitAngle) * orbitRadiusX * 1.78,
+    Math.cos(orbitAngle) * orbitRadiusY * 1.78
+  );
+  const desiredSpeed = !target.active
+    ? 95 * scale
+    : orbitSpeed * orbitBlend + chaseSpeed * (1 - orbitBlend);
+
+  const speed = prev.speed + (desiredSpeed - prev.speed) * clamp(dt * 8.5, 0, 1);
+
+  const waveFreq = 3.2 + clamp(speed / (220 * scale), 0, 2.5) * 2.1;
+  const wavePhase = prev.wavePhase + dt * waveFreq;
+
+  // Fast predator turn reflexes (sharp response to pointer reversals)
+  const slitherWeave = Math.sin(wavePhase) * (0.14 + approachFactor * 0.24) * (1 - orbitBlend * 0.65);
+  const orbitalTangent = normalizeAngle(
+    Math.atan2(
+      Math.cos(orbitAngle) * orbitRadiusY,
+      -Math.sin(orbitAngle) * orbitRadiusX
+    )
+  );
+  const targetSteerAngle =
+    orbitBlend > 0.35
+      ? lerpAngle(steerGoalBearing, orbitalTangent, orbitBlend * 0.72)
+      : steerGoalBearing;
+  const desiredHeading = normalizeAngle(targetSteerAngle + slitherWeave);
+
+  const angleDiff = normalizeAngle(desiredHeading - prev.headAngle);
+  const maxTurnPerStep = (5.4 + approachFactor * 2.8) * dt;
   const clampedTurn = clamp(angleDiff, -maxTurnPerStep, maxTurnPerStep);
   const newHeadAngle = normalizeAngle(prev.headAngle + clampedTurn);
 
   const rawAngVel = clampedTurn / dt;
-  const angularVelocity = prev.angularVelocity + (rawAngVel - prev.angularVelocity) * clamp(dt * 7, 0, 1);
+  const angularVelocity = prev.angularVelocity + (rawAngVel - prev.angularVelocity) * clamp(dt * 12, 0, 1);
 
-  // When poised beside pointer, hover gently with breathing drift instead of crashing onto target
-  const bobX = isPoisedNearPointer ? Math.cos(elapsedSeconds * 1.1) * 4.0 * scale * dt : 0;
-  const bobY = isPoisedNearPointer ? Math.sin(elapsedSeconds * 1.5) * 5.0 * scale * dt : 0;
+  // Move head swiftly in X, Y and 3D depth Z
+  const stepDist = Math.min(speed * dt, Math.max(8 * scale * dt, distToGoal + orbitBlend * 400));
   const newHead: Vec2 = {
-    x: clamp(head.x + Math.cos(newHeadAngle) * speed * dt + bobX, -90, viewport.width + 90),
-    y: clamp(head.y + Math.sin(newHeadAngle) * speed * dt + bobY, -90, viewport.height + 90),
+    x: clamp(head.x + Math.cos(newHeadAngle) * stepDist, -100, viewport.width + 100),
+    y: clamp(head.y + Math.sin(newHeadAngle) * stepDist, -100, viewport.height + 100),
   };
 
-  // Follow-the-leader chain blended with calligraphic resting S-curve when poised
+  const chaseTargetZ =
+    Math.sin(wavePhase * 0.65) * 42 * scale + clamp(approachFactor, 0, 1) * 32 * scale;
+  const targetZ = orbitTargetZ * orbitBlend + chaseTargetZ * (1 - orbitBlend);
+  const newHeadZ = headZPrev + (targetZ - headZPrev) * clamp(dt * 5.2, 0, 1);
+
+  // Follow-the-leader 3D spine with traveling lateral + depth wave & soft S-curve poise
   const nodes: Vec2[] = [newHead];
+  const nodes3D: Vec3[] = [{ x: newHead.x, y: newHead.y, z: newHeadZ }];
+
   let prevLinkAngle = normalizeAngle(newHeadAngle + Math.PI);
-  const maxBendPerSegment = 0.145;
-  const lateralWaveAmp = (0.32 + approachFactor * 0.56) * scale;
+  const maxBendPerSegment = 0.165;
+  const lateralWaveAmp = (0.48 + approachFactor * 0.72) * scale;
 
   for (let i = 1; i < DRAGON_SEGMENT_COUNT; i++) {
     const leader = nodes[i - 1];
+    const leader3D = nodes3D[i - 1];
     const current = prev.nodes[i] ?? { x: leader.x - segmentLength, y: leader.y };
+    const current3D = prev.nodes3D[i] ?? { x: current.x, y: current.y, z: 0 };
     const t = i / (DRAGON_SEGMENT_COUNT - 1);
 
     const normalAngle = prevLinkAngle + Math.PI * 0.5;
     const envelope = Math.sin(t * Math.PI * 0.94);
-    const wavePush = Math.sin(wavePhase - i * 0.30) * lateralWaveAmp * envelope * dt * 11.0;
+    const wavePush = Math.sin(wavePhase - i * 0.34) * lateralWaveAmp * envelope * dt * 15.0;
 
     const pushedX = current.x + Math.cos(normalAngle) * wavePush;
     const pushedY = current.y + Math.sin(normalAngle) * wavePush;
 
     let segAngle = Math.atan2(pushedY - leader.y, pushedX - leader.x);
 
-    // Classic calligraphic S-curve target tangent relative to neck axis when hovering near cursor
-    const sOffset = t * 2.75 + Math.sin(t * Math.PI) * 0.92;
-    const liveRipple = Math.sin(wavePhase - i * 0.28) * 0.14 * envelope;
-    const idealPoiseTheta = normalizeAngle(
-      prev.headRenderAngle + Math.PI - prev.dorsalFlip * sOffset + liveRipple
-    );
-    const nextT = Math.min(1, (i + 1) / (DRAGON_SEGMENT_COUNT - 1));
-    const prevT = Math.max(0, (i - 1) / (DRAGON_SEGMENT_COUNT - 1));
-    const arcChordAngle = normalizeAngle(
-      prev.headRenderAngle +
-        Math.PI -
-        prev.dorsalFlip * ((nextT + prevT) * 0.5 * 2.75 + Math.sin(((nextT + prevT) * 0.5) * Math.PI) * 0.92) +
-        liveRipple
-    );
-    const desiredPoiseSeg = lerpAngle(idealPoiseTheta, arcChordAngle, 0.35);
-
-    if (poiseBlend > 0.02) {
-      segAngle = lerpAngle(segAngle, desiredPoiseSeg, dt * 2.8 * poiseBlend);
-    }
-
     const bend = normalizeAngle(segAngle - prevLinkAngle);
     if (Math.abs(bend) > maxBendPerSegment) {
       segAngle = normalizeAngle(prevLinkAngle + clamp(bend, -maxBendPerSegment, maxBendPerSegment));
     }
 
-    nodes.push({
+    const pt2D = {
       x: leader.x + Math.cos(segAngle) * segmentLength,
       y: leader.y + Math.sin(segAngle) * segmentLength,
+    };
+    nodes.push(pt2D);
+
+    // 3D depth trails gracefully down the spine with a secondary depth wave
+    const waveZ = Math.sin(wavePhase * 0.85 - i * 0.28) * 34 * scale * envelope;
+    const followedZ = current3D.z + (leader3D.z + waveZ * dt * 6 - current3D.z) * clamp(dt * 9, 0, 1);
+    nodes3D.push({
+      x: pt2D.x,
+      y: pt2D.y,
+      z: clamp(followedZ, -170 * scale, 170 * scale),
     });
 
     prevLinkAngle = segAngle;
   }
 
-  // Head snout explicitly tracks pointer angle cleanly within biomechanical neck turn range
+  // Snappy reflex head orientation pointing toward mouse pointer (even while orbiting around it!)
   const neckForward = Math.atan2(nodes[0].y - nodes[3].y, nodes[0].x - nodes[3].x);
   const desiredFaceOffset = normalizeAngle(directPointerBearing - neckForward);
-  const clampedFaceAngle = normalizeAngle(neckForward + clamp(desiredFaceOffset, -1.08, 1.08));
+  const clampedFaceAngle = normalizeAngle(neckForward + clamp(desiredFaceOffset, -1.16, 1.16));
   const headTargetAngle = target.active ? clampedFaceAngle : newHeadAngle;
-  const headRenderAngle = lerpAngle(prev.headRenderAngle, headTargetAngle, dt * 11.5);
+  const headRenderAngle = lerpAngle(prev.headRenderAngle, headTargetAngle, dt * 16.5);
 
-  // Hysteresis keeps wings & crests facing upright dorsally without flickering at vertical angles
+  // Dorsal left/right orientation hysteresis
   const cosAim = Math.cos(headRenderAngle);
   let dorsalFlip = prev.dorsalFlip;
   let flipHoldTimer = prev.flipHoldTimer;
@@ -278,7 +382,7 @@ export function stepDragonKinematics(
 
   if (wantedFlip !== prev.dorsalFlip && Math.abs(cosAim) > 0.14) {
     flipHoldTimer += dt;
-    if (flipHoldTimer > 0.06) {
+    if (flipHoldTimer > 0.045) {
       dorsalFlip = wantedFlip;
       flipHoldTimer = 0;
     }
@@ -286,14 +390,23 @@ export function stepDragonKinematics(
     flipHoldTimer = 0;
   }
 
-  // Gentle breathing wing flex + turn bank trail
-  const targetFlex = clamp(-angularVelocity * 0.05, -0.35, 0.35) + Math.sin(wavePhase * 0.85) * 0.055;
-  const accel = (targetFlex - prev.wingFlex) * 24 - prev.wingFlexVelocity * 5.6;
+  // 3D aerodynamic banking roll into sharp turns & orbital circles
+  const targetRoll =
+    clamp(-angularVelocity * 0.11, -0.68, 0.68) +
+    orbitBlend * 0.38 * dorsalFlip +
+    Math.sin(wavePhase * 0.9) * 0.12;
+  const rollAngle = prev.rollAngle + (targetRoll - prev.rollAngle) * clamp(dt * 7.5, 0, 1);
+
+  // Spring-damped aerodynamic wing flex
+  const targetFlex = clamp(-angularVelocity * 0.055, -0.45, 0.45) + Math.sin(wavePhase * 0.9) * 0.075;
+  const accel = (targetFlex - prev.wingFlex) * 34 - prev.wingFlexVelocity * 6.0;
   const wingFlexVelocity = prev.wingFlexVelocity + accel * dt;
   const wingFlex = prev.wingFlex + wingFlexVelocity * dt;
 
   return {
     nodes,
+    nodes3D,
+    rollAngle,
     headAngle: newHeadAngle,
     headRenderAngle,
     dorsalFlip,
@@ -305,33 +418,33 @@ export function stepDragonKinematics(
     wingFlexVelocity,
     segmentLength,
     scale,
+    idleTimeSec,
+    orbitAngle,
+    lastPointerX,
+    lastPointerY,
   };
 }
 
-/**
- * Calligraphic half-width profile along normalized spine u in [0, 1].
- * Slim predatory neck -> full S-curve chest/ribs -> crisp tapered twin tail.
- */
 export function getSpineHalfWidth(u: number, scale: number): number {
   if (u <= 0.15) {
     const t = u / 0.15;
-    return (3.6 - Math.sin(t * Math.PI) * 0.45 + t * 1.6) * scale;
+    return (3.7 - Math.sin(t * Math.PI) * 0.45 + t * 1.65) * scale;
   }
   if (u <= 0.42) {
     const t = (u - 0.15) / 0.27;
     const smooth = t * t * (3 - 2 * t);
-    return (4.75 + smooth * 5.85) * scale;
+    return (4.9 + smooth * 5.9) * scale;
   }
   if (u <= 0.72) {
     const t = (u - 0.42) / 0.30;
-    return (10.6 - t * 5.6) * scale;
+    return (10.8 - t * 5.8) * scale;
   }
   const t = clamp((u - 0.72) / 0.28, 0, 1);
-  return Math.max(0, (1 - Math.pow(t, 0.88)) * 4.4 * scale);
+  return Math.max(0, (1 - Math.pow(t, 0.88)) * 4.5 * scale);
 }
 
 /**
- * Generates left/right body edges plus the bifurcated secondary forked tail blade.
+ * Generates 2D ribbon outline (used alongside 3D mesh for unit tests and edge validation).
  */
 export function computeSpineRibbonOutline(state: DragonState): SpineRibbonOutline {
   const { nodes, scale, wavePhase } = state;
@@ -355,7 +468,6 @@ export function computeSpineRibbonOutline(state: DragonState): SpineRibbonOutlin
     rightEdge.push({ x: nodes[i].x - nx * hw, y: nodes[i].y - ny * hw });
   }
 
-  // Secondary diverging crescent tail scythe matching exact reference split tail
   const forkIdx = Math.min(DRAGON_FORK_INDEX, count - 3);
   const forkOrigin = nodes[forkIdx];
   const afterOrigin = nodes[forkIdx + 1];
@@ -374,7 +486,7 @@ export function computeSpineRibbonOutline(state: DragonState): SpineRibbonOutlin
     const segAngle =
       baseAngle +
       forkSpreadSign * (0.30 - f * 0.16) +
-      Math.sin(wavePhase - (forkIdx + j) * 0.30) * 0.06 * f;
+      Math.sin(wavePhase - (forkIdx + j) * 0.34) * 0.06 * f;
     if (j === 0) {
       const sideShift = 2.1 * scale * forkSpreadSign;
       forkCenters.push({
@@ -405,20 +517,9 @@ export function computeSpineRibbonOutline(state: DragonState): SpineRibbonOutlin
     forkRightEdge.push({ x: forkCenters[j].x - nx * hw, y: forkCenters[j].y - ny * hw });
   }
 
-  return {
-    leftEdge,
-    rightEdge,
-    forkTip: forkCenters,
-    forkLeftEdge,
-    forkRightEdge,
-  };
+  return { leftEdge, rightEdge, forkTip: forkCenters, forkLeftEdge, forkRightEdge };
 }
 
-/**
- * Generates exact head silhouette and negative-space eye polygon in world coordinates.
- * Sculpted specifically to replicate the upturned horn snout, twin rear skull horns,
- * angular chin spur, and razor-slanted eye of the reference artwork.
- */
 export function computeHeadGeometry(state: DragonState): HeadGeometryWorld {
   const { nodes, headRenderAngle, dorsalFlip, scale } = state;
   const origin = nodes[0];
@@ -436,18 +537,18 @@ export function computeHeadGeometry(state: DragonState): HeadGeometryWorld {
 
   const localOuter: Array<[number, number]> = [
     [-2, -4.1],
-    [-12.5, -14.8], // rear cranium ear horn
+    [-12.5, -14.8],
     [-1.5, -9.2],
-    [6.5, -12.4], // upper brow spur
+    [6.5, -12.4],
     [9.8, -7.8],
-    [16.5, -8.5], // forehead ridge
-    [43.5, -2.6], // sleek nose bridge
-    [54.5, -10.4], // upturned nose horn tip
-    [62.5, 0.2], // beveled razor muzzle tip
-    [57.2, 3.6], // upper beak tip
-    [47.5, 3.4], // mouth notch
-    [33.5, 6.8], // slender lower jaw
-    [14.2, 9.6], // sharp angular cheek barb
+    [16.5, -8.5],
+    [43.5, -2.6],
+    [54.5, -10.4],
+    [62.5, 0.2],
+    [57.2, 3.6],
+    [47.5, 3.4],
+    [33.5, 6.8],
+    [14.2, 9.6],
     [20.2, 5.0],
     [-2, 4.1],
   ];
@@ -465,9 +566,6 @@ export function computeHeadGeometry(state: DragonState): HeadGeometryWorld {
   };
 }
 
-/**
- * Generates the 4 sharp backward-swept dorsal sawtooth spines along the neck curve.
- */
 export function computeNeckSpines(state: DragonState): Array<[Vec2, Vec2, Vec2]> {
   const { nodes, dorsalFlip, scale } = state;
   const spikes: Array<[Vec2, Vec2, Vec2]> = [];
@@ -498,29 +596,19 @@ export function computeNeckSpines(state: DragonState): Array<[Vec2, Vec2, Vec2]>
     const baseCenterX = pCurr.x + dx * dorsalOffset;
     const baseCenterY = pCurr.y + dy * dorsalOffset;
 
-    const baseFront: Vec2 = {
-      x: baseCenterX + ux * baseHalf,
-      y: baseCenterY + uy * baseHalf,
-    };
-    const baseBack: Vec2 = {
-      x: baseCenterX - ux * baseHalf,
-      y: baseCenterY - uy * baseHalf,
-    };
-    const tip: Vec2 = {
-      x: baseCenterX - ux * (spikeHeight * 1.15) + dx * spikeHeight,
-      y: baseCenterY - uy * (spikeHeight * 1.15) + dy * spikeHeight,
-    };
-
-    spikes.push([baseFront, tip, baseBack]);
+    spikes.push([
+      { x: baseCenterX + ux * baseHalf, y: baseCenterY + uy * baseHalf },
+      {
+        x: baseCenterX - ux * (spikeHeight * 1.15) + dx * spikeHeight,
+        y: baseCenterY - uy * (spikeHeight * 1.15) + dy * spikeHeight,
+      },
+      { x: baseCenterX - ux * baseHalf, y: baseCenterY - uy * baseHalf },
+    ]);
   }
 
   return spikes;
 }
 
-/**
- * Generates the signature dorsal shoulder strut and 3 boldly arched crescent
- * wing blades sweeping cleanly backward into open dorsal space behind the dragon.
- */
 export function computeWingBlades(state: DragonState): {
   shoulderStrut: Vec2[];
   blades: WingBladeShape[];
@@ -531,8 +619,6 @@ export function computeWingBlades(state: DragonState): {
   const pAhead = nodes[Math.max(0, sIdx - 3)];
   const pBehind = nodes[sIdx + 3];
 
-  // Local neck/shoulder tangent blended cleanly with horizontal flight reference
-  // so wings stay soaring dorsally above the back even during steep dives/climbs.
   const neckAngle = Math.atan2(pAhead.y - pBehind.y, pAhead.x - pBehind.x);
   const horizonAim = dorsalFlip === 1 ? 0 : Math.PI;
   const wingAxisAngle = lerpAngle(neckAngle, horizonAim, 0.45);
@@ -543,7 +629,6 @@ export function computeWingBlades(state: DragonState): {
     y: pShoulder.y + Math.cos(neckAngle) * side * 3.2 * scale,
   };
 
-  // Proud upright shoulder wrist strut rising diagonally above the dorsal ridge
   const strutAngle = wingAxisAngle + side * (Math.PI * 0.62) + wingFlex * 0.12;
   const strutLen = 40 * scale;
   const wingPeak: Vec2 = {
@@ -560,7 +645,6 @@ export function computeWingBlades(state: DragonState): {
     y: pBehind.y + Math.cos(neckAngle) * side * 2.4 * scale,
   };
 
-  // Tapered dorsal wrist spar connecting cleanly from neck to wing shoulder elbow
   const shoulderStrut: Vec2[] = [
     frontNeckMerge,
     wingPeak,
@@ -571,32 +655,10 @@ export function computeWingBlades(state: DragonState): {
     backMerge,
   ];
 
-  // Three sweeping curved wing blades matching exact arch crest & spacing of reference image
   const bladeSpecs = [
-    {
-      rootT0: 1.0,
-      rootT1: 0.74,
-      backFraction: 0.99,
-      archFraction: 0.82,
-      midThickness: 5.2,
-      length: 255 * scale,
-    },
-    {
-      rootT0: 0.66,
-      rootT1: 0.43,
-      backFraction: 1.06,
-      archFraction: 0.94,
-      midThickness: 4.5,
-      length: 235 * scale,
-    },
-    {
-      rootT0: 0.35,
-      rootT1: 0.12,
-      backFraction: 1.15,
-      archFraction: 1.04,
-      midThickness: 4.0,
-      length: 212 * scale,
-    },
+    { rootT0: 1.0, rootT1: 0.74, backFraction: 0.99, archFraction: 0.82, midThickness: 5.2, length: 255 * scale },
+    { rootT0: 0.66, rootT1: 0.43, backFraction: 1.06, archFraction: 0.94, midThickness: 4.5, length: 235 * scale },
+    { rootT0: 0.35, rootT1: 0.12, backFraction: 1.15, archFraction: 1.04, midThickness: 4.0, length: 212 * scale },
   ];
 
   const blades: WingBladeShape[] = bladeSpecs.map((spec, idx) => {
@@ -619,7 +681,6 @@ export function computeWingBlades(state: DragonState): {
       y: midRoot.y + Math.sin(tipDir) * spec.length,
     };
 
-    // Pronounced upward crescent arch crest produces the iconic sweeping calligraphic blade contour
     const archDir = normalizeAngle(wingAxisAngle + side * Math.PI * spec.archFraction + flexDelta * 0.42);
     const ctrlMidDist = spec.length * 0.48;
     const ctrlCenter: Vec2 = {
@@ -647,4 +708,431 @@ export function computeWingBlades(state: DragonState): {
   });
 
   return { shoulderStrut, blades };
+}
+
+/**
+ * Projects 3D world geometry into screen coordinates with real perspective foreshortening,
+ * lunar directional Lambert + Blinn-Phong specular lighting, Fresnel rim, and Z-sorted facets.
+ */
+export function computeProjectedDragonFacets(
+  state: DragonState,
+  viewport: ViewportSize
+): ProjectedFacet3D[] {
+  const { nodes3D, scale, dorsalFlip, headRenderAngle, rollAngle, wavePhase } = state;
+  const cx = viewport.width * 0.5;
+  const cy = viewport.height * 0.5;
+  const focalLength = 980;
+
+  // Lunar key light shining down-left from upper moon + viewer rim
+  const lightDir = normalize3({ x: 0.36, y: -0.68, z: 0.64 });
+  const halfVec = normalize3(add3(lightDir, { x: 0, y: 0, z: 1 }));
+
+  const project = (p: Vec3): Vec2 => {
+    const persp = focalLength / Math.max(260, focalLength - p.z);
+    return {
+      x: cx + (p.x - cx) * persp,
+      y: cy + (p.y - cy) * persp,
+    };
+  };
+
+  const facets: ProjectedFacet3D[] = [];
+
+  const pushTri = (a: Vec3, b: Vec3, c: Vec3, doubleSided = false, boost = 0, isRecessedEye = false) => {
+    const rawNormal = normalize3(cross3(sub3(b, a), sub3(c, a)));
+    const avgZ = (a.z + b.z + c.z) / 3;
+    const normal = doubleSided && rawNormal.z < 0 ? mul3(rawNormal, -1) : rawNormal;
+
+    const ndotl = clamp(dot3(normal, lightDir), 0, 1);
+    const specular = Math.pow(clamp(dot3(normal, halfVec), 0, 1), 16) * 0.32;
+    const fresnel = Math.pow(1 - clamp(Math.abs(normal.z), 0, 1), 1.8) * 0.24;
+    const depthCue = clamp((avgZ + 170 * scale) / (340 * scale), 0, 1) * 0.14;
+    const shade = clamp(0.46 + ndotl * 0.38 + specular + fresnel + depthCue + boost, 0.38, 1);
+
+    facets.push({
+      pts: [project(a), project(b), project(c)],
+      avgZ,
+      shade,
+      isRecessedEye,
+    });
+  };
+
+  const pushQuad = (a: Vec3, b: Vec3, c: Vec3, d: Vec3, doubleSided = false, boost = 0) => {
+    pushTri(a, b, c, doubleSided, boost);
+    pushTri(a, c, d, doubleSided, boost);
+  };
+
+  // Compute local 3D Darboux ring bases per spine segment (dorsal crest, lateral ribs, ventral keel)
+  const count = nodes3D.length;
+  const rings: Array<{ dorsal: Vec3; belly: Vec3; right: Vec3; left: Vec3 }> = [];
+  const side = -dorsalFlip;
+
+  for (let i = 0; i < count; i++) {
+    const pPrev = nodes3D[Math.max(0, i - 1)];
+    const pNext = nodes3D[Math.min(count - 1, i + 1)];
+    const tang = normalize3(sub3(pPrev, pNext)); // forward toward skull
+
+    const u = i / (count - 1);
+    const roll = rollAngle * (1 - u * 0.65);
+
+    // Base dorsal direction rotated dynamically with aerodynamic bank roll
+    const flatDorsal = normalize3({ x: -tang.y * side, y: tang.x * side, z: 0 });
+    const binormal = normalize3(cross3(tang, flatDorsal));
+    const dorsalAxis = normalize3(
+      add3(mul3(flatDorsal, Math.cos(roll)), mul3(binormal, Math.sin(roll)))
+    );
+    const sideAxis = normalize3(cross3(tang, dorsalAxis));
+
+    const hw = getSpineHalfWidth(u, scale);
+    const dzThickness = hw * 0.78;
+    const p = nodes3D[i];
+
+    rings.push({
+      dorsal: add3(p, mul3(dorsalAxis, hw * 1.08)),
+      belly: sub3(p, mul3(dorsalAxis, hw * 0.88)),
+      right: add3(p, mul3(sideAxis, dzThickness)),
+      left: sub3(p, mul3(sideAxis, dzThickness)),
+    });
+  }
+
+  // 1. 3D Sculpted Diamond-Keeled Torso & Primary Crescent Tail
+  for (let i = 0; i < count - 1; i++) {
+    const r0 = rings[i];
+    const r1 = rings[i + 1];
+    // Dorsal right & left flanks (double-sided for clean winding under curved S-twists)
+    pushQuad(r0.dorsal, r1.dorsal, r1.right, r0.right, true, 0.08);
+    pushQuad(r0.left, r1.left, r1.dorsal, r0.dorsal, true, 0.08);
+    // Ventral right & left belly ribs
+    pushQuad(r0.right, r1.right, r1.belly, r0.belly, true, -0.06);
+    pushQuad(r0.belly, r1.belly, r1.left, r0.left, true, -0.06);
+  }
+
+  // 2. Bifurcated 3D Twin Tail Fork
+  const forkIdx = Math.min(DRAGON_FORK_INDEX, count - 3);
+  const fOrigin = nodes3D[forkIdx];
+  const fAfter = nodes3D[forkIdx + 1];
+  const baseAngle = Math.atan2(fAfter.y - fOrigin.y, fAfter.x - fOrigin.x);
+  const forkLen = Math.max(5, Math.round((count - 1 - forkIdx) * 0.84));
+
+  const forkRings: Array<{ dorsal: Vec3; belly: Vec3; right: Vec3; left: Vec3 }> = [];
+  let fx = fOrigin.x;
+  let fy = fOrigin.y;
+  let fz = fOrigin.z;
+  const step = state.segmentLength * 0.94;
+  const forkSpreadSign = dorsalFlip;
+
+  for (let j = 0; j < forkLen; j++) {
+    const f = j / Math.max(1, forkLen - 1);
+    const segAng =
+      baseAngle +
+      forkSpreadSign * (0.31 - f * 0.16) +
+      Math.sin(wavePhase - (forkIdx + j) * 0.34) * 0.07 * f;
+    if (j === 0) {
+      const shift = 2.0 * scale * forkSpreadSign;
+      fx -= Math.sin(baseAngle) * shift;
+      fy += Math.cos(baseAngle) * shift;
+    } else {
+      fx += Math.cos(segAng) * step;
+      fy += Math.sin(segAng) * step;
+      fz += (Math.sin(wavePhase * 0.7 - j * 0.4) * 2.5 - 1.2 * dorsalFlip) * scale;
+    }
+
+    const hw = Math.max(0, (1 - Math.pow(f, 0.85)) * 3.1 * scale);
+    const dAxis = { x: -Math.sin(segAng) * side, y: Math.cos(segAng) * side, z: 0 };
+    const sAxis = { x: 0, y: 0, z: 1 };
+    const pt = { x: fx, y: fy, z: fz };
+    forkRings.push({
+      dorsal: add3(pt, mul3(dAxis, hw)),
+      belly: sub3(pt, mul3(dAxis, hw)),
+      right: add3(pt, mul3(sAxis, hw * 0.72)),
+      left: sub3(pt, mul3(sAxis, hw * 0.72)),
+    });
+  }
+
+  for (let j = 0; j < forkRings.length - 1; j++) {
+    const a = forkRings[j];
+    const b = forkRings[j + 1];
+    pushQuad(a.dorsal, b.dorsal, b.right, a.right, true, 0.05);
+    pushQuad(a.left, b.left, b.dorsal, a.dorsal, true, 0.05);
+    pushQuad(a.right, b.right, b.belly, a.belly, true, -0.05);
+    pushQuad(a.belly, b.belly, b.left, a.left, true, -0.05);
+  }
+
+  // 3. Four 3D Pyramidal Dorsal Neck Spines
+  const spineIndices = [1, 2, 3, 4];
+  for (let k = 0; k < spineIndices.length; k++) {
+    const idx = spineIndices[k];
+    if (idx + 1 >= nodes3D.length) break;
+    const pCurr = nodes3D[idx];
+    const pPrev = nodes3D[idx - 1];
+    const pNext = nodes3D[idx + 1];
+    const tang = normalize3(sub3(pPrev, pNext));
+    const flatDorsal = normalize3({ x: -tang.y * side, y: tang.x * side, z: 0 });
+    const binorm = normalize3(cross3(tang, flatDorsal));
+    const dorsalAxis = normalize3(
+      add3(mul3(flatDorsal, Math.cos(rollAngle)), mul3(binorm, Math.sin(rollAngle)))
+    );
+    const sideAxis = normalize3(cross3(tang, dorsalAxis));
+
+    const u = idx / (nodes3D.length - 1);
+    const dOff = Math.max(1.8 * scale, getSpineHalfWidth(u, scale) - 0.5 * scale);
+    const sHeight = (7.2 - k * 0.8) * scale;
+    const baseHalf = (3.4 - k * 0.25) * scale;
+    const baseZ = (2.1 - k * 0.15) * scale;
+
+    const root = add3(pCurr, mul3(dorsalAxis, dOff));
+    const front = add3(root, mul3(tang, baseHalf));
+    const back = sub3(root, mul3(tang, baseHalf));
+    const leftBase = add3(root, mul3(sideAxis, baseZ));
+    const rightBase = sub3(root, mul3(sideAxis, baseZ));
+    const tip = add3(sub3(root, mul3(tang, sHeight * 1.1)), mul3(dorsalAxis, sHeight));
+
+    pushTri(front, tip, leftBase, true, 0.12);
+    pushTri(front, rightBase, tip, true, 0.04);
+    pushTri(leftBase, tip, back, true, 0.08);
+    pushTri(back, tip, rightBase, true, -0.04);
+  }
+
+  // 4. Sculpted 3D Wing Wrist Strut + 3 Beveled Crescent Blades
+  const sIdx = Math.min(DRAGON_SHOULDER_INDEX, nodes3D.length - 4);
+  const pShoulder = nodes3D[sIdx];
+  const pAhead = nodes3D[Math.max(0, sIdx - 3)];
+  const pBehind = nodes3D[sIdx + 3];
+
+  const neckAngle = Math.atan2(pAhead.y - pBehind.y, pAhead.x - pBehind.x);
+  const horizonAim = dorsalFlip === 1 ? 0 : Math.PI;
+  const wingAxisAngle = lerpAngle(neckAngle, horizonAim, 0.45);
+
+  const rootAnchor3: Vec3 = {
+    x: pShoulder.x - Math.sin(neckAngle) * side * 3.0 * scale,
+    y: pShoulder.y + Math.cos(neckAngle) * side * 3.0 * scale,
+    z: pShoulder.z,
+  };
+
+  const strutAngle = wingAxisAngle + side * (Math.PI * 0.62) + state.wingFlex * 0.12;
+  const strutLen = 40 * scale;
+  const wingFlapZ = Math.sin(wavePhase * 0.9) * 18 * scale + rollAngle * 36 * scale;
+  const wingPeak3: Vec3 = {
+    x: rootAnchor3.x + Math.cos(strutAngle) * strutLen,
+    y: rootAnchor3.y + Math.sin(strutAngle) * strutLen,
+    z: rootAnchor3.z + wingFlapZ * 0.5,
+  };
+
+  const frontMerge3: Vec3 = {
+    x: pAhead.x - Math.sin(neckAngle) * side * 2.5 * scale,
+    y: pAhead.y + Math.cos(neckAngle) * side * 2.5 * scale,
+    z: pAhead.z,
+  };
+  const backMerge3: Vec3 = {
+    x: pBehind.x - Math.sin(neckAngle) * side * 2.3 * scale,
+    y: pBehind.y + Math.cos(neckAngle) * side * 2.3 * scale,
+    z: pBehind.z,
+  };
+  const strutMid = {
+    x: (wingPeak3.x + rootAnchor3.x) * 0.5,
+    y: (wingPeak3.y + rootAnchor3.y) * 0.5,
+    z: (wingPeak3.z + rootAnchor3.z) * 0.5 + 4.5 * scale,
+  };
+
+  // Sculpted 3D dorsal wing spar prism
+  pushTri(frontMerge3, wingPeak3, strutMid, true, 0.12);
+  pushTri(strutMid, wingPeak3, backMerge3, true, 0.04);
+  pushTri(frontMerge3, strutMid, backMerge3, true, 0.06);
+
+  const bladeSpecs = [
+    { rootT0: 1.0, rootT1: 0.74, backFraction: 0.99, archFraction: 0.82, midThickness: 5.2, length: 255 * scale, zOffset: 24 * scale },
+    { rootT0: 0.66, rootT1: 0.43, backFraction: 1.06, archFraction: 0.94, midThickness: 4.5, length: 235 * scale, zOffset: 6 * scale },
+    { rootT0: 0.35, rootT1: 0.12, backFraction: 1.15, archFraction: 1.04, midThickness: 4.0, length: 212 * scale, zOffset: -14 * scale },
+  ];
+
+  const bladeStations = 8;
+  for (let bIdx = 0; bIdx < bladeSpecs.length; bIdx++) {
+    const spec = bladeSpecs[bIdx];
+    const lerp3 = (t: number): Vec3 => ({
+      x: rootAnchor3.x + (wingPeak3.x - rootAnchor3.x) * t,
+      y: rootAnchor3.y + (wingPeak3.y - rootAnchor3.y) * t,
+      z: rootAnchor3.z + (wingPeak3.z - rootAnchor3.z) * t,
+    });
+
+    const rTop = lerp3(spec.rootT0);
+    const rBot = lerp3(spec.rootT1);
+    const midRoot: Vec3 = {
+      x: (rTop.x + rBot.x) * 0.5,
+      y: (rTop.y + rBot.y) * 0.5,
+      z: (rTop.z + rBot.z) * 0.5,
+    };
+
+    const flexDelta = state.wingFlex * (0.28 + bIdx * 0.08);
+    const tipDir = normalizeAngle(wingAxisAngle + side * Math.PI * spec.backFraction + flexDelta);
+    const tip3: Vec3 = {
+      x: midRoot.x + Math.cos(tipDir) * spec.length,
+      y: midRoot.y + Math.sin(tipDir) * spec.length,
+      z: midRoot.z + wingFlapZ + spec.zOffset,
+    };
+
+    const archDir = normalizeAngle(wingAxisAngle + side * Math.PI * spec.archFraction + flexDelta * 0.42);
+    const ctrlMidDist = spec.length * 0.48;
+    const ctrlCenter: Vec3 = {
+      x: midRoot.x + Math.cos(archDir) * ctrlMidDist,
+      y: midRoot.y + Math.sin(archDir) * ctrlMidDist,
+      z: midRoot.z + (wingFlapZ + spec.zOffset) * 0.55,
+    };
+
+    const normalX = -Math.sin(tipDir);
+    const normalY = Math.cos(tipDir);
+    const midHalf = spec.midThickness * scale;
+    const ctrlTop3: Vec3 = {
+      x: ctrlCenter.x - normalX * side * midHalf,
+      y: ctrlCenter.y - normalY * side * midHalf,
+      z: ctrlCenter.z,
+    };
+    const ctrlBot3: Vec3 = {
+      x: ctrlCenter.x + normalX * side * midHalf,
+      y: ctrlCenter.y + normalY * side * midHalf,
+      z: ctrlCenter.z,
+    };
+
+    const evalQuad = (p0: Vec3, p1: Vec3, p2: Vec3, u: number): Vec3 => {
+      const iu = 1 - u;
+      return {
+        x: iu * iu * p0.x + 2 * iu * u * p1.x + u * u * p2.x,
+        y: iu * iu * p0.y + 2 * iu * u * p1.y + u * u * p2.y,
+        z: iu * iu * p0.z + 2 * iu * u * p1.z + u * u * p2.z,
+      };
+    };
+
+    const topPts: Vec3[] = [];
+    const botPts: Vec3[] = [];
+    const ridgePts: Vec3[] = [];
+    for (let s = 0; s <= bladeStations; s++) {
+      const u = s / bladeStations;
+      const tp = evalQuad(rTop, ctrlTop3, tip3, u);
+      const bp = evalQuad(rBot, ctrlBot3, tip3, u);
+      const midP: Vec3 = {
+        x: (tp.x + bp.x) * 0.5,
+        y: (tp.y + bp.y) * 0.5,
+        z: (tp.z + bp.z) * 0.5 + (1 - u) * 3.8 * scale,
+      };
+      topPts.push(tp);
+      botPts.push(bp);
+      ridgePts.push(midP);
+    }
+
+    for (let s = 0; s < bladeStations; s++) {
+      // Sculpted upper & lower wing bevel facets give metallic 3D wing depth
+      pushQuad(topPts[s], topPts[s + 1], ridgePts[s + 1], ridgePts[s], true, 0.12);
+      pushQuad(ridgePts[s], ridgePts[s + 1], botPts[s + 1], botPts[s], true, -0.07);
+    }
+  }
+
+  // 5. True 3D Sculpted Dragon Skull (Chiseled Nasal Bridge + Cheekbones + Hollow Orbital Socket)
+  const origin3 = nodes3D[0];
+  const cosH = Math.cos(headRenderAngle);
+  const sinH = Math.sin(headRenderAngle);
+  const headBank = rollAngle * 0.85;
+  const cosR = Math.cos(headBank);
+  const sinR = Math.sin(headBank);
+
+  const headToWorld = (lx: number, ly: number, lz: number): Vec3 => {
+    const sx = lx * scale;
+    const sy = ly * scale * dorsalFlip;
+    const sz = lz * scale;
+    // Apply longitudinal 3D bank roll first around snout +X axis
+    const ry = sy * cosR - sz * sinR;
+    const rz = sy * sinR + sz * cosR;
+    return {
+      x: origin3.x + sx * cosH - ry * sinH,
+      y: origin3.y + sx * sinH + ry * cosH,
+      z: origin3.z + rz,
+    };
+  };
+
+  // Sculpted volumetric head coordinates matching exact silhouette
+  const neckTop = headToWorld(-2, -4.1, 0);
+  const neckBot = headToWorld(-2, 4.1, 0);
+  const neckL = headToWorld(-2, 0, 3.6);
+  const neckR = headToWorld(-2, 0, -3.6);
+
+  const craniumTop = headToWorld(16.5, -8.5, 0);
+  const craniumL = headToWorld(14.5, -2.5, 6.2);
+  const craniumR = headToWorld(14.5, -2.5, -6.2);
+  const cheekBarbL = headToWorld(14.2, 9.6, 3.2);
+  const cheekBarbR = headToWorld(14.2, 9.6, -3.2);
+
+  const earTipL = headToWorld(-12.5, -14.8, 3.6);
+  const earTipR = headToWorld(-12.5, -14.8, -3.6);
+  const earNotch = headToWorld(-1.5, -9.2, 0);
+  const browTip = headToWorld(6.5, -12.4, 0);
+  const browBase = headToWorld(9.8, -7.8, 0);
+
+  const snoutMidTop = headToWorld(43.5, -2.6, 0);
+  const snoutMidL = headToWorld(38.0, 0.5, 3.2);
+  const snoutMidR = headToWorld(38.0, 0.5, -3.2);
+  const jawMid = headToWorld(33.5, 6.8, 0);
+
+  const noseHornTip = headToWorld(54.5, -10.4, 0);
+  const muzzleTip = headToWorld(62.5, 0.2, 0);
+  const beakTip = headToWorld(57.2, 3.6, 0);
+  const mouthNotch = headToWorld(47.5, 3.4, 0);
+  const cheekIn = headToWorld(20.2, 5.0, 0);
+
+  // Rear cranium & sculpted cheek planes
+  pushTri(neckTop, neckL, craniumL, true, 0.08);
+  pushTri(neckTop, craniumL, craniumTop, true, 0.14);
+  pushTri(neckTop, craniumTop, craniumR, true, 0.05);
+  pushTri(neckTop, craniumR, neckR, true, -0.02);
+
+  // Twin rear cranial horns + brow spur
+  pushTri(neckTop, earTipL, earNotch, true, 0.16);
+  pushTri(neckTop, earNotch, earTipR, true, 0.06);
+  pushTri(earNotch, browTip, browBase, true, 0.14);
+
+  // Upper jaw & chiseled nasal bridge
+  pushQuad(craniumTop, snoutMidTop, snoutMidL, craniumL, true, 0.15);
+  pushQuad(craniumTop, craniumR, snoutMidR, snoutMidTop, true, 0.04);
+
+  // Upturned snout horn + razor beveled muzzle tip
+  pushTri(snoutMidTop, noseHornTip, muzzleTip, true, 0.18);
+  pushTri(snoutMidTop, muzzleTip, snoutMidL, true, 0.12);
+  pushTri(snoutMidTop, snoutMidR, muzzleTip, true, 0.02);
+  pushQuad(snoutMidL, muzzleTip, beakTip, mouthNotch, true, 0.09);
+  pushQuad(snoutMidR, mouthNotch, beakTip, muzzleTip, true, -0.04);
+
+  // Lower cheekbone, mandible barb & underside chin bevel
+  pushTri(craniumL, snoutMidL, jawMid, true, 0.06);
+  pushTri(craniumL, jawMid, cheekBarbL, true, 0.02);
+  pushTri(neckL, cheekBarbL, cheekIn, true, -0.04);
+  pushTri(neckL, cheekIn, neckBot, true, -0.08);
+
+  pushTri(craniumR, jawMid, snoutMidR, true, -0.06);
+  pushTri(craniumR, cheekBarbR, jawMid, true, -0.08);
+  pushTri(neckR, cheekIn, cheekBarbR, true, -0.10);
+  pushTri(neckR, neckBot, cheekIn, true, -0.12);
+
+  pushTri(jawMid, snoutMidL, mouthNotch, true, 0.04);
+  pushTri(jawMid, mouthNotch, snoutMidR, true, -0.08);
+  pushQuad(cheekIn, cheekBarbL, jawMid, cheekBarbR, true, -0.10);
+
+  // Deep recessed 3D dark eye apertures on outward-facing skull cheeks
+  const addEyeRecess = (zSide: number) => {
+    const e0 = headToWorld(19.5, -4.5, zSide);
+    const e1 = headToWorld(35.2, -2.0, zSide * 0.72);
+    const e2 = headToWorld(26.8, 0.7, zSide * 0.86);
+    const e3 = headToWorld(20.4, -1.7, zSide);
+    const avgZ = (e0.z + e1.z + e2.z + e3.z) / 4;
+    // Render eye socket recessed directly onto the visible cheek plane facing camera
+    if (zSide * Math.cos(headBank) >= -0.4 || avgZ >= origin3.z) {
+      facets.push({
+        pts: [project(e0), project(e1), project(e2), project(e3)],
+        avgZ: avgZ + 0.6,
+        shade: 0,
+        isRecessedEye: true,
+      });
+    }
+  };
+  addEyeRecess(5.8);
+  addEyeRecess(-5.8);
+
+  // Back-to-front Painter's depth sorting
+  facets.sort((a, b) => a.avgZ - b.avgZ);
+  return facets;
 }

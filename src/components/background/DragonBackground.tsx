@@ -1,15 +1,11 @@
 import React, { useEffect, useRef } from 'react';
 import {
   clamp,
-  computeHeadGeometry,
-  computeNeckSpines,
-  computeSpineRibbonOutline,
-  computeWingBlades,
+  computeProjectedDragonFacets,
   createInitialDragonState,
   stepDragonKinematics,
   type DragonState,
   type DragonTarget,
-  type Vec2,
 } from '../../utils/dragonKinematics';
 
 interface MistPuff {
@@ -18,40 +14,18 @@ interface MistPuff {
   rx: number;
   ry: number;
   rot: number;
-  speedX: number;
   phase: number;
   alpha: number;
 }
 
 const MIST_PUFFS: readonly MistPuff[] = [
-  { xFrac: 0.14, yFrac: 0.30, rx: 0.26, ry: 0.12, rot: -0.35, speedX: 0.012, phase: 0.4, alpha: 0.055 },
-  { xFrac: 0.82, yFrac: 0.24, rx: 0.24, ry: 0.13, rot: 0.30, speedX: -0.010, phase: 1.7, alpha: 0.060 },
-  { xFrac: 0.20, yFrac: 0.72, rx: 0.34, ry: 0.11, rot: 0.12, speedX: 0.008, phase: 2.9, alpha: 0.065 },
-  { xFrac: 0.78, yFrac: 0.76, rx: 0.32, ry: 0.12, rot: -0.18, speedX: -0.009, phase: 4.1, alpha: 0.065 },
-  { xFrac: 0.50, yFrac: 0.88, rx: 0.46, ry: 0.10, rot: 0.02, speedX: 0.006, phase: 0.9, alpha: 0.050 },
+  { xFrac: 0.14, yFrac: 0.30, rx: 0.26, ry: 0.12, rot: -0.35, phase: 0.4, alpha: 0.055 },
+  { xFrac: 0.82, yFrac: 0.24, rx: 0.24, ry: 0.13, rot: 0.30, phase: 1.7, alpha: 0.060 },
+  { xFrac: 0.20, yFrac: 0.72, rx: 0.34, ry: 0.11, rot: 0.12, phase: 2.9, alpha: 0.065 },
+  { xFrac: 0.78, yFrac: 0.76, rx: 0.32, ry: 0.12, rot: -0.18, phase: 4.1, alpha: 0.065 },
+  { xFrac: 0.50, yFrac: 0.88, rx: 0.46, ry: 0.10, rot: 0.02, phase: 0.9, alpha: 0.050 },
 ];
 
-/**
- * Traces a smooth closed spline polygon using quadratic midpoints for silk-smooth
- * calligraphic body curves with zero visible faceted joints.
- */
-function traceRibbonClosedPath(ctx: CanvasRenderingContext2D, leftEdge: Vec2[], rightEdge: Vec2[]): void {
-  if (leftEdge.length < 3 || rightEdge.length < 3) return;
-  const pts: Vec2[] = [...leftEdge, ...rightEdge.slice().reverse()];
-  const total = pts.length;
-
-  ctx.moveTo((pts[total - 1].x + pts[0].x) * 0.5, (pts[total - 1].y + pts[0].y) * 0.5);
-  for (let i = 0; i < total; i++) {
-    const curr = pts[i];
-    const next = pts[(i + 1) % total];
-    ctx.quadraticCurveTo(curr.x, curr.y, (curr.x + next.x) * 0.5, (curr.y + next.y) * 0.5);
-  }
-  ctx.closePath();
-}
-
-/**
- * Generates deterministic pseudo-random numbers for static lunar craters.
- */
 function mulberry32(seed: number): () => number {
   let a = seed;
   return () => {
@@ -65,7 +39,7 @@ function mulberry32(seed: number): () => number {
 
 /**
  * Renders the subtle monochrome full-moon sky and dark mountain horizon ridge onto
- * an offscreen buffer whenever viewport resizes, matching the reference atmosphere.
+ * an offscreen buffer whenever the viewport resizes.
  */
 function createAtmosphereBackdrop(width: number, height: number): HTMLCanvasElement {
   const offscreen = document.createElement('canvas');
@@ -74,16 +48,13 @@ function createAtmosphereBackdrop(width: number, height: number): HTMLCanvasElem
   const ctx = offscreen.getContext('2d');
   if (!ctx) return offscreen;
 
-  // Pitch obsidian void
   ctx.fillStyle = '#000000';
   ctx.fillRect(0, 0, width, height);
 
-  // Subtle lunar orb behind Hero negative space
   const moonX = width * (width >= 1024 ? 0.55 : 0.54);
   const moonY = height * 0.34;
   const moonRadius = clamp(Math.min(width, height) * 0.25, 115, 250);
 
-  // Soft outer lunar atmospheric halo
   const haloGrad = ctx.createRadialGradient(
     moonX + moonRadius * 0.18,
     moonY - moonRadius * 0.14,
@@ -92,7 +63,7 @@ function createAtmosphereBackdrop(width: number, height: number): HTMLCanvasElem
     moonY,
     moonRadius * 1.95
   );
-  haloGrad.addColorStop(0, 'rgba(255, 255, 255, 0.13)');
+  haloGrad.addColorStop(0, 'rgba(255, 255, 255, 0.14)');
   haloGrad.addColorStop(0.55, 'rgba(180, 180, 190, 0.045)');
   haloGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
   ctx.fillStyle = haloGrad;
@@ -100,7 +71,6 @@ function createAtmosphereBackdrop(width: number, height: number): HTMLCanvasElem
   ctx.arc(moonX, moonY, moonRadius * 1.95, 0, Math.PI * 2);
   ctx.fill();
 
-  // Moon disc clipped cleanly with craters and chiaroscuro crescent shadow
   ctx.save();
   ctx.beginPath();
   ctx.arc(moonX, moonY, moonRadius, 0, Math.PI * 2);
@@ -114,14 +84,13 @@ function createAtmosphereBackdrop(width: number, height: number): HTMLCanvasElem
     moonY + moonRadius * 0.12,
     moonRadius * 1.35
   );
-  moonBase.addColorStop(0, 'rgba(232, 232, 236, 0.22)');
+  moonBase.addColorStop(0, 'rgba(232, 232, 236, 0.23)');
   moonBase.addColorStop(0.48, 'rgba(130, 130, 138, 0.12)');
   moonBase.addColorStop(0.85, 'rgba(34, 34, 38, 0.07)');
   moonBase.addColorStop(1, 'rgba(8, 8, 10, 0.02)');
   ctx.fillStyle = moonBase;
   ctx.fillRect(moonX - moonRadius, moonY - moonRadius, moonRadius * 2, moonRadius * 2);
 
-  // Lunar maria patches + subtle craters
   const rand = mulberry32(4208);
   for (let i = 0; i < 48; i++) {
     const angle = rand() * Math.PI * 2;
@@ -139,7 +108,6 @@ function createAtmosphereBackdrop(width: number, height: number): HTMLCanvasElem
     ctx.fill();
   }
 
-  // Deep shadow terminator over bottom-left limb matching uploaded artwork
   const terminator = ctx.createRadialGradient(
     moonX + moonRadius * 0.56,
     moonY - moonRadius * 0.28,
@@ -155,7 +123,6 @@ function createAtmosphereBackdrop(width: number, height: number): HTMLCanvasElem
   ctx.fillRect(moonX - moonRadius, moonY - moonRadius, moonRadius * 2, moonRadius * 2);
   ctx.restore();
 
-  // Subtle rocky mountain horizon ridge at extreme bottom edge
   const ridgeBaseY = height * 0.94;
   ctx.save();
   ctx.beginPath();
@@ -183,9 +150,6 @@ function createAtmosphereBackdrop(width: number, height: number): HTMLCanvasElem
   return offscreen;
 }
 
-/**
- * Draws soft slow-drifting smoke wisps in monochrome.
- */
 function drawMistLayer(
   ctx: CanvasRenderingContext2D,
   width: number,
@@ -217,11 +181,11 @@ function drawMistLayer(
 }
 
 /**
- * Paints the complete razor-sharp calligraphic dragon (body ribbon, forked twin tail,
- * shoulder strut, 3 crescent wing blades, 4 dorsal neck spines, and sculpted skull with
- * hollow negative-space eye) with soft moonlight bloom and crisp porcelain foreground fill.
+ * Rasterizes the Z-sorted 3D polygonal dragon mesh onto an offscreen composite buffer
+ * with Blinn-Phong lunar monochrome shading and hollow recessed orbital eye cutout,
+ * then composites outer moonlight bloom + crisp luminous 3D body onto the viewport.
  */
-function drawCalligraphicDragon(
+function drawSculptedDragon3D(
   ctx: CanvasRenderingContext2D,
   layerCanvas: HTMLCanvasElement,
   layerCtx: CanvasRenderingContext2D,
@@ -230,95 +194,56 @@ function drawCalligraphicDragon(
   height: number,
   state: DragonState
 ): void {
-  const ribbon = computeSpineRibbonOutline(state);
-  const { shoulderStrut, blades } = computeWingBlades(state);
-  const neckSpines = computeNeckSpines(state);
-  const head = computeHeadGeometry(state);
+  const facets = computeProjectedDragonFacets(state, { width, height });
 
   layerCtx.save();
   layerCtx.setTransform(1, 0, 0, 1, 0, 0);
   layerCtx.clearRect(0, 0, layerCanvas.width, layerCanvas.height);
   layerCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  layerCtx.fillStyle = '#fafafa';
+  layerCtx.lineJoin = 'round';
+  layerCtx.lineWidth = 0.72;
 
-  // 1. Continuous curved torso + primary crescent tail
-  layerCtx.beginPath();
-  traceRibbonClosedPath(layerCtx, ribbon.leftEdge, ribbon.rightEdge);
-  layerCtx.fill();
+  for (const facet of facets) {
+    if (facet.pts.length < 3) continue;
 
-  // 2. Secondary diverging bifurcated tail scythe
-  if (ribbon.forkLeftEdge.length >= 3) {
     layerCtx.beginPath();
-    traceRibbonClosedPath(layerCtx, ribbon.forkLeftEdge, ribbon.forkRightEdge);
-    layerCtx.fill();
-  }
-
-  // 3. Dorsal shoulder ridge + 3 iconic swept wing blades
-  if (shoulderStrut.length >= 3) {
-    layerCtx.beginPath();
-    layerCtx.moveTo(shoulderStrut[0].x, shoulderStrut[0].y);
-    for (let i = 1; i < shoulderStrut.length; i++) {
-      layerCtx.lineTo(shoulderStrut[i].x, shoulderStrut[i].y);
+    layerCtx.moveTo(facet.pts[0].x, facet.pts[0].y);
+    for (let i = 1; i < facet.pts.length; i++) {
+      layerCtx.lineTo(facet.pts[i].x, facet.pts[i].y);
     }
     layerCtx.closePath();
-    layerCtx.fill();
-  }
 
-  for (const blade of blades) {
-    layerCtx.beginPath();
-    layerCtx.moveTo(blade.rootTop.x, blade.rootTop.y);
-    layerCtx.quadraticCurveTo(blade.ctrlTop.x, blade.ctrlTop.y, blade.tip.x, blade.tip.y);
-    layerCtx.quadraticCurveTo(blade.ctrlBottom.x, blade.ctrlBottom.y, blade.rootBottom.x, blade.rootBottom.y);
-    layerCtx.closePath();
-    layerCtx.fill();
-  }
-
-  // 4. Four backward-swept dorsal sawtooth spines along neck
-  for (const [bFront, tip, bBack] of neckSpines) {
-    layerCtx.beginPath();
-    layerCtx.moveTo(bFront.x, bFront.y);
-    layerCtx.lineTo(tip.x, tip.y);
-    layerCtx.lineTo(bBack.x, bBack.y);
-    layerCtx.closePath();
-    layerCtx.fill();
-  }
-
-  // 5. Sculpted head silhouette
-  layerCtx.beginPath();
-  if (head.outerContour.length >= 3) {
-    layerCtx.moveTo(head.outerContour[0].x, head.outerContour[0].y);
-    for (let i = 1; i < head.outerContour.length; i++) {
-      layerCtx.lineTo(head.outerContour[i].x, head.outerContour[i].y);
+    if (facet.isRecessedEye) {
+      layerCtx.globalCompositeOperation = 'destination-out';
+      layerCtx.fillStyle = '#000000';
+      layerCtx.fill();
+      layerCtx.globalCompositeOperation = 'source-over';
+      continue;
     }
-    layerCtx.closePath();
+
+    // Cool silver-slate shaded facets rising to brilliant alabaster highlights
+    const baseLuma = Math.round(115 + facet.shade * 140);
+    const blueHint = Math.min(255, baseLuma + Math.round((1 - facet.shade) * 14));
+    const color = `rgb(${baseLuma}, ${Math.min(255, baseLuma + 3)}, ${blueHint})`;
+    layerCtx.fillStyle = color;
+    layerCtx.strokeStyle = color;
     layerCtx.fill();
+    layerCtx.stroke();
   }
 
-  // 6. Punch hollow negative-space angular eye aperture cleanly through the composite layer
-  if (head.eyeCutout.length >= 3) {
-    layerCtx.globalCompositeOperation = 'destination-out';
-    layerCtx.beginPath();
-    layerCtx.moveTo(head.eyeCutout[0].x, head.eyeCutout[0].y);
-    for (let i = 1; i < head.eyeCutout.length; i++) {
-      layerCtx.lineTo(head.eyeCutout[i].x, head.eyeCutout[i].y);
-    }
-    layerCtx.closePath();
-    layerCtx.fill();
-    layerCtx.globalCompositeOperation = 'source-over';
-  }
   layerCtx.restore();
 
-  // Pass 1: Delicate moonlit atmospheric outer bloom (zero double-seam artifacts)
+  // Pass 1: Atmospheric moonlight aura around the 3D dragon silhouette
   ctx.save();
   ctx.globalAlpha = 0.28;
   ctx.shadowColor = 'rgba(255, 255, 255, 0.92)';
-  ctx.shadowBlur = 20 * state.scale;
+  ctx.shadowBlur = 18 * state.scale;
   ctx.drawImage(layerCanvas, 0, 0, width, height);
   ctx.restore();
 
-  // Pass 2: Seamless razor-crisp monochrome silhouette
+  // Pass 2: Seamless gleaming 3D sculpted porcelain-silver dragon
   ctx.save();
-  ctx.globalAlpha = 0.74;
+  ctx.globalAlpha = 0.88;
   ctx.drawImage(layerCanvas, 0, 0, width, height);
   ctx.restore();
 }
@@ -388,7 +313,7 @@ export const DragonBackground: React.FC = () => {
       drawMistLayer(ctx, width, height, elapsedSec);
 
       if (dragonRef.current) {
-        drawCalligraphicDragon(ctx, layerCanvas, layerCtx, dpr, width, height, dragonRef.current);
+        drawSculptedDragon3D(ctx, layerCanvas, layerCtx, dpr, width, height, dragonRef.current);
       }
 
       ctx.restore();

@@ -15,7 +15,7 @@ export const ModernExperience: React.FC = () => {
         {/* Section Heading */}
         <AssemblySlot slotId="exp-heading" className="max-w-3xl mb-12">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-neutral-900 border border-neutral-700 text-white text-xs font-mono font-bold uppercase tracking-wider mb-3">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-neutral-900/40 backdrop-blur-sm border border-neutral-700 text-white text-xs font-mono font-bold uppercase tracking-wider mb-3">
               <span>03 // Internship Experience</span>
             </div>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
@@ -46,10 +46,10 @@ export const ModernExperience: React.FC = () => {
                 <div className="hud-panel hud-corner rounded-3xl p-7 sm:p-8 flex flex-col justify-between h-full hover:border-neutral-700 transition-all duration-300 border border-neutral-800">
                   <div>
                     <div className="flex items-center justify-between gap-3 mb-4">
-                      <div className="w-11 h-11 rounded-2xl bg-neutral-900 border border-neutral-800 flex items-center justify-center text-white shrink-0">
+                      <div className="w-11 h-11 rounded-2xl bg-neutral-900/35 border border-neutral-800 flex items-center justify-center text-white shrink-0">
                         <Factory className="w-6 h-6" />
                       </div>
-                      <div className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-neutral-900 border border-neutral-800 text-xs font-mono font-semibold text-neutral-300 whitespace-nowrap">
+                      <div className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-neutral-900/35 border border-neutral-800 text-xs font-mono font-semibold text-neutral-300 whitespace-nowrap">
                         <Calendar className="w-3.5 h-3.5 text-white shrink-0" />
                         <span>{exp.duration}</span>
                       </div>

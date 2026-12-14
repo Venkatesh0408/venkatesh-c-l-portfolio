@@ -26,12 +26,14 @@ import {
 } from '../src/utils/agentBuildTimeline.ts';
 import {
   DRAGON_SEGMENT_COUNT,
+  IDLE_ORBIT_DELAY_SEC,
   createInitialDragonState,
   stepDragonKinematics,
   computeSpineRibbonOutline,
   computeWingBlades,
   computeNeckSpines,
   computeHeadGeometry,
+  computeProjectedDragonFacets,
   normalizeAngle,
 } from '../src/utils/dragonKinematics.ts';
 import { projectsData } from '../src/data/projects.ts';
@@ -440,7 +442,17 @@ describe('dragon background kinematics & silhouette integrity', () => {
     }
   });
 
-  it('keeps section wrappers transparent above DragonBackground canvas', () => {
+  it('keeps section wrappers transparent above DragonBackground canvas and generates 3D shaded facets', () => {
+    const viewport = { width: 1440, height: 900 };
+    const state = createInitialDragonState(viewport);
+    const facets = computeProjectedDragonFacets(state, viewport);
+
+    assert.ok(facets.length >= 250, `Expected full 3D mesh facets, got ${facets.length}`);
+    assert.ok(facets.some((f) => f.isRecessedEye === true), '3D skull missing recessed orbital eye');
+    for (let i = 1; i < facets.length; i++) {
+      assert.ok(facets[i].avgZ >= facets[i - 1].avgZ - 1e-6, '3D facets must stay sorted back-to-front');
+    }
+
     const appSource = fs.readFileSync(path.join(srcDir, 'App.tsx'), 'utf8');
     assert.ok(appSource.includes('<DragonBackground />'), 'DragonBackground missing from App.tsx');
 
@@ -449,5 +461,30 @@ describe('dragon background kinematics & silhouette integrity', () => {
       const src = fs.readFileSync(file, 'utf8');
       assert.ok(!/<section[^>]*\bbg-black\b/.test(src), `Opaque bg-black on <section> occludes DragonBackground in ${file}`);
     }
+  });
+
+  it('orbits around stationary pointer after idle dwell (~1.35s) and snaps back when pointer moves', () => {
+    const viewport = { width: 1440, height: 900 };
+    let state = createInitialDragonState(viewport);
+    const idleCursor = { x: 700, y: 420, active: true };
+
+    // First frame registers pointer movement
+    state = stepDragonKinematics(state, idleCursor, 1 / 60, 0.016, viewport);
+    const stepAfterMove = Math.round(IDLE_ORBIT_DELAY_SEC * 60) + 5;
+    for (let step = 1; step < stepAfterMove; step++) {
+      state = stepDragonKinematics(state, idleCursor, 1 / 60, step / 60, viewport);
+    }
+    assert.ok(state.idleTimeSec >= IDLE_ORBIT_DELAY_SEC, 'Idle timer should cross orbital threshold');
+
+    const orbitStartAngle = state.orbitAngle;
+    for (let step = 0; step < 60; step++) {
+      state = stepDragonKinematics(state, idleCursor, 1 / 60, 1.6 + step / 60, viewport);
+    }
+    const angularDelta = Math.abs(normalizeAngle(state.orbitAngle - orbitStartAngle));
+    assert.ok(angularDelta > 0.6, `Expected orbital rotation around idle pointer, delta=${angularDelta}`);
+
+    // Moving the pointer immediately resets idle dwell for rapid reflex pursuit
+    state = stepDragonKinematics(state, { x: 240, y: 200, active: true }, 1 / 60, 2.7, viewport);
+    assert.equal(state.idleTimeSec, 0, 'New cursor motion must reset idle orbit timer');
   });
 });

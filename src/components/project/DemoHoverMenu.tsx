@@ -148,14 +148,14 @@ export const DemoHoverMenu: React.FC<DemoHoverMenuProps> = ({
             : 'bg-white text-black hover:bg-neutral-200'
         }`
       : variant === 'pill'
-      ? `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-neutral-950 border text-xs font-mono transition-all cursor-pointer ${
+      ? `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-neutral-950/32 backdrop-blur-sm border text-xs font-mono transition-all cursor-pointer ${
           isOpen
-            ? 'border-white text-white bg-neutral-900'
+            ? 'border-white text-white bg-neutral-900/50'
             : 'border-neutral-800 text-neutral-400 hover:border-white hover:text-white'
         }`
-      : `w-full p-2.5 rounded-xl bg-neutral-900 border text-xs font-mono flex items-center justify-between gap-2 transition-all cursor-pointer text-left ${
+      : `w-full p-2.5 rounded-xl bg-neutral-900/32 backdrop-blur-sm border text-xs font-mono flex items-center justify-between gap-2 transition-all cursor-pointer text-left ${
           isOpen
-            ? 'border-white text-white bg-neutral-800'
+            ? 'border-white text-white bg-neutral-800/50'
             : 'border-neutral-800 text-neutral-300 hover:border-white hover:text-white'
         }`;
 

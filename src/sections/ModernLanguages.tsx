@@ -14,7 +14,7 @@ export const ModernLanguages: React.FC = () => {
         {/* Section Heading */}
         <AssemblySlot slotId="lang-heading" className="max-w-3xl mb-12">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-neutral-900 border border-neutral-700 text-white text-xs font-mono font-bold uppercase tracking-wider mb-3">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-neutral-900/40 backdrop-blur-sm border border-neutral-700 text-white text-xs font-mono font-bold uppercase tracking-wider mb-3">
               <span>07 // Languages</span>
             </div>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
@@ -49,12 +49,12 @@ export const ModernLanguages: React.FC = () => {
                     className="h-full"
                     fullHeight
                   >
-                    <div className="h-full p-5 rounded-2xl bg-neutral-900 border border-neutral-800 flex flex-col justify-between hover:border-neutral-700 transition-colors">
+                    <div className="h-full p-5 rounded-2xl bg-neutral-900/28 border border-neutral-800/80 flex flex-col justify-between hover:border-neutral-700 transition-colors">
                       <div className="flex items-center justify-between gap-2 mb-3">
                         <span className="text-lg font-bold text-white tracking-tight">
                           <TypedText slotId={cardSlot} text={lang.language} />
                         </span>
-                        <span className="px-2.5 py-0.5 rounded text-[11px] font-mono font-semibold bg-neutral-800 text-neutral-200 border border-neutral-700">
+                        <span className="px-2.5 py-0.5 rounded text-[11px] font-mono font-semibold bg-neutral-800/45 text-neutral-200 border border-neutral-700">
                           {lang.proficiency}
                         </span>
                       </div>

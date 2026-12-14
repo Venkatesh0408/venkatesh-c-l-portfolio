@@ -68,25 +68,19 @@
   background-size: 20px 20px;
 }
 
-/* Precision Monochrome HUD Panel */
+/* Precision Monochrome HUD Panel — sheer smoked glass reveals 3D dragon clearly underneath */
 .hud-panel {
-  background: rgba(10, 10, 12, 0.58);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 12px 40px -10px rgba(0, 0, 0, 0.9), inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+  background: rgba(8, 8, 12, 0.22);
+  backdrop-filter: blur(5px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 10px 34px -10px rgba(0, 0, 0, 0.65), inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
   transition: all 0.25s ease-in-out;
   position: relative;
 }
 
-/* Preserve effortless legibility on bare headings & contact links over dragon canvas (without shadowing white CTAs) */
-#main-content h1,
-#main-content h2,
-#main-content section p,
-#hero h1 + div,
-#hero .text-neutral-400,
-#hero a[href^="tel:"],
-#hero a[href^="mailto:"] {
-  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.96), 0 1px 4px rgba(0, 0, 0, 0.98);
+/* Preserve effortless legibility on typography over luminous 3D dragon (without shadowing white CTAs/pills) */
+#main-content :is(h1, h2, h3, h4, p, blockquote, li, label, a, span):not(.bg-white):not(.bg-white *) {
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.96), 0 0 16px rgba(0, 0, 0, 0.85);
 }
 
 .hud-panel:hover {

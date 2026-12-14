@@ -45,7 +45,7 @@ export const CopyButton: React.FC<CopyButtonProps> = ({ value, label, className 
       className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-mono border transition-colors cursor-pointer shrink-0 ${
         copied
           ? 'bg-white text-black border-white font-bold'
-          : 'bg-neutral-900 text-neutral-400 border-neutral-800 hover:text-white hover:border-neutral-600'
+          : 'bg-neutral-900/35 text-neutral-400 border-neutral-800 hover:text-white hover:border-neutral-600'
       } ${className}`}
     >
       {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}

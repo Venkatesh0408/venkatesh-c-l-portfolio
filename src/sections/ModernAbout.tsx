@@ -14,7 +14,7 @@ export const ModernAbout: React.FC = () => {
         {/* Section Heading */}
         <AssemblySlot slotId="about-heading" className="max-w-3xl mb-12">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-neutral-900 border border-neutral-700 text-white text-xs font-mono font-bold uppercase tracking-wider mb-3">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-neutral-900/40 backdrop-blur-sm border border-neutral-700 text-white text-xs font-mono font-bold uppercase tracking-wider mb-3">
               <span>01 // Profile & Career Objective</span>
             </div>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
@@ -80,7 +80,7 @@ export const ModernAbout: React.FC = () => {
                     className="h-full"
                     fullHeight
                   >
-                    <div className="h-full px-4 py-3 rounded-xl bg-neutral-900 border border-neutral-800 text-white font-mono text-xs hover:border-white transition-colors flex items-center gap-2">
+                    <div className="h-full px-4 py-3 rounded-xl bg-neutral-900/26 backdrop-blur-[4px] border border-neutral-800 text-white font-mono text-xs hover:border-white transition-colors flex items-center gap-2">
                       <span className="text-neutral-500 font-bold">•</span>
                       <TypedText slotId={slotId} text={interest} />
                     </div>

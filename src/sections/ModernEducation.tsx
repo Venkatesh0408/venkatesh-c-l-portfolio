@@ -15,7 +15,7 @@ export const ModernEducation: React.FC = () => {
         {/* Section Heading */}
         <AssemblySlot slotId="edu-heading" className="max-w-3xl mb-12">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-neutral-900 border border-neutral-700 text-white text-xs font-mono font-bold uppercase tracking-wider mb-3">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-neutral-900/40 backdrop-blur-sm border border-neutral-700 text-white text-xs font-mono font-bold uppercase tracking-wider mb-3">
               <span>02 // Education</span>
             </div>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
@@ -40,11 +40,11 @@ export const ModernEducation: React.FC = () => {
 
             return (
               <AssemblySlot key={edu.id} slotId={rowSlot}>
-                <div className="py-7 sm:py-9 flex flex-col md:flex-row md:items-center justify-between gap-6 transition-colors hover:bg-neutral-950/60 px-2 sm:px-4 rounded-xl">
+                <div className="py-7 sm:py-9 flex flex-col md:flex-row md:items-center justify-between gap-6 transition-colors hover:bg-neutral-950/28 px-2 sm:px-4 rounded-xl">
                   <div className="space-y-2 max-w-2xl">
                     <div className="flex items-center gap-2.5 font-mono text-xs">
                       <span className="font-bold text-neutral-400">0{idx + 1} //</span>
-                      <span className="px-2 py-0.5 rounded bg-neutral-900 border border-neutral-700 text-neutral-300 uppercase tracking-wider text-[11px] font-semibold">
+                      <span className="px-2 py-0.5 rounded bg-neutral-900/35 border border-neutral-700 text-neutral-300 uppercase tracking-wider text-[11px] font-semibold">
                         {edu.status}
                       </span>
                     </div>

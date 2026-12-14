@@ -49,8 +49,8 @@ export const ModernNavbar: React.FC<ModernNavbarProps> = ({
     <header
       className={`fixed top-0 left-0 right-0 z-40 transition-all duration-300 ${
         scrolled
-          ? 'bg-black/95 backdrop-blur-md border-b border-neutral-800 shadow-[0_4px_30px_rgba(0,0,0,0.9)]'
-          : 'bg-black/80 backdrop-blur-sm border-b border-neutral-900'
+          ? 'bg-black/55 backdrop-blur-md border-b border-neutral-800 shadow-[0_4px_30px_rgba(0,0,0,0.65)]'
+          : 'bg-black/28 backdrop-blur-sm border-b border-neutral-900/70'
       }`}
     >
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 lg:gap-3">
@@ -92,8 +92,8 @@ export const ModernNavbar: React.FC<ModernNavbarProps> = ({
                   aria-current={isActive ? 'location' : undefined}
                   className={`px-2 xl:px-2.5 py-1.5 rounded-lg text-[11px] xl:text-xs font-semibold tracking-wide transition-all relative whitespace-nowrap shrink-0 cursor-pointer ${
                     isActive
-                      ? 'text-white bg-neutral-900 border border-neutral-700'
-                      : 'text-neutral-400 hover:text-white hover:bg-neutral-900/60'
+                      ? 'text-white bg-neutral-900/50 border border-neutral-700'
+                      : 'text-neutral-400 hover:text-white hover:bg-neutral-900/35'
                   }`}
                 >
                   <span>{item.label}</span>

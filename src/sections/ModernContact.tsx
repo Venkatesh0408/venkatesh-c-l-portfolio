@@ -42,7 +42,7 @@ export const ModernContact: React.FC = () => {
         {/* Section Heading */}
         <AssemblySlot slotId="contact-heading" className="max-w-3xl mb-12">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-neutral-900 border border-neutral-700 text-white text-xs font-mono font-bold uppercase tracking-wider mb-3">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-neutral-900/40 backdrop-blur-sm border border-neutral-700 text-white text-xs font-mono font-bold uppercase tracking-wider mb-3">
               <span>08 // Contact & Inquiries</span>
             </div>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
@@ -67,13 +67,13 @@ export const ModernContact: React.FC = () => {
                 <div className="space-y-3">
                   {/* 1. Email */}
                   <AssemblySlot slotId="contact-email" label="EMAIL">
-                    <div className="flex items-center justify-between gap-2 p-3 rounded-2xl bg-neutral-900 hover:bg-neutral-800/70 border border-neutral-800 hover:border-white text-neutral-300 transition-all group">
+                    <div className="flex items-center justify-between gap-2 p-3 rounded-2xl bg-neutral-900/28 hover:bg-neutral-800/45 border border-neutral-800 hover:border-white text-neutral-300 transition-all group">
                       <a
                         href={`mailto:${profileData.email}`}
                         className="flex items-center gap-3.5 min-w-0 flex-1 group-hover:text-white"
                         title="Send direct email"
                       >
-                        <div className="w-10 h-10 rounded-xl bg-neutral-800 flex items-center justify-center text-white shrink-0">
+                        <div className="w-10 h-10 rounded-xl bg-neutral-800/50 flex items-center justify-center text-white shrink-0">
                           <Mail className="w-4 h-4" />
                         </div>
                         <div className="overflow-hidden">
@@ -93,10 +93,10 @@ export const ModernContact: React.FC = () => {
                       href="https://wa.me/918147134789"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center gap-3.5 p-3 rounded-2xl bg-neutral-900 hover:bg-neutral-800/70 border border-neutral-800 hover:border-white text-neutral-300 hover:text-white transition-all group"
+                      className="flex items-center gap-3.5 p-3 rounded-2xl bg-neutral-900/28 hover:bg-neutral-800/45 border border-neutral-800 hover:border-white text-neutral-300 hover:text-white transition-all group"
                       title="Chat directly on WhatsApp"
                     >
-                      <div className="w-10 h-10 rounded-xl bg-neutral-800 flex items-center justify-center text-white shrink-0">
+                      <div className="w-10 h-10 rounded-xl bg-neutral-800/50 flex items-center justify-center text-white shrink-0">
                         <WhatsappIcon className="w-4 h-4" />
                       </div>
                       <div>
@@ -110,13 +110,13 @@ export const ModernContact: React.FC = () => {
 
                   {/* 3. Phone */}
                   <AssemblySlot slotId="contact-phone" label="PHONE">
-                    <div className="flex items-center justify-between gap-2 p-3 rounded-2xl bg-neutral-900 hover:bg-neutral-800/70 border border-neutral-800 hover:border-white text-neutral-300 transition-all group">
+                    <div className="flex items-center justify-between gap-2 p-3 rounded-2xl bg-neutral-900/28 hover:bg-neutral-800/45 border border-neutral-800 hover:border-white text-neutral-300 transition-all group">
                       <a
                         href={`tel:${profileData.phone}`}
                         className="flex items-center gap-3.5 min-w-0 flex-1 group-hover:text-white"
                         title="Direct phone call"
                       >
-                        <div className="w-10 h-10 rounded-xl bg-neutral-800 flex items-center justify-center text-white shrink-0">
+                        <div className="w-10 h-10 rounded-xl bg-neutral-800/50 flex items-center justify-center text-white shrink-0">
                           <Phone className="w-4 h-4" />
                         </div>
                         <div>
@@ -132,8 +132,8 @@ export const ModernContact: React.FC = () => {
 
                   {/* 4. Location */}
                   <AssemblySlot slotId="contact-location" label="LOCATION">
-                    <div className="flex items-center gap-3.5 p-3 rounded-2xl bg-neutral-900 border border-neutral-800 text-neutral-300">
-                      <div className="w-10 h-10 rounded-xl bg-neutral-800 flex items-center justify-center text-white shrink-0">
+                    <div className="flex items-center gap-3.5 p-3 rounded-2xl bg-neutral-900/28 border border-neutral-800 text-neutral-300">
+                      <div className="w-10 h-10 rounded-xl bg-neutral-800/50 flex items-center justify-center text-white shrink-0">
                         <MapPin className="w-4 h-4" />
                       </div>
                       <div>
@@ -157,7 +157,7 @@ export const ModernContact: React.FC = () => {
                         href={profileData.linkedin}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="p-2.5 rounded-xl bg-neutral-900 border border-neutral-800 hover:border-white text-neutral-300 hover:text-white flex items-center gap-2 transition-all"
+                        className="p-2.5 rounded-xl bg-neutral-900/32 border border-neutral-800 hover:border-white text-neutral-300 hover:text-white flex items-center gap-2 transition-all"
                       >
                         <LinkedinIcon className="w-4 h-4 text-white" />
                         <span>LinkedIn</span>
@@ -166,7 +166,7 @@ export const ModernContact: React.FC = () => {
                         href={profileData.github}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="p-2.5 rounded-xl bg-neutral-900 border border-neutral-800 hover:border-white text-neutral-300 hover:text-white flex items-center gap-2 transition-all"
+                        className="p-2.5 rounded-xl bg-neutral-900/32 border border-neutral-800 hover:border-white text-neutral-300 hover:text-white flex items-center gap-2 transition-all"
                       >
                         <GithubIcon className="w-4 h-4 text-white" />
                         <span>GitHub</span>
@@ -175,7 +175,7 @@ export const ModernContact: React.FC = () => {
                         href={profileData.portfolio}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="p-2.5 rounded-xl bg-neutral-900 border border-neutral-800 hover:border-white text-neutral-300 hover:text-white flex items-center gap-2 transition-all col-span-2"
+                        className="p-2.5 rounded-xl bg-neutral-900/32 border border-neutral-800 hover:border-white text-neutral-300 hover:text-white flex items-center gap-2 transition-all col-span-2"
                       >
                         <Globe className="w-4 h-4 text-white" />
                         <span>Portfolio (vercel.app)</span>
@@ -215,7 +215,7 @@ export const ModernContact: React.FC = () => {
                   </div>
 
                   {/* Option Tabs: Email vs WhatsApp */}
-                  <div className="inline-flex p-1 rounded-xl bg-neutral-900 border border-neutral-800 font-mono text-xs">
+                  <div className="inline-flex p-1 rounded-xl bg-neutral-900/35 border border-neutral-800 font-mono text-xs">
                     <button
                       type="button"
                       onClick={() => setContactMethod('email')}
@@ -265,7 +265,7 @@ export const ModernContact: React.FC = () => {
                       placeholder="Name / Company"
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-900 border border-neutral-800 text-white placeholder-neutral-600 focus:outline-none focus:border-white transition-colors"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-900/32 backdrop-blur-sm border border-neutral-800 text-white placeholder-neutral-500 focus:outline-none focus:border-white transition-colors"
                     />
                   </div>
 
@@ -279,7 +279,7 @@ export const ModernContact: React.FC = () => {
                       placeholder={contactMethod === 'email' ? 'user@email.com' : '+91 / contact'}
                       value={formData.emailOrPhone}
                       onChange={(e) => setFormData({ ...formData, emailOrPhone: e.target.value })}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-900 border border-neutral-800 text-white placeholder-neutral-600 focus:outline-none focus:border-white transition-colors"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-900/32 backdrop-blur-sm border border-neutral-800 text-white placeholder-neutral-500 focus:outline-none focus:border-white transition-colors"
                     />
                   </div>
                 </div>
@@ -293,7 +293,7 @@ export const ModernContact: React.FC = () => {
                     required
                     value={formData.subject}
                     onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-900 border border-neutral-800 text-white placeholder-neutral-600 focus:outline-none focus:border-white transition-colors"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-900/32 backdrop-blur-sm border border-neutral-800 text-white placeholder-neutral-500 focus:outline-none focus:border-white transition-colors"
                   />
                 </div>
 
@@ -311,7 +311,7 @@ export const ModernContact: React.FC = () => {
                     }
                     value={formData.message}
                     onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-900 border border-neutral-800 text-white placeholder-neutral-600 focus:outline-none focus:border-white transition-colors resize-none"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-900/32 backdrop-blur-sm border border-neutral-800 text-white placeholder-neutral-500 focus:outline-none focus:border-white transition-colors resize-none"
                   />
                 </div>
 
