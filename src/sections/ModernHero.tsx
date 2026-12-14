@@ -7,7 +7,7 @@ import { GithubIcon, LinkedinIcon } from '../components/ui/Icons';
 import { DemoHoverMenu } from '../components/project/DemoHoverMenu';
 import { CopyButton } from '../components/ui/CopyButton';
 import { AssemblySlot } from '../components/agent/AssemblySlot';
-import { TypedText } from '../components/agent/TypedText';
+import { RevealAfter, TypedText } from '../components/agent/TypedText';
 
 interface ModernHeroProps {
   onExploreProjects: () => void;
@@ -40,13 +40,13 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
                 <TypedText
                   slotId="hero-badge"
                   text="BE – ROBOTICS & AUTOMATION | INTERNSHIP APPLICANT"
-                  startMs={2100}
-                  endMs={3050}
+                  startMs={1850}
+                  endMs={2820}
                 />
               </div>
             </AssemblySlot>
 
-            {/* Name & Role Header with Realistic Character Streaming */}
+            {/* Name & Role Header */}
             <div className="space-y-2">
               <AssemblySlot slotId="hero-title">
                 <div>
@@ -54,7 +54,7 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
                     <TypedText
                       slotId="hero-title"
                       text={profileData.name}
-                      startMs={1050}
+                      startMs={1420}
                       endMs={2250}
                       asBlock
                     />
@@ -63,8 +63,8 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
                     <TypedText
                       slotId="hero-title"
                       text="Robotics & Automation Engineer"
-                      startMs={2300}
-                      endMs={3200}
+                      startMs={2280}
+                      endMs={3250}
                       asBlock
                     />
                   </div>
@@ -77,33 +77,41 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
                     <TypedText
                       slotId="hero-meta"
                       text={profileData.location}
-                      startMs={3900}
-                      endMs={4350}
+                      startMs={4050}
+                      endMs={4450}
                     />
                   </span>
-                  <span className="text-neutral-600">•</span>
+                  <RevealAfter slotId="hero-meta" startMs={4420} endMs={4520} className="text-neutral-600">
+                    •
+                  </RevealAfter>
                   <span className="inline-flex items-center gap-1.5">
                     <a href={`tel:${profileData.phone}`} className="hover:text-white transition-colors">
                       <TypedText
                         slotId="hero-meta"
                         text={profileData.phone}
-                        startMs={4350}
-                        endMs={4700}
+                        startMs={4450}
+                        endMs={4760}
                       />
                     </a>
-                    <CopyButton value={profileData.phone} label="phone number" />
+                    <RevealAfter slotId="hero-meta" startMs={4720} endMs={4860}>
+                      <CopyButton value={profileData.phone} label="phone number" />
+                    </RevealAfter>
                   </span>
-                  <span className="text-neutral-600">•</span>
+                  <RevealAfter slotId="hero-meta" startMs={4780} endMs={4880} className="text-neutral-600">
+                    •
+                  </RevealAfter>
                   <span className="inline-flex items-center gap-1.5">
                     <a href={`mailto:${profileData.email}`} className="hover:text-white transition-colors break-all">
                       <TypedText
                         slotId="hero-meta"
                         text={profileData.email}
-                        startMs={4700}
-                        endMs={5100}
+                        startMs={4800}
+                        endMs={5250}
                       />
                     </a>
-                    <CopyButton value={profileData.email} label="email address" />
+                    <RevealAfter slotId="hero-meta" startMs={5180} endMs={5300}>
+                      <CopyButton value={profileData.email} label="email address" />
+                    </RevealAfter>
                   </span>
                 </div>
               </AssemblySlot>
@@ -112,15 +120,20 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
             {/* Career Objective */}
             <AssemblySlot slotId="hero-objective">
               <div className="p-4 rounded-2xl bg-neutral-950 border border-neutral-800 space-y-1.5">
-                <div className="text-[11px] font-mono font-bold text-white uppercase tracking-wider">
+                <RevealAfter
+                  slotId="hero-objective"
+                  startMs={2600}
+                  endMs={2900}
+                  className="text-[11px] font-mono font-bold text-white uppercase tracking-wider block"
+                >
                   CAREER OBJECTIVE
-                </div>
+                </RevealAfter>
                 <p className="text-neutral-300 text-xs sm:text-sm leading-relaxed">
                   <TypedText
                     slotId="hero-objective"
                     text={`\u201C${profileData.careerObjective}\u201D`}
-                    startMs={2250}
-                    endMs={6100}
+                    startMs={2900}
+                    endMs={6300}
                     asBlock
                   />
                 </p>
@@ -165,7 +178,9 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
 
             {/* Professional Links */}
             <div className="pt-3 border-t border-neutral-800 flex flex-wrap items-center gap-3 text-xs font-mono text-neutral-400 relative z-20">
-              <span className="font-bold text-white">Links:</span>
+              <RevealAfter slotId="hero-link-linkedin" startMs={6250} endMs={6450} className="font-bold text-white">
+                Links:
+              </RevealAfter>
 
               <AssemblySlot slotId="hero-link-linkedin" className="inline-flex">
                 <a
@@ -217,11 +232,13 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
                       <TypedText
                         slotId="hero-hud-status"
                         text="ACADEMIC & CREDENTIAL PROFILE"
-                        startMs={1850}
-                        endMs={2650}
+                        startMs={1480}
+                        endMs={2180}
                       />
                     </span>
-                    <span className="text-neutral-400 text-[10px]">VERIFIED</span>
+                    <RevealAfter slotId="hero-hud-status" startMs={2050} endMs={2250} className="text-neutral-400 text-[10px]">
+                      VERIFIED
+                    </RevealAfter>
                   </div>
                 </AssemblySlot>
 
@@ -234,8 +251,8 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
                         <TypedText
                           slotId="hero-award"
                           text="First Prize – Innovex 2026 (3 Nov 2026)"
-                          startMs={2950}
-                          endMs={3750}
+                          startMs={2960}
+                          endMs={3680}
                           asBlock
                         />
                       </div>
@@ -243,8 +260,8 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
                         <TypedText
                           slotId="hero-award"
                           text="College-Level Project Exhibition, Rajarajeswari College of Engineering."
-                          startMs={3750}
-                          endMs={4380}
+                          startMs={3680}
+                          endMs={4220}
                           asBlock
                         />
                       </div>
@@ -263,12 +280,13 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
                         : 'Percentage';
                     const shortInstitution = edu.institution.split(',')[0].split(' (')[0];
                     const rowSlot = `hero-edu-${edu.id}`;
-                    const scoreStart =
-                      edu.id === 'be-robotics' ? 4150 : edu.id === 'diploma-eee' ? 6600 : 5000;
-                    const scoreEnd =
-                      edu.id === 'be-robotics' ? 4650 : edu.id === 'diploma-eee' ? 7200 : 5550;
-                    const degreeStart =
-                      edu.id === 'be-robotics' ? 3350 : edu.id === 'diploma-eee' ? 5750 : 4350;
+
+                    const timings =
+                      edu.id === 'be-robotics'
+                        ? { degS: 4050, degE: 4720, subS: 4680, subE: 4920, scS: 4860, scE: 5220 }
+                        : edu.id === 'diploma-eee'
+                        ? { degS: 6100, degE: 6820, subS: 6780, subE: 7020, scS: 6960, scE: 7330 }
+                        : { degS: 5150, degE: 5520, subS: 5480, subE: 5820, scS: 5800, scE: 6220 };
 
                     return (
                       <AssemblySlot key={edu.id} slotId={rowSlot}>
@@ -278,23 +296,35 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
                               <TypedText
                                 slotId={rowSlot}
                                 text={edu.degree}
-                                startMs={degreeStart}
-                                endMs={scoreStart}
+                                startMs={timings.degS}
+                                endMs={timings.degE}
                                 asBlock
                               />
                             </div>
-                            <div className="text-[10px] text-neutral-400">
+                            <RevealAfter
+                              slotId={rowSlot}
+                              startMs={timings.subS}
+                              endMs={timings.subE}
+                              className="text-[10px] text-neutral-400 block"
+                            >
                               {shortInstitution} • {edu.status}
-                            </div>
+                            </RevealAfter>
                           </div>
                           <div className="text-right shrink-0">
-                            <span className="text-[10px] text-neutral-400 block uppercase">{metricLabel}</span>
+                            <RevealAfter
+                              slotId={rowSlot}
+                              startMs={timings.subS}
+                              endMs={timings.subE}
+                              className="text-[10px] text-neutral-400 block uppercase"
+                            >
+                              {metricLabel}
+                            </RevealAfter>
                             <span className="text-sm font-black text-white whitespace-nowrap">
                               <TypedText
                                 slotId={rowSlot}
                                 text={edu.score.replace('CGPA: ', '')}
-                                startMs={scoreStart}
-                                endMs={scoreEnd}
+                                startMs={timings.scS}
+                                endMs={timings.scE}
                               />
                             </span>
                           </div>
@@ -310,8 +340,8 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
                           <TypedText
                             slotId="hero-cred-internships"
                             text="Internships"
-                            startMs={6750}
-                            endMs={7250}
+                            startMs={7100}
+                            endMs={7500}
                             asBlock
                           />
                         </div>
@@ -319,20 +349,27 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
                           <TypedText
                             slotId="hero-cred-internships"
                             text="Arrow Automation & XNG Automation"
-                            startMs={7250}
-                            endMs={7950}
+                            startMs={7500}
+                            endMs={8040}
                             asBlock
                           />
                         </div>
                       </div>
                       <div className="text-right shrink-0">
-                        <span className="text-[10px] text-neutral-400 block uppercase">Duration</span>
+                        <RevealAfter
+                          slotId="hero-cred-internships"
+                          startMs={7850}
+                          endMs={8080}
+                          className="text-[10px] text-neutral-400 block uppercase"
+                        >
+                          Duration
+                        </RevealAfter>
                         <span className="text-xs font-bold text-white whitespace-nowrap">
                           <TypedText
                             slotId="hero-cred-internships"
                             text={profileData.stats.internshipDuration}
-                            startMs={7900}
-                            endMs={8250}
+                            startMs={8000}
+                            endMs={8330}
                           />
                         </span>
                       </div>
@@ -348,7 +385,7 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
                 <TypedText
                   slotId="hero-verified"
                   text="Verified Academic & Engineering Profile."
-                  startMs={8550}
+                  startMs={8680}
                   endMs={9650}
                 />
               </div>

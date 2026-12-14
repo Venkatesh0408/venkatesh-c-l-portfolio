@@ -212,7 +212,7 @@ export const AgentBuildProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       if (!active) return;
       const elapsed = Math.max(0, now - startTimeRef.current);
 
-      if (elapsed - lastStateSyncRef.current >= 32 || elapsed >= durationMs) {
+      if (elapsed - lastStateSyncRef.current >= 22 || elapsed >= durationMs) {
         lastStateSyncRef.current = elapsed;
         const clamped = Math.min(elapsed, durationMs);
         const completed = elapsed >= durationMs;

@@ -2,7 +2,8 @@ import React from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { educationData } from '../data/education';
 import { AssemblySlot } from '../components/agent/AssemblySlot';
-import { TypedText } from '../components/agent/TypedText';
+import { RevealAfter, TypedText } from '../components/agent/TypedText';
+import { getSlotTiming } from '../utils/agentBuildTimeline';
 
 export const ModernEducation: React.FC = () => {
   return (
@@ -33,6 +34,9 @@ export const ModernEducation: React.FC = () => {
             const isDiploma = edu.id === 'diploma-eee';
             const scoreLabel = isBE ? "CGPA" : isDiploma ? "Percentage / CGPA" : "Percentage";
             const rowSlot = `edu-${edu.id}`;
+            const timing = getSlotTiming(rowSlot);
+            const tStart = timing?.moveEndMs ?? 800;
+            const tEnd = timing?.snapAtMs ?? 1250;
 
             return (
               <AssemblySlot key={edu.id} slotId={rowSlot}>
@@ -46,25 +50,54 @@ export const ModernEducation: React.FC = () => {
                     </div>
 
                     <h3 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
-                      <TypedText slotId={rowSlot} text={edu.degree} asBlock />
+                      <TypedText
+                        slotId={rowSlot}
+                        text={edu.degree}
+                        startMs={tStart}
+                        endMs={tStart + 280}
+                        asBlock
+                      />
                     </h3>
 
-                    <p className="text-xs sm:text-sm font-mono text-neutral-400">
+                    <RevealAfter
+                      slotId={rowSlot}
+                      sectionId="education"
+                      startMs={tStart + 220}
+                      endMs={tEnd - 40}
+                      className="text-xs sm:text-sm font-mono text-neutral-400 block"
+                    >
                       {edu.institution}
-                    </p>
+                    </RevealAfter>
                   </div>
 
                   <div className="md:text-right shrink-0 font-mono">
-                    <div className="text-[11px] uppercase tracking-wider text-neutral-400 font-semibold mb-1">
+                    <RevealAfter
+                      slotId={rowSlot}
+                      sectionId="education"
+                      startMs={tStart + 180}
+                      endMs={tEnd - 60}
+                      className="text-[11px] uppercase tracking-wider text-neutral-400 font-semibold mb-1 block"
+                    >
                       {scoreLabel}
-                    </div>
+                    </RevealAfter>
                     <div className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-                      <TypedText slotId={rowSlot} text={edu.score} />
+                      <TypedText
+                        slotId={rowSlot}
+                        text={edu.score}
+                        startMs={tStart + 240}
+                        endMs={tEnd}
+                      />
                     </div>
-                    <div className="flex items-center md:justify-end gap-1.5 text-[11px] text-neutral-400 mt-1">
+                    <RevealAfter
+                      slotId={rowSlot}
+                      sectionId="education"
+                      startMs={tEnd - 120}
+                      endMs={tEnd}
+                      className="flex items-center md:justify-end gap-1.5 text-[11px] text-neutral-400 mt-1"
+                    >
                       <CheckCircle2 className="w-3.5 h-3.5 text-white" />
                       <span>Academic Qualification</span>
-                    </div>
+                    </RevealAfter>
                   </div>
                 </div>
               </AssemblySlot>

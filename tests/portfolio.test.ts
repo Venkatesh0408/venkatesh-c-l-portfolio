@@ -18,6 +18,7 @@ import {
   computeCursorPose,
   getSlotStage,
   getSlotMoveProgress,
+  getRealisticTypeCount,
   getSlotsForSection,
   getActiveTickerLogs,
   getInitialBuildState,
@@ -274,8 +275,15 @@ describe('10-agent multi-section precision timeline & clean blueprint removal', 
     assert.equal(getSlotStage('hero-title', 0, 'completed'), 'snapped');
     assert.equal(getSlotStage('hero-title', 300, 'assembling'), 'hidden');
     assert.equal(getSlotStage('hero-title', 1400, 'assembling'), 'placing');
-    assert.equal(getSlotStage('hero-title', 3400, 'assembling'), 'snapped');
-    assert.equal(getSlotMoveProgress('hero-title', 825, 'assembling'), 0.5);
+    assert.equal(getSlotStage('hero-title', 3500, 'assembling'), 'snapped');
+    assert.equal(getSlotMoveProgress('hero-title', 1100, 'assembling'), 0);
+    assert.equal(getSlotMoveProgress('hero-title', 1580, 'assembling'), 1);
+
+    const sample = 'Robotics, sensors & testing.';
+    assert.equal(getRealisticTypeCount(sample, 1000, 1000, 2000), 0);
+    assert.equal(getRealisticTypeCount(sample, 2000, 1000, 2000), sample.length);
+    const midCount = getRealisticTypeCount(sample, 1500, 1000, 2000);
+    assert.ok(midCount > 0 && midCount < sample.length);
   });
 
   it('locks cursor poses directly onto moving components and hides when offscreen', () => {
@@ -311,8 +319,8 @@ describe('10-agent multi-section precision timeline & clean blueprint removal', 
     const offPose = computeCursorPose('agent-01', offscreenOnly, 300, { width: 1440, height: 900 }, 'projects');
     assert.equal(offPose.opacity, 0, 'Offscreen slot must not keep pointer visible/roaming');
 
-    // On-screen button target locks onto button center at moveEndMs (760ms for proj-tabs)
-    const buttonClickPose = computeCursorPose('agent-02', mockRects, 760, { width: 1440, height: 900 }, 'projects');
+    // On-screen button target locks onto button center at moveEndMs (720ms for proj-tabs)
+    const buttonClickPose = computeCursorPose('agent-02', mockRects, 720, { width: 1440, height: 900 }, 'projects');
     assert.equal(buttonClickPose.opacity, 1);
     assert.equal(buttonClickPose.x, 1060);
     assert.equal(buttonClickPose.y, 161);

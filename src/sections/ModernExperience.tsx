@@ -2,7 +2,8 @@ import React from 'react';
 import { Factory, Calendar, CheckCircle2 } from 'lucide-react';
 import { experienceData } from '../data/experience';
 import { AssemblySlot } from '../components/agent/AssemblySlot';
-import { TypedText } from '../components/agent/TypedText';
+import { RevealAfter, TypedText } from '../components/agent/TypedText';
+import { getSlotTiming } from '../utils/agentBuildTimeline';
 
 export const ModernExperience: React.FC = () => {
   return (
@@ -30,6 +31,11 @@ export const ModernExperience: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-stretch">
           {experienceData.map((exp) => {
             const cardSlot = `exp-${exp.id}`;
+            const timing = getSlotTiming(cardSlot);
+            const tStart = timing?.moveEndMs ?? 900;
+            const tEnd = timing?.snapAtMs ?? 1700;
+            const bulletSpan = Math.max(180, (tEnd - tStart - 220) / Math.max(1, exp.points.length));
+
             return (
               <AssemblySlot
                 key={exp.id}
@@ -51,34 +57,70 @@ export const ModernExperience: React.FC = () => {
 
                     <div className="pb-4 border-b border-neutral-800">
                       <h3 className="text-xl font-bold text-white tracking-tight">
-                        <TypedText slotId={cardSlot} text={exp.role} asBlock />
+                        <TypedText
+                          slotId={cardSlot}
+                          text={exp.role}
+                          startMs={tStart}
+                          endMs={tStart + 220}
+                          asBlock
+                        />
                       </h3>
-                      <div className="text-sm font-semibold text-neutral-300 font-mono mt-0.5">
+                      <RevealAfter
+                        slotId={cardSlot}
+                        sectionId="experience"
+                        startMs={tStart + 160}
+                        endMs={tStart + 320}
+                        className="text-sm font-semibold text-neutral-300 font-mono mt-0.5 block"
+                      >
                         {exp.company}
-                      </div>
+                      </RevealAfter>
                     </div>
 
                     <div className="mt-5 space-y-3">
                       <ul className="space-y-2.5 text-xs sm:text-sm text-neutral-300">
-                        {exp.points.map((point, pIdx) => (
-                          <li key={pIdx} className="flex items-start gap-2.5">
-                            <span className="text-white font-bold font-mono mt-0.5">•</span>
-                            <span className="leading-relaxed flex-1">
-                              <TypedText slotId={cardSlot} text={point} asBlock />
-                            </span>
-                          </li>
-                        ))}
+                        {exp.points.map((point, pIdx) => {
+                          const bStart = Math.round(tStart + 220 + pIdx * bulletSpan);
+                          const bEnd = Math.round(bStart + bulletSpan);
+                          return (
+                            <li key={pIdx} className="flex items-start gap-2.5">
+                              <RevealAfter
+                                slotId={cardSlot}
+                                sectionId="experience"
+                                startMs={bStart - 30}
+                                endMs={bStart + 60}
+                                className="text-white font-bold font-mono mt-0.5"
+                              >
+                                •
+                              </RevealAfter>
+                              <span className="leading-relaxed flex-1">
+                                <TypedText
+                                  slotId={cardSlot}
+                                  text={point}
+                                  startMs={bStart}
+                                  endMs={bEnd}
+                                  asBlock
+                                />
+                              </span>
+                            </li>
+                          );
+                        })}
                       </ul>
                     </div>
                   </div>
 
-                  <div className="mt-6 pt-4 border-t border-neutral-800 flex items-center justify-between text-xs font-mono text-neutral-400">
+                  <RevealAfter
+                    slotId={cardSlot}
+                    sectionId="experience"
+                    startMs={tEnd - 150}
+                    endMs={tEnd}
+                    className="mt-6 pt-4 border-t border-neutral-800 flex items-center justify-between text-xs font-mono text-neutral-400"
+                  >
                     <span className="flex items-center gap-1.5 text-neutral-300">
                       <CheckCircle2 className="w-4 h-4 text-white" />
                       <span>Industrial Experience</span>
                     </span>
                     <span className="text-neutral-400">{exp.duration}</span>
-                  </div>
+                  </RevealAfter>
                 </div>
               </AssemblySlot>
             );
