@@ -16,7 +16,7 @@ export const ModernAchievements: React.FC = () => {
   const workshops = awardsList.filter(a => a.category === "Workshop");
 
   return (
-    <section id="achievements" className="py-20 relative bg-black border-t border-neutral-800">
+    <section id="achievements" className="py-20 relative bg-transparent border-t border-neutral-800">
       <div className="absolute inset-0 tech-grid opacity-10 pointer-events-none" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
@@ -41,7 +41,7 @@ export const ModernAchievements: React.FC = () => {
 
           {/* Awards & Achievements Column */}
           <AssemblySlot slotId="ach-awards-shell" className="lg:col-span-7 h-full" fullHeight>
-            <div className="hud-panel hud-corner rounded-3xl p-7 flex flex-col justify-between h-full bg-neutral-950 border border-neutral-800">
+            <div className="hud-panel hud-corner rounded-3xl p-7 flex flex-col justify-between h-full border border-neutral-800">
               <div className="space-y-4">
                 <div className="flex items-center gap-2 text-xs font-mono text-white font-bold uppercase tracking-wider pb-3 border-b border-neutral-800">
                   <Trophy className="w-4 h-4 text-white" />
@@ -90,7 +90,7 @@ export const ModernAchievements: React.FC = () => {
 
           {/* Workshops & Activities Column */}
           <AssemblySlot slotId="ach-workshops-shell" className="lg:col-span-5 h-full" fullHeight>
-            <div className="hud-panel hud-corner rounded-3xl p-7 flex flex-col justify-between h-full bg-neutral-950 border border-neutral-800">
+            <div className="hud-panel hud-corner rounded-3xl p-7 flex flex-col justify-between h-full border border-neutral-800">
               <div className="space-y-4">
                 <div className="flex items-center gap-2 text-xs font-mono text-white font-bold uppercase tracking-wider pb-3 border-b border-neutral-800">
                   <Wrench className="w-4 h-4 text-white" />

@@ -23,7 +23,7 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
   const flagshipDemoLinks = projectsData.find((p) => p.id === 'submersible-micro-robot')?.demoLinks;
 
   return (
-    <section id="hero" className="relative z-20 min-h-[660px] lg:min-h-[720px] flex items-center pt-24 pb-16 overflow-x-clip bg-black">
+    <section id="hero" className="relative z-20 min-h-[660px] lg:min-h-[720px] flex items-center pt-24 pb-16 overflow-x-clip bg-transparent">
       {/* Subtle Monochrome Technical Grid */}
       <div className="absolute inset-0 tech-grid opacity-20 pointer-events-none overflow-hidden" />
 
@@ -119,7 +119,7 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
 
             {/* Career Objective */}
             <AssemblySlot slotId="hero-objective">
-              <div className="p-4 rounded-2xl bg-neutral-950 border border-neutral-800 space-y-1.5">
+              <div className="p-4 rounded-2xl bg-neutral-950/58 backdrop-blur-md border border-neutral-800 space-y-1.5">
                 <RevealAfter
                   slotId="hero-objective"
                   startMs={2600}
@@ -224,7 +224,7 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
           {/* Right Column: Academic & Credential Overview */}
           <div className="lg:col-span-5 space-y-4">
             <AssemblySlot slotId="hero-cred-shell">
-              <div className="hud-panel hud-corner rounded-3xl p-6 relative border border-neutral-800 bg-neutral-950">
+              <div className="hud-panel hud-corner rounded-3xl p-6 relative border border-neutral-800">
                 <AssemblySlot slotId="hero-hud-status">
                   <div className="flex items-center justify-between pb-3 border-b border-neutral-800 font-mono text-xs">
                     <span className="text-white font-bold flex items-center gap-1.5">

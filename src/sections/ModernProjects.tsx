@@ -22,7 +22,7 @@ export const ModernProjects: React.FC = () => {
   );
 
   return (
-    <section id="projects" className="py-20 relative bg-black border-t border-neutral-800">
+    <section id="projects" className="py-20 relative bg-transparent border-t border-neutral-800">
       <div className="absolute inset-0 tech-grid opacity-10 pointer-events-none" />
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative">
@@ -88,7 +88,7 @@ export const ModernProjects: React.FC = () => {
             return (
               <AssemblySlot key={project.id} slotId={`proj-${project.id}`} label={project.category}>
                 <div
-                  className={`rounded-2xl bg-neutral-950 border p-6 sm:p-8 transition-all duration-200 relative ${
+                  className={`rounded-2xl bg-neutral-950/60 backdrop-blur-md border p-6 sm:p-8 transition-all duration-200 relative ${
                     isFlagship
                       ? 'border-neutral-700 hover:border-white shadow-[0_4px_30px_rgba(255,255,255,0.05)]'
                       : 'border-neutral-800 hover:border-neutral-600'

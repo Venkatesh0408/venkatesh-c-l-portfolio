@@ -7,7 +7,7 @@ import { getSlotTiming } from '../utils/agentBuildTimeline';
 
 export const ModernEducation: React.FC = () => {
   return (
-    <section id="education" className="py-20 relative bg-black border-t border-neutral-800">
+    <section id="education" className="py-20 relative bg-transparent border-t border-neutral-800">
       <div className="absolute inset-0 tech-grid opacity-10 pointer-events-none" />
 
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 relative">

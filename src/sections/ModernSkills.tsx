@@ -19,7 +19,7 @@ export const ModernSkills: React.FC = () => {
   };
 
   return (
-    <section id="skills" className="py-20 relative bg-black border-t border-neutral-800">
+    <section id="skills" className="py-20 relative bg-transparent border-t border-neutral-800">
       <div className="absolute inset-0 tech-grid opacity-10 pointer-events-none" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
@@ -50,7 +50,7 @@ export const ModernSkills: React.FC = () => {
                 className="h-full"
                 fullHeight
               >
-                <div className="hud-panel hud-corner rounded-3xl p-7 flex flex-col justify-between h-full hover:border-neutral-700 transition-all duration-300 bg-neutral-950 border border-neutral-800">
+                <div className="hud-panel hud-corner rounded-3xl p-7 flex flex-col justify-between h-full hover:border-neutral-700 transition-all duration-300 border border-neutral-800">
                   <div>
                     <div className="flex items-center gap-3 pb-3 border-b border-neutral-800 mb-4">
                       <div className="w-10 h-10 rounded-xl bg-neutral-900 border border-neutral-800 flex items-center justify-center shrink-0">

@@ -16,7 +16,7 @@ export const ModernFooter: React.FC<ModernFooterProps> = ({ onNavigate }) => {
   };
 
   return (
-    <footer id="footer" className="bg-black border-t border-neutral-800 text-neutral-400 text-xs py-14 relative">
+    <footer id="footer" className="bg-transparent border-t border-neutral-800 text-neutral-400 text-xs py-14 relative">
       <div className="absolute inset-0 tech-grid opacity-10 pointer-events-none" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">

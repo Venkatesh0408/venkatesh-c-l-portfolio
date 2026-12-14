@@ -34,7 +34,7 @@ export const ModernContact: React.FC = () => {
   };
 
   return (
-    <section id="contact" className="py-20 relative z-20 bg-black border-t border-neutral-800">
+    <section id="contact" className="py-20 relative z-20 bg-transparent border-t border-neutral-800">
       <div className="absolute inset-0 tech-grid opacity-10 pointer-events-none" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
@@ -59,7 +59,7 @@ export const ModernContact: React.FC = () => {
           {/* Left Column: Direct Links & Channels */}
           <div className="lg:col-span-5 space-y-4 relative z-30">
             <AssemblySlot slotId="contact-channels-shell" label="CHANNELS">
-              <div className="hud-panel hud-corner z-30 rounded-3xl p-7 space-y-4 bg-neutral-950 border border-neutral-800">
+              <div className="hud-panel hud-corner z-30 rounded-3xl p-7 space-y-4 border border-neutral-800">
                 <h3 className="text-xs font-mono font-bold text-white uppercase tracking-wider pb-2 border-b border-neutral-800">
                   DIRECT CONTACT CHANNELS
                 </h3>
@@ -200,7 +200,7 @@ export const ModernContact: React.FC = () => {
 
           {/* Right Column: User Choice Form (Email vs WhatsApp) */}
           <AssemblySlot slotId="contact-form-card" label="MESSAGE COMPOSER" className="lg:col-span-7 relative z-10">
-            <div className="hud-panel hud-corner rounded-3xl p-7 sm:p-8 bg-neutral-950 border border-neutral-800">
+            <div className="hud-panel hud-corner rounded-3xl p-7 sm:p-8 border border-neutral-800">
               
               {/* Channel Selector Header */}
               <div className="pb-5 border-b border-neutral-800 mb-6 space-y-3">

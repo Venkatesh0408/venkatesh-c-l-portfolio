@@ -14,6 +14,7 @@ import { ModernContact } from './sections/ModernContact';
 import { ResumeViewerModal } from './components/resume/ResumeViewerModal';
 import { AgentBuildProvider } from './contexts/AgentBuildContext';
 import { AgentSwarmOverlay } from './components/agent/AgentSwarmOverlay';
+import { DragonBackground } from './components/background/DragonBackground';
 import { AlertTriangle } from 'lucide-react';
 import { PORTFOLIO_SECTIONS } from './utils/portfolioHelpers';
 
@@ -130,6 +131,9 @@ export function AppContent() {
             Skip to content
           </a>
 
+          {/* Interactive Moonlit Monochrome Dragon Canvas Background */}
+          <DragonBackground />
+
           {/* 10-Pointer Autonomous Build Overlay (auto-triggers on page load or refresh) */}
           <AgentSwarmOverlay />
 
@@ -141,7 +145,7 @@ export function AppContent() {
           />
 
           {/* 2. Main Single-Page Sections — each orchestrates its own precision agent assembly */}
-          <main id="main-content" className="relative">
+          <main id="main-content" className="relative z-10">
             <ModernHero
               onExploreProjects={() => scrollToSection('projects')}
               onContactMe={() => scrollToSection('contact')}

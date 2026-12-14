@@ -24,6 +24,16 @@ import {
   getInitialBuildState,
   type ElementRect,
 } from '../src/utils/agentBuildTimeline.ts';
+import {
+  DRAGON_SEGMENT_COUNT,
+  createInitialDragonState,
+  stepDragonKinematics,
+  computeSpineRibbonOutline,
+  computeWingBlades,
+  computeNeckSpines,
+  computeHeadGeometry,
+  normalizeAngle,
+} from '../src/utils/dragonKinematics.ts';
 import { projectsData } from '../src/data/projects.ts';
 import { awardsList } from '../src/data/achievements.ts';
 import { profileData } from '../src/data/profile.ts';
@@ -368,5 +378,76 @@ describe('10-agent multi-section precision timeline & clean blueprint removal', 
     );
     assert.ok(!overlaySource.includes('10 AGENTS BUILDING'), 'Top "10 AGENTS BUILDING" bar must remain removed');
     assert.ok(!overlaySource.includes('top-20'), 'Top-center HUD banner must not obstruct Hero/Navbar');
+  });
+});
+
+describe('dragon background kinematics & silhouette integrity', () => {
+  it('maintains fixed spine arc length and aims head cleanly toward active cursor', () => {
+    const viewport = { width: 1440, height: 900 };
+    let state = createInitialDragonState(viewport);
+    assert.equal(state.nodes.length, DRAGON_SEGMENT_COUNT);
+
+    // Verify uniform segment distance on initial pose
+    for (let i = 1; i < state.nodes.length; i++) {
+      const dist = Math.hypot(
+        state.nodes[i].x - state.nodes[i - 1].x,
+        state.nodes[i].y - state.nodes[i - 1].y
+      );
+      assert.ok(Math.abs(dist - state.segmentLength) < 1e-6, `Segment ${i} distance drifted`);
+    }
+
+    // Steer toward upper-left pointer over multiple frames
+    const leftTarget = { x: 180, y: 160, active: true };
+    const startDist = Math.hypot(leftTarget.x - state.nodes[0].x, leftTarget.y - state.nodes[0].y);
+    for (let step = 0; step < 90; step++) {
+      state = stepDragonKinematics(state, leftTarget, 1 / 60, step / 60, viewport);
+    }
+    const endDist = Math.hypot(leftTarget.x - state.nodes[0].x, leftTarget.y - state.nodes[0].y);
+    assert.ok(endDist < startDist, 'Dragon head should glide closer to active pointer target');
+    assert.equal(state.dorsalFlip, -1, 'Facing left should invert dorsal flip so crests stay upward');
+
+    const bearingToTarget = Math.atan2(leftTarget.y - state.nodes[0].y, leftTarget.x - state.nodes[0].x);
+    const aimError = Math.abs(normalizeAngle(bearingToTarget - state.headRenderAngle));
+    assert.ok(aimError < 0.35, `Expected head snout to aim toward cursor, error=${aimError}`);
+
+    for (let i = 1; i < state.nodes.length; i++) {
+      const dist = Math.hypot(
+        state.nodes[i].x - state.nodes[i - 1].x,
+        state.nodes[i].y - state.nodes[i - 1].y
+      );
+      assert.ok(Math.abs(dist - state.segmentLength) < 1e-6, `Segment ${i} stretched after stepping`);
+    }
+  });
+
+  it('generates sculptural head, neck spines, 3 wing blades, and split twin tail', () => {
+    const state = createInitialDragonState({ width: 1440, height: 900 });
+    const ribbon = computeSpineRibbonOutline(state);
+    const { shoulderStrut, blades } = computeWingBlades(state);
+    const neckSpines = computeNeckSpines(state);
+    const head = computeHeadGeometry(state);
+
+    assert.equal(ribbon.leftEdge.length, DRAGON_SEGMENT_COUNT);
+    assert.equal(ribbon.rightEdge.length, DRAGON_SEGMENT_COUNT);
+    assert.ok(ribbon.forkLeftEdge.length >= 4, 'Missing secondary bifurcated tail blade');
+    assert.equal(shoulderStrut.length, 4);
+    assert.equal(blades.length, 3, 'Must preserve exact 3-blade silhouette');
+    assert.equal(neckSpines.length, 4, 'Must preserve 4 dorsal neck spines');
+    assert.ok(head.outerContour.length >= 12);
+    assert.equal(head.eyeCutout.length, 4, 'Hollow angular eye socket must remain intact');
+
+    for (const pt of [...head.outerContour, ...head.eyeCutout, ...ribbon.leftEdge, ...blades.flatMap((b) => [b.rootTop, b.ctrlTop, b.tip])]) {
+      assert.ok(Number.isFinite(pt.x) && Number.isFinite(pt.y), 'Generated geometry contains NaN/Infinity');
+    }
+  });
+
+  it('keeps section wrappers transparent above DragonBackground canvas', () => {
+    const appSource = fs.readFileSync(path.join(srcDir, 'App.tsx'), 'utf8');
+    assert.ok(appSource.includes('<DragonBackground />'), 'DragonBackground missing from App.tsx');
+
+    const sectionFiles = collectFiles(path.join(srcDir, 'sections'), ['.tsx']);
+    for (const file of sectionFiles) {
+      const src = fs.readFileSync(file, 'utf8');
+      assert.ok(!/<section[^>]*\bbg-black\b/.test(src), `Opaque bg-black on <section> occludes DragonBackground in ${file}`);
+    }
   });
 });

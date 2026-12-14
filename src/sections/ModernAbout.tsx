@@ -6,7 +6,7 @@ import { TypedText } from '../components/agent/TypedText';
 
 export const ModernAbout: React.FC = () => {
   return (
-    <section id="about" className="py-20 relative bg-black border-t border-neutral-800">
+    <section id="about" className="py-20 relative bg-transparent border-t border-neutral-800">
       <div className="absolute inset-0 tech-grid opacity-10 pointer-events-none" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
@@ -28,7 +28,7 @@ export const ModernAbout: React.FC = () => {
 
         {/* Career Objective Full Width */}
         <AssemblySlot slotId="about-objective-card" className="mb-8">
-          <div className="hud-panel hud-corner rounded-3xl p-7 sm:p-9 space-y-5 bg-neutral-950 border border-neutral-800">
+          <div className="hud-panel hud-corner rounded-3xl p-7 sm:p-9 space-y-5 border border-neutral-800">
             <div className="flex items-center gap-2 text-xs font-mono text-white font-bold uppercase tracking-wider pb-3 border-b border-neutral-800">
               <Target className="w-4 h-4 text-white" />
               <span>CAREER OBJECTIVE</span>
@@ -59,7 +59,7 @@ export const ModernAbout: React.FC = () => {
 
         {/* Areas of Interest Grid */}
         <AssemblySlot slotId="about-interests-shell">
-          <div className="hud-panel hud-corner rounded-3xl p-7 sm:p-9 space-y-5 bg-neutral-950 border border-neutral-800">
+          <div className="hud-panel hud-corner rounded-3xl p-7 sm:p-9 space-y-5 border border-neutral-800">
             <div className="flex items-center justify-between pb-3 border-b border-neutral-800 font-mono text-xs">
               <div className="flex items-center gap-2">
                 <Compass className="w-4 h-4 text-white" />

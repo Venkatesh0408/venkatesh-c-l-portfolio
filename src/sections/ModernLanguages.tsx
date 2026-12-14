@@ -6,7 +6,7 @@ import { TypedText } from '../components/agent/TypedText';
 
 export const ModernLanguages: React.FC = () => {
   return (
-    <section id="languages" className="py-20 relative bg-black border-t border-neutral-800">
+    <section id="languages" className="py-20 relative bg-transparent border-t border-neutral-800">
       <div className="absolute inset-0 tech-grid opacity-10 pointer-events-none" />
 
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 relative">
@@ -28,7 +28,7 @@ export const ModernLanguages: React.FC = () => {
 
         {/* Languages Defined One by One */}
         <AssemblySlot slotId="lang-shell">
-          <div className="hud-panel hud-corner rounded-3xl p-7 sm:p-9 bg-neutral-950 border border-neutral-800">
+          <div className="hud-panel hud-corner rounded-3xl p-7 sm:p-9 border border-neutral-800">
             <div className="flex items-center justify-between pb-4 border-b border-neutral-800 mb-6 font-mono text-xs">
               <div className="flex items-center gap-2">
                 <Globe className="w-4 h-4 text-white" />

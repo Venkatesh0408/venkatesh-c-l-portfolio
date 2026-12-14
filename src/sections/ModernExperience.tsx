@@ -7,7 +7,7 @@ import { getSlotTiming } from '../utils/agentBuildTimeline';
 
 export const ModernExperience: React.FC = () => {
   return (
-    <section id="experience" className="py-20 relative bg-black border-t border-neutral-800">
+    <section id="experience" className="py-20 relative bg-transparent border-t border-neutral-800">
       <div className="absolute inset-0 tech-grid opacity-10 pointer-events-none" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
@@ -43,7 +43,7 @@ export const ModernExperience: React.FC = () => {
                 className="h-full"
                 fullHeight
               >
-                <div className="hud-panel hud-corner rounded-3xl p-7 sm:p-8 flex flex-col justify-between h-full hover:border-neutral-700 transition-all duration-300 bg-neutral-950 border border-neutral-800">
+                <div className="hud-panel hud-corner rounded-3xl p-7 sm:p-8 flex flex-col justify-between h-full hover:border-neutral-700 transition-all duration-300 border border-neutral-800">
                   <div>
                     <div className="flex items-center justify-between gap-3 mb-4">
                       <div className="w-11 h-11 rounded-2xl bg-neutral-900 border border-neutral-800 flex items-center justify-center text-white shrink-0">
