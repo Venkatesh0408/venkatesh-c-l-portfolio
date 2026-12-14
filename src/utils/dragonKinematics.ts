@@ -19,10 +19,27 @@ export interface Vec3 {
   z: number;
 }
 
+export interface HoverBoxRect {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+export interface SonarPulse {
+  x: number;
+  y: number;
+  ageSec: number;
+  strength: number;
+}
+
 export interface DragonTarget {
   x: number;
   y: number;
   active: boolean;
+  hoverBox?: HoverBoxRect | null;
+  scrollVelocityY?: number;
+  pulseOrigin?: { x: number; y: number; seq: number } | null;
 }
 
 export interface ViewportSize {
@@ -49,6 +66,10 @@ export interface DragonState {
   orbitAngle: number;
   lastPointerX: number;
   lastPointerY: number;
+  pulses: SonarPulse[];
+  lastPulseSeq: number;
+  dashTimerSec: number;
+  highlightBoost: number;
 }
 
 export interface SpineRibbonOutline {
@@ -191,12 +212,19 @@ export function createInitialDragonState(viewport: ViewportSize): DragonState {
     orbitAngle: -0.4,
     lastPointerX: headX,
     lastPointerY: headY,
+    pulses: [],
+    lastPulseSeq: 0,
+    dashTimerSec: 0,
+    highlightBoost: 0,
   };
 }
 
+export const PULSE_LIFETIME_SEC = 1.15;
+export const CLICK_DASH_DURATION_SEC = 0.68;
+
 /**
- * Advances high-reflex dragon motion, 3D banking/depth waves, and automatic
- * 360-degree circular orbiting around stationary pointers after ~1.35s idle dwell.
+ * Advances high-reflex dragon motion, click sonar dash impulses, hover-card perimeter
+ * perching, scroll-velocity vertical dives, and 1.35s idle 360-degree 3D pointer orbits.
  */
 export function stepDragonKinematics(
   prev: DragonState,
@@ -211,13 +239,40 @@ export function stepDragonKinematics(
   const head = prev.nodes[0];
   const headZPrev = prev.nodes3D[0]?.z ?? 0;
 
-  // Detect cursor stillness vs fresh movement to trigger 1.35s idle circular orbiting
+  // Update active click sonar ripples & trigger dash impulse on new clicks
+  const agedPulses = prev.pulses
+    .map((p) => ({ ...p, ageSec: p.ageSec + dt }))
+    .filter((p) => p.ageSec < PULSE_LIFETIME_SEC);
+
+  const hasNewPulse = Boolean(target.pulseOrigin && target.pulseOrigin.seq !== prev.lastPulseSeq);
+  const lastPulseSeq = target.pulseOrigin ? target.pulseOrigin.seq : prev.lastPulseSeq;
+  if (hasNewPulse && target.pulseOrigin) {
+    agedPulses.push({
+      x: target.pulseOrigin.x,
+      y: target.pulseOrigin.y,
+      ageSec: 0,
+      strength: 1,
+    });
+  }
+  const pulses = agedPulses.slice(-5);
+
+  const dashTimerSec = hasNewPulse
+    ? CLICK_DASH_DURATION_SEC
+    : Math.max(0, prev.dashTimerSec - dt);
+  const dashFactor = dashTimerSec / CLICK_DASH_DURATION_SEC;
+  const highlightBoost = clamp(
+    hasNewPulse ? 1 : prev.highlightBoost - dt * 1.85,
+    0,
+    1
+  );
+
+  // Detect cursor stillness vs movement/clicks to trigger 1.35s idle circular orbiting
   const pointerMovedDist = target.active
     ? Math.hypot(target.x - prev.lastPointerX, target.y - prev.lastPointerY)
     : 0;
   const idleTimeSec = !target.active
     ? 0
-    : pointerMovedDist > 3.5
+    : hasNewPulse || pointerMovedDist > 3.5
       ? 0
       : prev.idleTimeSec + dt;
 
@@ -227,12 +282,30 @@ export function stepDragonKinematics(
   const isOrbiting = target.active && idleTimeSec >= IDLE_ORBIT_DELAY_SEC;
   const orbitBlend = isOrbiting ? clamp((idleTimeSec - IDLE_ORBIT_DELAY_SEC) / 0.45, 0, 1) : 0;
 
-  // Compute orbital advance smoothly synced from current angle around cursor when idle dwell triggers
+  // Compute orbital advance smoothly synced from current angle around cursor or hovered card
+  const box = target.hoverBox;
+  const hasCardPerch = Boolean(box && target.active);
+  const perchCenterX = box ? (box.left + box.right) * 0.5 : target.x;
+  const perchCenterY = box ? (box.top + box.bottom) * 0.5 : target.y;
+
+  const orbitCenterX = hasCardPerch ? perchCenterX : target.x;
+  const orbitCenterY = hasCardPerch ? perchCenterY : target.y;
+
+  const baseOrbitRx = clamp(128 * scale, 74, 158);
+  const baseOrbitRy = clamp(92 * scale, 52, 114);
+  const orbitRadiusX = box
+    ? clamp((box.right - box.left) * 0.5 + 26 * scale, baseOrbitRx, viewport.width * 0.41)
+    : baseOrbitRx;
+  const orbitRadiusY = box
+    ? clamp((box.bottom - box.top) * 0.5 + 24 * scale, baseOrbitRy, viewport.height * 0.38)
+    : baseOrbitRy;
+
   let orbitAngle = prev.orbitAngle;
   if (target.active && !isOrbiting) {
-    orbitAngle = Math.atan2(head.y - target.y, head.x - target.x);
+    orbitAngle = Math.atan2(head.y - orbitCenterY, head.x - orbitCenterX);
   } else if (isOrbiting) {
-    orbitAngle = normalizeAngle(prev.orbitAngle + 1.78 * dt);
+    const angularOrbitRate = hasCardPerch ? 1.48 : 1.78;
+    orbitAngle = normalizeAngle(prev.orbitAngle + angularOrbitRate * dt);
   }
 
   // Agile idle showcase orbit before first pointer movement
@@ -243,51 +316,78 @@ export function stepDragonKinematics(
     viewport.height * 0.38 +
     Math.sin(elapsedSeconds * 1.24) * viewport.height * 0.11;
 
-  // 3D elliptical flight orbit around idle pointer
-  const orbitRadiusX = clamp(128 * scale, 74, 158);
-  const orbitRadiusY = clamp(92 * scale, 52, 114);
-  const orbitCenterGoalX = target.x + Math.cos(orbitAngle) * orbitRadiusX;
-  const orbitCenterGoalY = target.y + Math.sin(orbitAngle) * orbitRadiusY;
+  // Perimeter perch waypoint keeps dragon outside hovered reading cards instead of covering lines
+  const perimeterApproachAngle = Math.atan2(head.y - perchCenterY, head.x - perchCenterX);
+  const perchPointX = clamp(
+    orbitCenterX + Math.cos(perimeterApproachAngle) * orbitRadiusX,
+    40,
+    viewport.width - 40
+  );
+  const perchPointY = clamp(
+    orbitCenterY + Math.sin(perimeterApproachAngle) * orbitRadiusY,
+    50,
+    viewport.height - 50
+  );
+
+  const directApproachGoalX = hasCardPerch && dashTimerSec <= 0.05 ? perchPointX : target.x;
+  const directApproachGoalY = hasCardPerch && dashTimerSec <= 0.05 ? perchPointY : target.y;
+
+  const orbitGoalX = clamp(orbitCenterX + Math.cos(orbitAngle) * orbitRadiusX, 40, viewport.width - 40);
+  const orbitGoalY = clamp(orbitCenterY + Math.sin(orbitAngle) * orbitRadiusY, 50, viewport.height - 50);
   const orbitTargetZ = Math.sin(orbitAngle) * 115 * scale;
 
-  const chaseGoalX = target.active
-    ? orbitCenterGoalX * orbitBlend + target.x * (1 - orbitBlend)
+  // Scroll velocity vertical dive bias (breaks gently out of stationary orbit when wheel/trackpad scrolls)
+  const scrollVel = clamp(target.scrollVelocityY ?? 0, -2400, 2400);
+  const diveIntensity = clamp((Math.abs(scrollVel) - 90) / 1300, 0, 1);
+  const effectiveOrbitBlend = orbitBlend * (1 - diveIntensity * 0.85);
+  const diveOffsetY = Math.sign(scrollVel) * diveIntensity * 145 * scale;
+
+  const rawGoalX = target.active
+    ? orbitGoalX * effectiveOrbitBlend + directApproachGoalX * (1 - effectiveOrbitBlend)
     : prePointerGoalX;
-  const chaseGoalY = target.active
-    ? orbitCenterGoalY * orbitBlend + target.y * (1 - orbitBlend)
+  const rawGoalY = target.active
+    ? orbitGoalY * effectiveOrbitBlend + directApproachGoalY * (1 - effectiveOrbitBlend)
     : prePointerGoalY;
+
+  const chaseGoalX = rawGoalX;
+  const chaseGoalY = clamp(rawGoalY + diveOffsetY, 45, viewport.height - 45);
 
   const dxGoal = chaseGoalX - head.x;
   const dyGoal = chaseGoalY - head.y;
   const distToGoal = Math.hypot(dxGoal, dyGoal);
   const steerGoalBearing = distToGoal > 1e-3 ? Math.atan2(dyGoal, dxGoal) : prev.headAngle;
 
-  // True pointer bearing so face looks straight at pointer during chase & idle orbit
+  // True pointer bearing so face looks straight at pointer during chase, dash, perch & idle orbit
   const pointerDx = (target.active ? target.x : prePointerGoalX) - head.x;
   const pointerDy = (target.active ? target.y : prePointerGoalY) - head.y;
   const directPointerBearing =
     Math.hypot(pointerDx, pointerDy) > 1e-3 ? Math.atan2(pointerDy, pointerDx) : prev.headAngle;
 
-  // High-reflex speed scaling: snappy pursuit when pointer darts, brisk orbit speed when circling
-  const standoffDist = 34 * scale * (1 - orbitBlend);
+  // High-reflex speed scaling: snappy pursuit + click dash burst + scroll dive acceleration
+  const standoffDist = (hasCardPerch ? 22 : 34) * scale * (1 - effectiveOrbitBlend);
   const approachFactor = clamp((distToGoal - standoffDist) / (190 * scale), 0, 1);
 
-  const chaseSpeed = 88 * scale + Math.pow(approachFactor, 0.72) * 560 * scale;
+  const chaseSpeed =
+    (88 * scale + Math.pow(approachFactor, 0.72) * 560 * scale) *
+    (1 + dashFactor * 0.55);
   const orbitSpeed = Math.hypot(
-    -Math.sin(orbitAngle) * orbitRadiusX * 1.78,
-    Math.cos(orbitAngle) * orbitRadiusY * 1.78
+    -Math.sin(orbitAngle) * orbitRadiusX * (hasCardPerch ? 1.48 : 1.78),
+    Math.cos(orbitAngle) * orbitRadiusY * (hasCardPerch ? 1.48 : 1.78)
   );
-  const desiredSpeed = !target.active
-    ? 95 * scale
-    : orbitSpeed * orbitBlend + chaseSpeed * (1 - orbitBlend);
+  const desiredSpeed =
+    (!target.active
+      ? 95 * scale
+      : orbitSpeed * effectiveOrbitBlend + chaseSpeed * (1 - effectiveOrbitBlend)) +
+    diveIntensity * 340 * scale;
 
-  const speed = prev.speed + (desiredSpeed - prev.speed) * clamp(dt * 8.5, 0, 1);
+  const speed = prev.speed + (desiredSpeed - prev.speed) * clamp(dt * (8.5 + dashFactor * 5), 0, 1);
 
-  const waveFreq = 3.2 + clamp(speed / (220 * scale), 0, 2.5) * 2.1;
+  const waveFreq = 3.2 + clamp(speed / (220 * scale), 0, 2.8) * 2.2 + dashFactor * 2.4;
   const wavePhase = prev.wavePhase + dt * waveFreq;
 
-  // Fast predator turn reflexes (sharp response to pointer reversals)
-  const slitherWeave = Math.sin(wavePhase) * (0.14 + approachFactor * 0.24) * (1 - orbitBlend * 0.65);
+  // Fast predator turn reflexes (sharp response to clicks, dives & pointer reversals)
+  const slitherWeave =
+    Math.sin(wavePhase) * (0.14 + approachFactor * 0.24) * (1 - effectiveOrbitBlend * 0.65);
   const orbitalTangent = normalizeAngle(
     Math.atan2(
       Math.cos(orbitAngle) * orbitRadiusY,
@@ -295,38 +395,41 @@ export function stepDragonKinematics(
     )
   );
   const targetSteerAngle =
-    orbitBlend > 0.35
-      ? lerpAngle(steerGoalBearing, orbitalTangent, orbitBlend * 0.72)
+    effectiveOrbitBlend > 0.35
+      ? lerpAngle(steerGoalBearing, orbitalTangent, effectiveOrbitBlend * 0.72)
       : steerGoalBearing;
   const desiredHeading = normalizeAngle(targetSteerAngle + slitherWeave);
 
   const angleDiff = normalizeAngle(desiredHeading - prev.headAngle);
-  const maxTurnPerStep = (5.4 + approachFactor * 2.8) * dt;
+  const maxTurnPerStep = (5.4 + approachFactor * 2.8 + dashFactor * 3.0) * dt;
   const clampedTurn = clamp(angleDiff, -maxTurnPerStep, maxTurnPerStep);
   const newHeadAngle = normalizeAngle(prev.headAngle + clampedTurn);
 
   const rawAngVel = clampedTurn / dt;
   const angularVelocity = prev.angularVelocity + (rawAngVel - prev.angularVelocity) * clamp(dt * 12, 0, 1);
 
-  // Move head swiftly in X, Y and 3D depth Z
-  const stepDist = Math.min(speed * dt, Math.max(8 * scale * dt, distToGoal + orbitBlend * 400));
+  // Move head swiftly in X, Y and 3D depth Z (applying subtle vertical inertia opposite page scroll)
+  const stepDist = Math.min(speed * dt, Math.max(8 * scale * dt, distToGoal + effectiveOrbitBlend * 400));
+  const scrollDragY = -scrollVel * dt * 0.16;
   const newHead: Vec2 = {
     x: clamp(head.x + Math.cos(newHeadAngle) * stepDist, -100, viewport.width + 100),
-    y: clamp(head.y + Math.sin(newHeadAngle) * stepDist, -100, viewport.height + 100),
+    y: clamp(head.y + Math.sin(newHeadAngle) * stepDist + scrollDragY * 0.4, -100, viewport.height + 100),
   };
 
   const chaseTargetZ =
-    Math.sin(wavePhase * 0.65) * 42 * scale + clamp(approachFactor, 0, 1) * 32 * scale;
+    Math.sin(wavePhase * 0.65) * 42 * scale +
+    clamp(approachFactor, 0, 1) * 32 * scale +
+    diveIntensity * 52 * scale;
   const targetZ = orbitTargetZ * orbitBlend + chaseTargetZ * (1 - orbitBlend);
   const newHeadZ = headZPrev + (targetZ - headZPrev) * clamp(dt * 5.2, 0, 1);
 
-  // Follow-the-leader 3D spine with traveling lateral + depth wave & soft S-curve poise
+  // Follow-the-leader 3D spine with traveling lateral + depth wave & scroll parallax drag
   const nodes: Vec2[] = [newHead];
   const nodes3D: Vec3[] = [{ x: newHead.x, y: newHead.y, z: newHeadZ }];
 
   let prevLinkAngle = normalizeAngle(newHeadAngle + Math.PI);
   const maxBendPerSegment = 0.165;
-  const lateralWaveAmp = (0.48 + approachFactor * 0.72) * scale;
+  const lateralWaveAmp = (0.48 + approachFactor * 0.72 + dashFactor * 0.35) * scale;
 
   for (let i = 1; i < DRAGON_SEGMENT_COUNT; i++) {
     const leader = nodes[i - 1];
@@ -340,7 +443,7 @@ export function stepDragonKinematics(
     const wavePush = Math.sin(wavePhase - i * 0.34) * lateralWaveAmp * envelope * dt * 15.0;
 
     const pushedX = current.x + Math.cos(normalAngle) * wavePush;
-    const pushedY = current.y + Math.sin(normalAngle) * wavePush;
+    const pushedY = current.y + Math.sin(normalAngle) * wavePush + scrollDragY * t;
 
     let segAngle = Math.atan2(pushedY - leader.y, pushedX - leader.x);
 
@@ -355,7 +458,6 @@ export function stepDragonKinematics(
     };
     nodes.push(pt2D);
 
-    // 3D depth trails gracefully down the spine with a secondary depth wave
     const waveZ = Math.sin(wavePhase * 0.85 - i * 0.28) * 34 * scale * envelope;
     const followedZ = current3D.z + (leader3D.z + waveZ * dt * 6 - current3D.z) * clamp(dt * 9, 0, 1);
     nodes3D.push({
@@ -372,7 +474,7 @@ export function stepDragonKinematics(
   const desiredFaceOffset = normalizeAngle(directPointerBearing - neckForward);
   const clampedFaceAngle = normalizeAngle(neckForward + clamp(desiredFaceOffset, -1.16, 1.16));
   const headTargetAngle = target.active ? clampedFaceAngle : newHeadAngle;
-  const headRenderAngle = lerpAngle(prev.headRenderAngle, headTargetAngle, dt * 16.5);
+  const headRenderAngle = lerpAngle(prev.headRenderAngle, headTargetAngle, dt * (16.5 + dashFactor * 6));
 
   // Dorsal left/right orientation hysteresis
   const cosAim = Math.cos(headRenderAngle);
@@ -390,15 +492,18 @@ export function stepDragonKinematics(
     flipHoldTimer = 0;
   }
 
-  // 3D aerodynamic banking roll into sharp turns & orbital circles
+  // 3D aerodynamic banking roll into sharp turns, dashes & orbital circles
   const targetRoll =
-    clamp(-angularVelocity * 0.11, -0.68, 0.68) +
+    clamp(-angularVelocity * (0.11 + dashFactor * 0.05), -0.78, 0.78) +
     orbitBlend * 0.38 * dorsalFlip +
     Math.sin(wavePhase * 0.9) * 0.12;
   const rollAngle = prev.rollAngle + (targetRoll - prev.rollAngle) * clamp(dt * 7.5, 0, 1);
 
-  // Spring-damped aerodynamic wing flex
-  const targetFlex = clamp(-angularVelocity * 0.055, -0.45, 0.45) + Math.sin(wavePhase * 0.9) * 0.075;
+  // Spring-damped aerodynamic wing flex + dive flare
+  const targetFlex =
+    clamp(-angularVelocity * 0.055, -0.45, 0.45) +
+    Math.sin(wavePhase * 0.9) * 0.075 +
+    diveIntensity * 0.22 * (scrollVel >= 0 ? 1 : -1);
   const accel = (targetFlex - prev.wingFlex) * 34 - prev.wingFlexVelocity * 6.0;
   const wingFlexVelocity = prev.wingFlexVelocity + accel * dt;
   const wingFlex = prev.wingFlex + wingFlexVelocity * dt;
@@ -422,6 +527,10 @@ export function stepDragonKinematics(
     orbitAngle,
     lastPointerX,
     lastPointerY,
+    pulses,
+    lastPulseSeq,
+    dashTimerSec,
+    highlightBoost,
   };
 }
 

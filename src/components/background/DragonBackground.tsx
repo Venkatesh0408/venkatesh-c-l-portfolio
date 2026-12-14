@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import {
+  PULSE_LIFETIME_SEC,
   clamp,
   computeProjectedDragonFacets,
   createInitialDragonState,
@@ -181,6 +182,40 @@ function drawMistLayer(
 }
 
 /**
+ * Draws expanding monochrome lunar sonar rings triggered on canvas click / tap.
+ */
+function drawSonarPulses(ctx: CanvasRenderingContext2D, state: DragonState): void {
+  for (const pulse of state.pulses) {
+    const p = clamp(pulse.ageSec / PULSE_LIFETIME_SEC, 0, 1);
+    const easeOut = 1 - (1 - p) * (1 - p);
+    const fade = (1 - p) * (1 - p);
+
+    // Primary sharp sonar wave
+    const radius1 = (8 + easeOut * 145) * state.scale;
+    ctx.save();
+    ctx.strokeStyle = `rgba(255, 255, 255, ${(fade * 0.44).toFixed(3)})`;
+    ctx.lineWidth = Math.max(0.6, (1.8 - p * 1.1) * state.scale);
+    ctx.beginPath();
+    ctx.arc(pulse.x, pulse.y, radius1, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Delayed inner harmonic ripple
+    if (p > 0.14) {
+      const p2 = clamp((p - 0.14) / 0.86, 0, 1);
+      const ease2 = 1 - (1 - p2) * (1 - p2);
+      const fade2 = (1 - p2) * (1 - p2);
+      const radius2 = (4 + ease2 * 96) * state.scale;
+      ctx.strokeStyle = `rgba(220, 226, 240, ${(fade2 * 0.28).toFixed(3)})`;
+      ctx.lineWidth = Math.max(0.5, 1.1 * state.scale);
+      ctx.beginPath();
+      ctx.arc(pulse.x, pulse.y, radius2, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
+/**
  * Rasterizes the Z-sorted 3D polygonal dragon mesh onto an offscreen composite buffer
  * with Blinn-Phong lunar monochrome shading and hollow recessed orbital eye cutout,
  * then composites outer moonlight bloom + crisp luminous 3D body onto the viewport.
@@ -203,6 +238,8 @@ function drawSculptedDragon3D(
   layerCtx.lineJoin = 'round';
   layerCtx.lineWidth = 0.72;
 
+  const dashGlowBoost = state.highlightBoost * 0.16;
+
   for (const facet of facets) {
     if (facet.pts.length < 3) continue;
 
@@ -221,9 +258,10 @@ function drawSculptedDragon3D(
       continue;
     }
 
+    const shaded = Math.min(1, facet.shade + dashGlowBoost);
     // Cool silver-slate shaded facets rising to brilliant alabaster highlights
-    const baseLuma = Math.round(115 + facet.shade * 140);
-    const blueHint = Math.min(255, baseLuma + Math.round((1 - facet.shade) * 14));
+    const baseLuma = Math.round(115 + shaded * 140);
+    const blueHint = Math.min(255, baseLuma + Math.round((1 - shaded) * 14));
     const color = `rgb(${baseLuma}, ${Math.min(255, baseLuma + 3)}, ${blueHint})`;
     layerCtx.fillStyle = color;
     layerCtx.strokeStyle = color;
@@ -235,15 +273,15 @@ function drawSculptedDragon3D(
 
   // Pass 1: Atmospheric moonlight aura around the 3D dragon silhouette
   ctx.save();
-  ctx.globalAlpha = 0.28;
-  ctx.shadowColor = 'rgba(255, 255, 255, 0.92)';
-  ctx.shadowBlur = 18 * state.scale;
+  ctx.globalAlpha = 0.28 + state.highlightBoost * 0.14;
+  ctx.shadowColor = 'rgba(255, 255, 255, 0.94)';
+  ctx.shadowBlur = (18 + state.highlightBoost * 10) * state.scale;
   ctx.drawImage(layerCanvas, 0, 0, width, height);
   ctx.restore();
 
   // Pass 2: Seamless gleaming 3D sculpted porcelain-silver dragon
   ctx.save();
-  ctx.globalAlpha = 0.88;
+  ctx.globalAlpha = Math.min(0.96, 0.88 + state.highlightBoost * 0.08);
   ctx.drawImage(layerCanvas, 0, 0, width, height);
   ctx.restore();
 }
@@ -313,6 +351,7 @@ export const DragonBackground: React.FC = () => {
       drawMistLayer(ctx, width, height, elapsedSec);
 
       if (dragonRef.current) {
+        drawSonarPulses(ctx, dragonRef.current);
         drawSculptedDragon3D(ctx, layerCanvas, layerCtx, dpr, width, height, dragonRef.current);
       }
 
@@ -332,19 +371,75 @@ export const DragonBackground: React.FC = () => {
       };
     }
 
+    let lastHoverCheckMs = 0;
+    let pulseSeq = 0;
+    let lastScrollY = window.scrollY;
+    let lastScrollTime = performance.now();
+
+    const inspectHoverCard = (clientX: number, clientY: number) => {
+      const now = performance.now();
+      if (now - lastHoverCheckMs < 65) return;
+      lastHoverCheckMs = now;
+
+      const el = document.elementFromPoint(clientX, clientY);
+      if (!el || el.closest('[role="dialog"]')) {
+        targetRef.current.hoverBox = null;
+        return;
+      }
+
+      const card = el.closest('.hud-panel, .rounded-2xl, .rounded-3xl');
+      if (!card) {
+        targetRef.current.hoverBox = null;
+        return;
+      }
+
+      const rect = card.getBoundingClientRect();
+      if (rect.width >= 200 && rect.height >= 96 && rect.width <= width * 0.85) {
+        targetRef.current.hoverBox = {
+          left: rect.left,
+          top: rect.top,
+          right: rect.right,
+          bottom: rect.bottom,
+        };
+      } else {
+        targetRef.current.hoverBox = null;
+      }
+    };
+
     const handlePointerMove = (e: PointerEvent) => {
-      targetRef.current = {
-        x: e.clientX,
-        y: e.clientY,
-        active: true,
-      };
+      targetRef.current.x = e.clientX;
+      targetRef.current.y = e.clientY;
+      targetRef.current.active = true;
+      inspectHoverCard(e.clientX, e.clientY);
+    };
+
+    const handlePointerDown = (e: PointerEvent) => {
+      if (e.target instanceof Element && e.target.closest('[role="dialog"]')) return;
+      pulseSeq += 1;
+      targetRef.current.x = e.clientX;
+      targetRef.current.y = e.clientY;
+      targetRef.current.active = true;
+      targetRef.current.pulseOrigin = { x: e.clientX, y: e.clientY, seq: pulseSeq };
+    };
+
+    const handleScroll = () => {
+      const now = performance.now();
+      const dtScroll = Math.max(0.012, (now - lastScrollTime) / 1000);
+      const dy = window.scrollY - lastScrollY;
+      lastScrollY = window.scrollY;
+      lastScrollTime = now;
+      targetRef.current.scrollVelocityY = clamp(dy / dtScroll, -2400, 2400);
+      targetRef.current.hoverBox = null;
     };
 
     const handleResize = () => {
       syncCanvasSize();
+      targetRef.current.hoverBox = null;
     };
 
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
+    window.addEventListener('pointerdown', handlePointerDown, { passive: true });
+    window.addEventListener('scroll', handleScroll, { passive: true });
     window.addEventListener('resize', handleResize, { passive: true });
 
     let rafId = 0;
@@ -364,6 +459,13 @@ export const DragonBackground: React.FC = () => {
           elapsedSec,
           { width, height }
         );
+        // Decay scroll momentum cleanly after scroll input stops
+        if (targetRef.current.scrollVelocityY) {
+          targetRef.current.scrollVelocityY *= Math.exp(-clamp(dtSec, 0.001, 0.05) * 6.5);
+          if (Math.abs(targetRef.current.scrollVelocityY) < 8) {
+            targetRef.current.scrollVelocityY = 0;
+          }
+        }
         drawFrame(elapsedSec);
       } else {
         lastTime = now;
@@ -377,6 +479,8 @@ export const DragonBackground: React.FC = () => {
     return () => {
       window.cancelAnimationFrame(rafId);
       window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('scroll', handleScroll);
       window.removeEventListener('resize', handleResize);
     };
   }, []);

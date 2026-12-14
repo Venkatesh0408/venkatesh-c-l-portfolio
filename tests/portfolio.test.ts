@@ -27,6 +27,7 @@ import {
 import {
   DRAGON_SEGMENT_COUNT,
   IDLE_ORBIT_DELAY_SEC,
+  PULSE_LIFETIME_SEC,
   createInitialDragonState,
   stepDragonKinematics,
   computeSpineRibbonOutline,
@@ -486,5 +487,67 @@ describe('dragon background kinematics & silhouette integrity', () => {
     // Moving the pointer immediately resets idle dwell for rapid reflex pursuit
     state = stepDragonKinematics(state, { x: 240, y: 200, active: true }, 1 / 60, 2.7, viewport);
     assert.equal(state.idleTimeSec, 0, 'New cursor motion must reset idle orbit timer');
+  });
+
+  it('triggers click sonar pulse dash, card perimeter perch, and scroll dive dynamics', () => {
+    const viewport = { width: 1440, height: 900 };
+    let state = createInitialDragonState(viewport);
+
+    // 1. Trigger a click sonar pulse
+    state = stepDragonKinematics(
+      state,
+      {
+        x: 320,
+        y: 260,
+        active: true,
+        pulseOrigin: { x: 320, y: 260, seq: 1 },
+      },
+      1 / 60,
+      0.016,
+      viewport
+    );
+    assert.equal(state.pulses.length, 1, 'Sonar pulse should be spawned on new pulse sequence');
+    assert.ok(state.dashTimerSec > 0.6, 'Click must ignite dash reflex timer');
+    assert.equal(state.highlightBoost, 1, 'Click must boost crest highlight');
+
+    // Prune pulses past lifetime
+    for (let s = 0; s < Math.ceil(PULSE_LIFETIME_SEC * 60) + 10; s++) {
+      state = stepDragonKinematics(
+        state,
+        { x: 320, y: 260, active: true, pulseOrigin: { x: 320, y: 260, seq: 1 } },
+        1 / 60,
+        0.1 + s / 60,
+        viewport
+      );
+    }
+    assert.equal(state.pulses.length, 0, 'Expired sonar pulses should prune cleanly');
+
+    // 2. Hover-card perimeter perch keeps idle orbit outside the card interior
+    const cardBox = { left: 100, top: 340, right: 680, bottom: 520 };
+    for (let s = 0; s < 140; s++) {
+      state = stepDragonKinematics(
+        state,
+        { x: 390, y: 430, active: true, hoverBox: cardBox },
+        1 / 60,
+        2.0 + s / 60,
+        viewport
+      );
+    }
+    const halfW = (cardBox.right - cardBox.left) * 0.5;
+    const halfH = (cardBox.bottom - cardBox.top) * 0.5;
+    const normEllipseSq =
+      ((state.nodes[0].x - 390) / halfW) ** 2 + ((state.nodes[0].y - 430) / halfH) ** 2;
+    assert.ok(normEllipseSq >= 1.0, `Dragon should perch outside hovered card perimeter, normSq=${normEllipseSq}`);
+
+    // 3. Fast vertical page scroll injects dive speed surge & vertical drag
+    const preScrollSpeed = state.speed;
+    state = stepDragonKinematics(
+      state,
+      { x: 390, y: 430, active: true, scrollVelocityY: 1600 },
+      1 / 60,
+      4.5,
+      viewport
+    );
+    assert.ok(state.speed > preScrollSpeed, 'Rapid scrolling should accelerate dive velocity');
   });
 });
