@@ -34,9 +34,14 @@ import {
   computeWingBlades,
   computeNeckSpines,
   computeHeadGeometry,
+  computeAuraTendrils,
   computeProjectedDragonFacets,
   normalizeAngle,
 } from '../src/utils/dragonKinematics.ts';
+import { computeRovTelemetrySample } from '../src/utils/rovTelemetry.ts';
+import { getSkillEvidence } from '../src/utils/skillEvidence.ts';
+import { isSoundEnabled } from '../src/utils/soundEngine.ts';
+import { skillsResumeData } from '../src/data/skills.ts';
 import { projectsData } from '../src/data/projects.ts';
 import { awardsList } from '../src/data/achievements.ts';
 import { profileData } from '../src/data/profile.ts';
@@ -443,19 +448,27 @@ describe('dragon background kinematics & silhouette integrity', () => {
     }
   });
 
-  it('keeps section wrappers transparent above DragonBackground canvas and generates 3D shaded facets', () => {
+  it('keeps section wrappers transparent above DragonBackground canvas and generates 3D feathered wyrm with crimson aura', () => {
     const viewport = { width: 1440, height: 900 };
-    const state = createInitialDragonState(viewport);
+    let state = createInitialDragonState(viewport);
     const facets = computeProjectedDragonFacets(state, viewport);
+    const tendrils = computeAuraTendrils(state, 0.5);
 
     assert.ok(facets.length >= 250, `Expected full 3D mesh facets, got ${facets.length}`);
-    assert.ok(facets.some((f) => f.isRecessedEye === true), '3D skull missing recessed orbital eye');
+    assert.ok(facets.some((f) => f.tone === 'crimsonEye'), 'Feathered wyrm skull missing crimson eye facet');
+    assert.ok(tendrils.length >= 6, 'Dragon must shed swirling black/crimson aura tendrils');
     for (let i = 1; i < facets.length; i++) {
       assert.ok(facets[i].avgZ >= facets[i - 1].avgZ - 1e-6, '3D facets must stay sorted back-to-front');
     }
 
+    // Step briefly and confirm aura embers emit cleanly
+    for (let s = 0; s < 15; s++) {
+      state = stepDragonKinematics(state, { x: 800, y: 320, active: true }, 1 / 60, s / 60, viewport);
+    }
+    assert.ok(state.embers.length > 0, 'Moving dragon should shed crimson embers into the background aura');
+
     const appSource = fs.readFileSync(path.join(srcDir, 'App.tsx'), 'utf8');
-    assert.ok(appSource.includes('<DragonBackground />'), 'DragonBackground missing from App.tsx');
+    assert.ok(appSource.includes('<DragonBackground'), 'DragonBackground missing from App.tsx');
 
     const sectionFiles = collectFiles(path.join(srcDir, 'sections'), ['.tsx']);
     for (const file of sectionFiles) {
@@ -549,5 +562,35 @@ describe('dragon background kinematics & silhouette integrity', () => {
       viewport
     );
     assert.ok(state.speed > preScrollSpeed, 'Rapid scrolling should accelerate dive velocity');
+  });
+});
+
+describe('interactive ROV telemetry, skill evidence links, and opt-in sound', () => {
+  it('computes accurate hydrostatic pressure, clarity tiers, and 30cm obstacle alerts', () => {
+    const calmSample = computeRovTelemetrySample(0.4, 42, 210, 0);
+    assert.equal(calmSample.clarityStatus, 'Clear');
+    assert.equal(calmSample.obstacleAlert, false);
+    assert.ok(calmSample.pressureBar > 1.04 && calmSample.pressureBar < 1.07);
+
+    const deepTurbidAlert = computeRovTelemetrySample(8.5, 92, 820, Math.PI / 1.9);
+    assert.equal(deepTurbidAlert.clarityStatus, 'Turbid');
+    assert.equal(deepTurbidAlert.obstacleAlert, true);
+    assert.ok(deepTurbidAlert.pressureBar > 1.80, 'Deep immersion must increase hydrostatic pressure');
+    assert.ok(deepTurbidAlert.powerWatts > calmSample.powerWatts, 'Higher throttle must increase LiPo wattage');
+  });
+
+  it('links every technical skill pill cleanly to verified portfolio records and starts muted', () => {
+    for (const group of skillsResumeData) {
+      for (const skill of group.items) {
+        const links = getSkillEvidence(skill);
+        assert.ok(links.length >= 1, `Unmapped interactive proof for skill: ${skill}`);
+        for (const link of links) {
+          assert.ok(link.title.trim().length > 0);
+          assert.ok(['projects', 'experience', 'achievements'].includes(link.sectionId));
+        }
+      }
+    }
+
+    assert.equal(isSoundEnabled(), false, 'Opt-in synthesized sound effects must remain muted by default');
   });
 });

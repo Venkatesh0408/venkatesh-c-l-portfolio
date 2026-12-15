@@ -1,20 +1,56 @@
-import React, { useState, useMemo, useCallback } from 'react';
-import { motion } from 'framer-motion';
-import { ExternalLink, Award, AlertTriangle, ArrowUpRight, FileText } from 'lucide-react';
+import React, { useState, useMemo, useCallback, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { ExternalLink, Award, AlertTriangle, ArrowUpRight, FileText, Radio } from 'lucide-react';
 import { projectsData, ProjectItem, ProjectTrack } from '../data/projects';
 import { GithubIcon } from '../components/ui/Icons';
 import { DemoHoverMenu } from '../components/project/DemoHoverMenu';
+import { RovTelemetrySim } from '../components/project/RovTelemetrySim';
 import { PdfViewerModal } from '../components/ui/PdfViewerModal';
 import { filterProjectsByTrack } from '../utils/portfolioHelpers';
 import { AssemblySlot } from '../components/agent/AssemblySlot';
 import { TypedText } from '../components/agent/TypedText';
+import { playUiTick } from '../utils/soundEngine';
 
 const TRACK_OPTIONS: readonly ProjectTrack[] = ['All', 'Robotics & Automation', 'Software & AI'];
 
-export const ModernProjects: React.FC = () => {
+interface ModernProjectsProps {
+  rovSimOpen?: boolean;
+  onToggleRovSim?: () => void;
+  openFlagshipReportSignal?: number;
+}
+
+export const ModernProjects: React.FC<ModernProjectsProps> = ({
+  rovSimOpen,
+  onToggleRovSim,
+  openFlagshipReportSignal = 0,
+}) => {
   const [activeTrack, setActiveTrack] = useState<ProjectTrack>('All');
   const [selectedReportProject, setSelectedReportProject] = useState<ProjectItem | null>(null);
+  const [localSimOpen, setLocalSimOpen] = useState(false);
   const closeReportModal = useCallback(() => setSelectedReportProject(null), []);
+
+  const simExpanded = rovSimOpen ?? localSimOpen;
+  const handleToggleSim = useCallback(() => {
+    playUiTick();
+    if (onToggleRovSim) {
+      onToggleRovSim();
+    } else {
+      setLocalSimOpen((s) => !s);
+    }
+  }, [onToggleRovSim]);
+
+  useEffect(() => {
+    if (rovSimOpen) {
+      setActiveTrack('All');
+    }
+  }, [rovSimOpen]);
+
+  useEffect(() => {
+    if (openFlagshipReportSignal > 0) {
+      const flagship = projectsData.find((p) => p.id === 'submersible-micro-robot');
+      if (flagship) setSelectedReportProject(flagship);
+    }
+  }, [openFlagshipReportSignal]);
 
   const visibleProjects = useMemo(
     () => filterProjectsByTrack(projectsData, activeTrack),
@@ -88,10 +124,11 @@ export const ModernProjects: React.FC = () => {
             return (
               <AssemblySlot key={project.id} slotId={`proj-${project.id}`} label={project.category}>
                 <div
+                  data-glass-card
                   className={`rounded-2xl bg-neutral-950/24 backdrop-blur-[5px] border p-6 sm:p-8 transition-all duration-200 relative ${
                     isFlagship
-                      ? 'border-neutral-700 hover:border-white shadow-[0_4px_30px_rgba(255,255,255,0.05)]'
-                      : 'border-neutral-800 hover:border-neutral-600'
+                      ? 'border-neutral-700 hover:border-red-500/55 shadow-[0_4px_30px_rgba(239,35,68,0.08)]'
+                      : 'border-neutral-800 hover:border-red-500/45'
                   }`}
                 >
                 {/* Header: Title, Category, and Action URLs */}
@@ -142,10 +179,29 @@ export const ModernProjects: React.FC = () => {
                         </a>
                       )
                     )}
+                    {isFlagship && (
+                      <button
+                        type="button"
+                        onClick={handleToggleSim}
+                        aria-expanded={simExpanded}
+                        className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border font-bold transition-colors cursor-pointer ${
+                          simExpanded
+                            ? 'bg-red-600 text-white border-red-500 shadow-[0_0_14px_rgba(239,68,68,0.45)]'
+                            : 'bg-neutral-900/40 border-red-900/60 text-neutral-100 hover:text-white hover:border-red-500'
+                        }`}
+                        title="Open Interactive ROV Telemetry Simulator"
+                      >
+                        <Radio className="w-3.5 h-3.5" />
+                        <span>{simExpanded ? 'Close Sim' : 'Interactive Sim'}</span>
+                      </button>
+                    )}
                     {project.reportUrl && (
                       <button
                         type="button"
-                        onClick={() => setSelectedReportProject(project)}
+                        onClick={() => {
+                          playUiTick();
+                          setSelectedReportProject(project);
+                        }}
                         className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-neutral-900/35 border border-neutral-700 text-neutral-100 hover:text-white hover:border-white transition-colors cursor-pointer"
                         title="View and download official B.E. project report PDF"
                       >
@@ -197,6 +253,11 @@ export const ModernProjects: React.FC = () => {
                     ))}
                   </ul>
                 </div>
+
+                {/* Interactive ROV Simulator Drawer on Flagship Project */}
+                <AnimatePresence>
+                  {isFlagship && simExpanded && <RovTelemetrySim />}
+                </AnimatePresence>
 
                 {/* Verified Technical Boundary Note */}
                 {project.verifiedNote && (

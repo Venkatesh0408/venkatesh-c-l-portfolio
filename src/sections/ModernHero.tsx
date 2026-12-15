@@ -36,7 +36,7 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
             {/* Status Reticle Badge */}
             <AssemblySlot slotId="hero-badge" className="inline-flex">
               <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-neutral-900/35 backdrop-blur-sm border border-neutral-700 text-white text-xs font-mono font-semibold tracking-wide">
-                <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
+                <span className="w-2 h-2 rounded-full bg-red-500 shadow-[0_0_8px_#ef4444] animate-pulse" />
                 <TypedText
                   slotId="hero-badge"
                   text="BE – ROBOTICS & AUTOMATION | INTERNSHIP APPLICANT"
@@ -119,7 +119,7 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
 
             {/* Career Objective */}
             <AssemblySlot slotId="hero-objective">
-              <div className="p-4 rounded-2xl bg-neutral-950/24 backdrop-blur-[5px] border border-neutral-800 space-y-1.5">
+              <div data-glass-card className="p-4 rounded-2xl bg-neutral-950/24 backdrop-blur-[5px] border border-neutral-800 space-y-1.5">
                 <RevealAfter
                   slotId="hero-objective"
                   startMs={2600}
@@ -228,7 +228,7 @@ export const ModernHero: React.FC<ModernHeroProps> = ({
                 <AssemblySlot slotId="hero-hud-status">
                   <div className="flex items-center justify-between pb-3 border-b border-neutral-800 font-mono text-xs">
                     <span className="text-white font-bold flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-white" />
+                      <span className="w-2 h-2 rounded-full bg-red-500 shadow-[0_0_8px_#ef4444]" />
                       <TypedText
                         slotId="hero-hud-status"
                         text="ACADEMIC & CREDENTIAL PROFILE"

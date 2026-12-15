@@ -15,6 +15,14 @@ import { ResumeViewerModal } from './components/resume/ResumeViewerModal';
 import { AgentBuildProvider } from './contexts/AgentBuildContext';
 import { AgentSwarmOverlay } from './components/agent/AgentSwarmOverlay';
 import { DragonBackground } from './components/background/DragonBackground';
+import { CommandPaletteModal } from './components/ui/CommandPaletteModal';
+import { SectionRadarRail } from './components/layout/SectionRadarRail';
+import { attachGlassSpotlightEffects } from './utils/glassSpotlight';
+import {
+  isSoundEnabled,
+  subscribeSoundState,
+  toggleSoundEnabled,
+} from './utils/soundEngine';
 import { AlertTriangle } from 'lucide-react';
 import { PORTFOLIO_SECTIONS } from './utils/portfolioHelpers';
 
@@ -70,6 +78,33 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
 export function AppContent() {
   const [activeSection, setActiveSection] = useState<string>('hero');
   const [isResumeViewerOpen, setIsResumeViewerOpen] = useState(false);
+  const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+  const [soundEnabled, setSoundEnabledState] = useState<boolean>(() => isSoundEnabled());
+  const [dragonCalmMode, setDragonCalmMode] = useState(false);
+  const [isRovSimOpen, setIsRovSimOpen] = useState(false);
+  const [openReportSignal, setOpenReportSignal] = useState(0);
+
+  // Wire glass border spotlight + subtle 3D card tilt and opt-in sound subscription
+  useEffect(() => {
+    const detachSpotlight = attachGlassSpotlightEffects();
+    const unsubSound = subscribeSoundState(setSoundEnabledState);
+    return () => {
+      detachSpotlight();
+      unsubSound();
+    };
+  }, []);
+
+  // Global Ctrl+K / Cmd+K shortcut for Engineer Command Palette
+  useEffect(() => {
+    const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsCommandPaletteOpen((open) => !open);
+      }
+    };
+    window.addEventListener('keydown', handleGlobalKeyDown);
+    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
+  }, []);
 
   // Hash navigation on mount
   useEffect(() => {
@@ -123,7 +158,7 @@ export function AppContent() {
   return (
     <MotionConfig reducedMotion="user">
       <AgentBuildProvider>
-        <div className="min-h-screen bg-black text-white selection:bg-white selection:text-black relative font-sans">
+        <div className="min-h-screen bg-black text-white selection:bg-red-600 selection:text-white relative font-sans">
           <a
             href="#main-content"
             className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:bg-white focus:text-black focus:rounded-lg focus:font-mono focus:text-xs focus:font-bold"
@@ -131,17 +166,23 @@ export function AppContent() {
             Skip to content
           </a>
 
-          {/* Interactive Moonlit Monochrome Dragon Canvas Background */}
-          <DragonBackground />
+          {/* Interactive Feathered White Wyrm & Crimson Aura Dragon Background */}
+          <DragonBackground calmMode={dragonCalmMode} />
 
           {/* 10-Pointer Autonomous Build Overlay (auto-triggers on page load or refresh) */}
           <AgentSwarmOverlay />
+
+          {/* Right-Edge Section Radar Rail (Desktop xl+ & J/K shortcuts) */}
+          <SectionRadarRail activeSection={activeSection} onNavigate={scrollToSection} />
 
           {/* 1. Futuristic Glassmorphic Navigation Header */}
           <ModernNavbar
             activeSection={activeSection}
             onNavigate={scrollToSection}
             onViewResume={() => setIsResumeViewerOpen(true)}
+            onOpenPalette={() => setIsCommandPaletteOpen(true)}
+            soundEnabled={soundEnabled}
+            onToggleSound={() => toggleSoundEnabled()}
           />
 
           {/* 2. Main Single-Page Sections — each orchestrates its own precision agent assembly */}
@@ -154,13 +195,37 @@ export function AppContent() {
             <ModernAbout />
             <ModernEducation />
             <ModernExperience />
-            <ModernProjects />
-            <ModernSkills />
+            <ModernProjects
+              rovSimOpen={isRovSimOpen}
+              onToggleRovSim={() => setIsRovSimOpen((open) => !open)}
+              openFlagshipReportSignal={openReportSignal}
+            />
+            <ModernSkills onNavigate={scrollToSection} />
             <ModernAchievements />
             <ModernLanguages />
             <ModernContact />
             <ModernFooter onNavigate={scrollToSection} />
           </main>
+
+          {/* 3. Engineer Command Palette (Ctrl+K / >_) */}
+          <CommandPaletteModal
+            isOpen={isCommandPaletteOpen}
+            onClose={() => setIsCommandPaletteOpen(false)}
+            onNavigate={scrollToSection}
+            onViewResume={() => setIsResumeViewerOpen(true)}
+            onOpenProjectReport={() => {
+              scrollToSection('projects');
+              setOpenReportSignal((n) => n + 1);
+            }}
+            onLaunchRovSim={() => {
+              setIsRovSimOpen(true);
+              scrollToSection('projects');
+            }}
+            soundEnabled={soundEnabled}
+            onToggleSound={() => toggleSoundEnabled()}
+            dragonCalmMode={dragonCalmMode}
+            onToggleDragonCalm={() => setDragonCalmMode((c) => !c)}
+          />
 
           {/* 4. Resume Viewer Modal with Download Button Inside */}
           <ResumeViewerModal

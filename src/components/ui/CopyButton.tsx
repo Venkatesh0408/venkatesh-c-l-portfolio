@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Copy, Check } from 'lucide-react';
+import { playSuccessChime } from '../../utils/soundEngine';
 
 interface CopyButtonProps {
   value: string;
@@ -26,6 +27,7 @@ export const CopyButton: React.FC<CopyButtonProps> = ({ value, label, className 
 
     try {
       await navigator.clipboard.writeText(value);
+      playSuccessChime();
       setCopied(true);
       if (timerRef.current !== null) {
         window.clearTimeout(timerRef.current);

@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { X, Download, ExternalLink, FileText } from 'lucide-react';
 import { useModalAccessibility } from '../../hooks/useModalAccessibility';
 
@@ -31,7 +32,7 @@ export const PdfViewerModal: React.FC<PdfViewerModalProps> = ({
 
   if (!isOpen || !pdfUrl) return null;
 
-  return (
+  const modalNode = (
     <div
       role="dialog"
       aria-modal="true"
@@ -141,4 +142,6 @@ export const PdfViewerModal: React.FC<PdfViewerModalProps> = ({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalNode, document.body) : modalNode;
 };

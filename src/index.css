@@ -68,24 +68,33 @@
   background-size: 20px 20px;
 }
 
-/* Precision Monochrome HUD Panel — sheer smoked glass reveals 3D dragon clearly underneath */
-.hud-panel {
+/* Precision Monochrome HUD Panel — sheer smoked glass energized by dragon crimson aura */
+.hud-panel,
+[data-glass-card] {
   background: rgba(8, 8, 12, 0.22);
+  background-image: radial-gradient(
+    380px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    rgba(239, 35, 60, 0.14),
+    rgba(255, 255, 255, 0.04) 45%,
+    transparent 74%
+  );
   backdrop-filter: blur(5px);
   border: 1px solid rgba(255, 255, 255, 0.16);
   box-shadow: 0 10px 34px -10px rgba(0, 0, 0, 0.65), inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
-  transition: all 0.25s ease-in-out;
+  transform: perspective(1000px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.18s ease-out;
   position: relative;
 }
 
-/* Preserve effortless legibility on typography over luminous 3D dragon (without shadowing white CTAs/pills) */
-#main-content :is(h1, h2, h3, h4, p, blockquote, li, label, a, span):not(.bg-white):not(.bg-white *) {
-  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.96), 0 0 16px rgba(0, 0, 0, 0.85);
+.hud-panel:hover,
+[data-glass-card]:hover {
+  border-color: rgba(239, 68, 68, 0.42);
+  box-shadow: 0 16px 46px -10px rgba(239, 35, 60, 0.20), inset 0 0 18px rgba(239, 35, 60, 0.06);
 }
 
-.hud-panel:hover {
-  border-color: rgba(255, 255, 255, 0.35);
-  box-shadow: 0 16px 45px -10px rgba(255, 255, 255, 0.05), inset 0 0 10px rgba(255, 255, 255, 0.03);
+/* Preserve effortless legibility on typography over luminous dragon & crimson aura (without shadowing white CTAs/pills) */
+#main-content :is(h1, h2, h3, h4, p, blockquote, li, label, a, span):not(.bg-white):not(.bg-white *) {
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.96), 0 0 16px rgba(0, 0, 0, 0.85);
 }
 
 /* Corner Reticle Markers for HUD cards */
@@ -116,7 +125,8 @@
 
 .hud-corner:hover::before,
 .hud-corner:hover::after {
-  border-color: #FFFFFF;
+  border-color: #ef4444;
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.55);
   width: 10px;
   height: 10px;
 }

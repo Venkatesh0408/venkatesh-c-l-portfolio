@@ -1,19 +1,26 @@
 import React, { useState, useEffect } from 'react';
-import { Menu, X, Eye } from 'lucide-react';
+import { Menu, X, Eye, Terminal, Volume2, VolumeX } from 'lucide-react';
 import { profileData } from '../../data/profile';
 import { PORTFOLIO_SECTIONS } from '../../utils/portfolioHelpers';
 import { AssemblySlot } from '../agent/AssemblySlot';
+import { playUiTick } from '../../utils/soundEngine';
 
 interface ModernNavbarProps {
   activeSection: string;
   onNavigate: (sectionId: string) => void;
   onViewResume: () => void;
+  onOpenPalette?: () => void;
+  soundEnabled?: boolean;
+  onToggleSound?: () => void;
 }
 
 export const ModernNavbar: React.FC<ModernNavbarProps> = ({
   activeSection,
   onNavigate,
   onViewResume,
+  onOpenPalette,
+  soundEnabled = false,
+  onToggleSound,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -70,7 +77,7 @@ export const ModernNavbar: React.FC<ModernNavbarProps> = ({
             <div className="min-w-0">
               <div className="text-white font-extrabold text-xs sm:text-sm tracking-tight group-hover:text-neutral-300 transition-colors flex items-center gap-1.5 whitespace-nowrap">
                 <span className="truncate">{profileData.name}</span>
-                <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse shrink-0" />
+                <span className="w-1.5 h-1.5 rounded-full bg-red-500 shadow-[0_0_8px_#ef4444] animate-pulse shrink-0" />
               </div>
               <div className="hidden sm:block text-[10px] text-neutral-400 font-medium tracking-wide uppercase truncate max-w-[165px] xl:max-w-none font-mono">
                 Robotics &amp; Automation
@@ -98,7 +105,7 @@ export const ModernNavbar: React.FC<ModernNavbarProps> = ({
                 >
                   <span>{item.label}</span>
                   {isActive && (
-                    <span className="absolute bottom-0 left-2 right-2 h-[2px] bg-white shadow-[0_0_6px_#ffffff]" />
+                    <span className="absolute bottom-0 left-2 right-2 h-[2px] bg-gradient-to-r from-red-500 via-white to-red-500 shadow-[0_0_8px_rgba(239,68,68,0.7)]" />
                   )}
                 </button>
               );
@@ -109,10 +116,43 @@ export const ModernNavbar: React.FC<ModernNavbarProps> = ({
         {/* Right Action Controls */}
         <AssemblySlot slotId="nav-cta" label="CONTROLS" className="shrink-0">
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 font-mono">
+            {onOpenPalette && (
+              <button
+                type="button"
+                onClick={onOpenPalette}
+                aria-label="Open Command Palette (Ctrl+K)"
+                title="Open Command Palette (Ctrl+K)"
+                className="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] font-mono text-neutral-300 hover:text-white bg-neutral-900/45 hover:bg-neutral-800/70 border border-neutral-800 hover:border-red-500/70 transition-all cursor-pointer shrink-0"
+              >
+                <Terminal className="w-3.5 h-3.5" />
+                <span className="hidden xl:inline text-[10px] text-neutral-400">Ctrl+K</span>
+              </button>
+            )}
+
+            {onToggleSound && (
+              <button
+                type="button"
+                onClick={onToggleSound}
+                aria-pressed={soundEnabled}
+                aria-label={soundEnabled ? 'Mute sound effects' : 'Enable subtle sound effects'}
+                title={soundEnabled ? 'Mute SFX' : 'Enable subtle monochrome SFX'}
+                className={`p-1.5 rounded-lg border transition-all cursor-pointer shrink-0 ${
+                  soundEnabled
+                    ? 'text-white bg-neutral-900/65 border-red-500/70 shadow-[0_0_10px_rgba(239,68,68,0.28)]'
+                    : 'text-neutral-400 hover:text-white bg-neutral-900/45 border-neutral-800 hover:border-neutral-600'
+                }`}
+              >
+                {soundEnabled ? <Volume2 className="w-3.5 h-3.5 text-red-400" /> : <VolumeX className="w-3.5 h-3.5" />}
+              </button>
+            )}
+
             {/* View Resume CTA (Opens Viewer Modal with Download inside) */}
             <button
               type="button"
-              onClick={onViewResume}
+              onClick={() => {
+                playUiTick();
+                onViewResume();
+              }}
               className="flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold text-black bg-white hover:bg-neutral-200 transition-all shadow-sm cursor-pointer whitespace-nowrap shrink-0"
               title="View Resume and Download"
             >
@@ -136,10 +176,10 @@ export const ModernNavbar: React.FC<ModernNavbarProps> = ({
         </AssemblySlot>
       </div>
 
-      {/* Precision scroll progress hairline */}
-      <div className="h-[1px] w-full bg-neutral-900 overflow-hidden" aria-hidden="true">
+      {/* Precision scroll progress hairline infused with dragon crimson edge */}
+      <div className="h-[1px] w-full bg-neutral-900/80 overflow-hidden" aria-hidden="true">
         <div
-          className="h-full bg-white transition-[width] duration-75"
+          className="h-full bg-gradient-to-r from-red-600 via-white to-red-500 shadow-[0_0_8px_rgba(239,68,68,0.7)] transition-[width] duration-75"
           style={{ width: `${scrollProgress}%` }}
         />
       </div>
