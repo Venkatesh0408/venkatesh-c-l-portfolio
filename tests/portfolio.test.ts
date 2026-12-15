@@ -563,6 +563,74 @@ describe('dragon background kinematics & silhouette integrity', () => {
     );
     assert.ok(state.speed > preScrollSpeed, 'Rapid scrolling should accelerate dive velocity');
   });
+
+  it('ramps crimson chargeLevel on pointer hold, widens roaring jawOpen, records eyeTrail, and emits/prunes breathParticles', () => {
+    const viewport = { width: 1440, height: 900 };
+    let state = createInitialDragonState(viewport);
+
+    // Hold-to-charge while tracking across canvas
+    for (let s = 0; s < 45; s++) {
+      state = stepDragonKinematics(
+        state,
+        {
+          x: 780 + s * 6,
+          y: 340 + Math.sin(s * 0.15) * 30,
+          active: true,
+          charging: true,
+        },
+        1 / 60,
+        0.5 + s / 60,
+        viewport
+      );
+    }
+
+    assert.ok(state.chargeLevel > 0.35, `Expected chargeLevel ramp during pointer hold, got ${state.chargeLevel}`);
+    assert.ok(state.jawOpen > 0.35, `Expected roaring jawOpen widening while charging, got ${state.jawOpen}`);
+    assert.ok(state.eyeTrail.length > 0, 'Expected moving dragon to populate eyeTrail ribbon');
+
+    // Trigger Crimson Dragon Breath release blast
+    state = stepDragonKinematics(
+      state,
+      {
+        x: 1120,
+        y: 360,
+        active: true,
+        charging: false,
+        breathBurstSeq: 1,
+      },
+      1 / 60,
+      1.3,
+      viewport
+    );
+    assert.equal(state.lastBreathSeq, 1, 'Expected breathBurstSeq to register once');
+    assert.ok(state.breathStreamSec > 0, 'Expected breathStreamSec active after breath release');
+
+    // Step briefly during breath stream to accumulate bounded particles
+    for (let s = 1; s <= 15; s++) {
+      state = stepDragonKinematics(
+        state,
+        { x: 1120, y: 360, active: true, charging: false, breathBurstSeq: 1 },
+        1 / 60,
+        1.3 + s / 60,
+        viewport
+      );
+    }
+    assert.ok(state.breathParticles.length > 0, 'Expected crimson breathParticles emission');
+    assert.ok(state.breathParticles.length <= 72, `Expected bounded breathParticles (<=72), got ${state.breathParticles.length}`);
+
+    // Step long enough for stream & particles to decay and prune cleanly
+    for (let s = 0; s < 180; s++) {
+      state = stepDragonKinematics(
+        state,
+        { x: 1120, y: 360, active: true, charging: false, breathBurstSeq: 1 },
+        1 / 60,
+        1.6 + s / 60,
+        viewport
+      );
+    }
+    assert.equal(state.breathStreamSec, 0, 'Expected breathStreamSec to finish decaying');
+    assert.equal(state.breathParticles.length, 0, 'Expired breathParticles should prune cleanly');
+  });
 });
 
 describe('interactive ROV telemetry, skill evidence links, and opt-in sound', () => {

@@ -81,6 +81,7 @@ export function AppContent() {
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [soundEnabled, setSoundEnabledState] = useState<boolean>(() => isSoundEnabled());
   const [dragonCalmMode, setDragonCalmMode] = useState(false);
+  const [breathBurstSeq, setBreathBurstSeq] = useState(0);
   const [isRovSimOpen, setIsRovSimOpen] = useState(false);
   const [openReportSignal, setOpenReportSignal] = useState(0);
 
@@ -167,7 +168,7 @@ export function AppContent() {
           </a>
 
           {/* Interactive Feathered White Wyrm & Crimson Aura Dragon Background */}
-          <DragonBackground calmMode={dragonCalmMode} />
+          <DragonBackground calmMode={dragonCalmMode} breathBurstSeq={breathBurstSeq} />
 
           {/* 10-Pointer Autonomous Build Overlay (auto-triggers on page load or refresh) */}
           <AgentSwarmOverlay />
@@ -225,6 +226,10 @@ export function AppContent() {
             onToggleSound={() => toggleSoundEnabled()}
             dragonCalmMode={dragonCalmMode}
             onToggleDragonCalm={() => setDragonCalmMode((c) => !c)}
+            onTriggerDragonBreath={() => {
+              setDragonCalmMode(false);
+              setBreathBurstSeq((n) => n + 1);
+            }}
           />
 
           {/* 4. Resume Viewer Modal with Download Button Inside */}

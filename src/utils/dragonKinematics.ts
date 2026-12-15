@@ -1,12 +1,11 @@
 /**
- * Procedural 3D volumetric kinematics, feathered white serpent mesh, glowing crimson
- * sigil & cursed-aura tendril engine for the interactive dragon background.
+ * Procedural 3D volumetric kinematics, crimson breath-charge physics, and
+ * feathered white Eastern wyrm geometry engine.
  *
- * Combines high-reflex cursor pursuit, automatic 360-degree 3D orbital circling
- * around idle pointers (~1.35s dwell), click sonar dash pulses, hover-card perimeter
- * perching, scroll-velocity dives, and depth-sorted faceted 3D Eastern wyrm geometry
- * with overlapping white flame-plume tufts, swept ivory antlers, roaring jaw,
- * glowing crimson eyes, and swirling crimson-rimmed black aura tendrils.
+ * Models cursor pursuit with rapid predator reflexes, 1.35s idle 360-degree 3D orbits,
+ * click sonar dash ripples, hold-to-charge / double-click Crimson Breath blasts,
+ * hover-card perimeter perching, scroll-velocity vertical dives, eye-glint light trails,
+ * and depth-sorted 3D wyrm & crimson aura geometry.
  */
 
 export interface Vec2 {
@@ -44,6 +43,17 @@ export interface AuraEmber {
   size: number;
 }
 
+export interface BreathParticle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  ageSec: number;
+  lifeSec: number;
+  size: number;
+  heat: number; // 0 (deep black-crimson smoke) -> 1 (white-hot crimson core)
+}
+
 export interface DragonTarget {
   x: number;
   y: number;
@@ -51,6 +61,8 @@ export interface DragonTarget {
   hoverBox?: HoverBoxRect | null;
   scrollVelocityY?: number;
   pulseOrigin?: { x: number; y: number; seq: number } | null;
+  charging?: boolean;
+  breathBurstSeq?: number;
 }
 
 export interface ViewportSize {
@@ -83,6 +95,12 @@ export interface DragonState {
   highlightBoost: number;
   embers: AuraEmber[];
   emberSpawnCarry: number;
+  chargeLevel: number; // 0..1 while user holds pointer
+  jawOpen: number; // 0..1 dynamic roaring jaw opening
+  breathParticles: BreathParticle[];
+  lastBreathSeq: number;
+  breathStreamSec: number;
+  eyeTrail: Vec2[];
 }
 
 export interface SpineRibbonOutline {
@@ -122,6 +140,8 @@ export interface AuraTendrilRibbon {
   sidePts: Vec2[];
   avgZ: number;
   widthScale: number;
+  forkTip?: Vec2;
+  forkCtrl?: Vec2;
 }
 
 export const DRAGON_SEGMENT_COUNT = 38;
@@ -181,27 +201,25 @@ export function computeDragonDimensions(viewport: ViewportSize): {
   scale: number;
 } {
   const minDim = Math.min(Math.max(320, viewport.width), Math.max(480, viewport.height));
-  const rawSeg = minDim * 0.0114;
-  const segmentLength = clamp(rawSeg, 5.8, 10.4);
+  const rawSeg = minDim * 0.0118;
+  const segmentLength = clamp(rawSeg, 6.0, 10.8);
   const scale = segmentLength / 9.8;
   return { segmentLength, scale };
 }
 
 /**
- * Initializes the sculpted feathered white Eastern wyrm in an upright/coiled
- * S-curve frame matching the iconic crimson-ringed illustration silhouette.
+ * Generates an initial sculpted S-coil matching the iconic upright feathered white wyrm.
  */
 export function createInitialDragonState(viewport: ViewportSize): DragonState {
   const { segmentLength, scale } = computeDragonDimensions(viewport);
 
-  const headX = viewport.width * (viewport.width >= 1024 ? 0.57 : 0.64);
-  const headY = viewport.height * (viewport.width >= 1024 ? 0.29 : 0.25);
+  const headX = viewport.width * (viewport.width >= 1024 ? 0.56 : 0.62);
+  const headY = viewport.height * (viewport.width >= 1024 ? 0.30 : 0.25);
 
   const nodes: Vec2[] = [];
   const nodes3D: Vec3[] = [];
   for (let i = 0; i < DRAGON_SEGMENT_COUNT; i++) {
     const t = i / (DRAGON_SEGMENT_COUNT - 1);
-    // Majestic upright S-coil cascading down and sweeping out into the tail
     const sOffset = t * 2.95 + Math.sin(t * Math.PI * 1.1) * 1.15;
     const theta = normalizeAngle(Math.PI * 1.05 - sOffset);
     const zWave = Math.sin(t * Math.PI * 2.0) * 34 * scale;
@@ -246,12 +264,18 @@ export function createInitialDragonState(viewport: ViewportSize): DragonState {
     highlightBoost: 0,
     embers: [],
     emberSpawnCarry: 0,
+    chargeLevel: 0,
+    jawOpen: 0.38,
+    breathParticles: [],
+    lastBreathSeq: 0,
+    breathStreamSec: 0,
+    eyeTrail: [],
   };
 }
 
 /**
- * Advances high-reflex dragon motion, click sonar dash impulses, hover-card perimeter
- * perching, scroll-velocity vertical dives, ember aura trails, and 1.35s idle orbits.
+ * Advances wyrm kinematics, click sonar dash, breath-charge energy blasts,
+ * hover-card perimeter perching, scroll-velocity dives, and 1.35s idle 3D orbits.
  */
 export function stepDragonKinematics(
   prev: DragonState,
@@ -266,7 +290,7 @@ export function stepDragonKinematics(
   const head = prev.nodes[0];
   const headZPrev = prev.nodes3D[0]?.z ?? 0;
 
-  // Update active click sonar ripples & trigger dash impulse
+  // Sonar ripples & click dash reflexes
   const agedPulses = prev.pulses
     .map((p) => ({ ...p, ageSec: p.ageSec + dt }))
     .filter((p) => p.ageSec < PULSE_LIFETIME_SEC);
@@ -287,15 +311,40 @@ export function stepDragonKinematics(
     ? CLICK_DASH_DURATION_SEC
     : Math.max(0, prev.dashTimerSec - dt);
   const dashFactor = dashTimerSec / CLICK_DASH_DURATION_SEC;
-  const highlightBoost = clamp(hasNewPulse ? 1 : prev.highlightBoost - dt * 1.75, 0, 1);
 
-  // Cursor stillness detection for 1.35s idle 360-degree orbit
+  // Hold-to-charge & Double-Click / Spacebar Crimson Dragon Breath
+  const isCharging = Boolean(target.charging);
+  const nextCharge = isCharging
+    ? clamp(prev.chargeLevel + dt * 1.45, 0, 1)
+    : Math.max(0, prev.chargeLevel - dt * 2.6);
+
+  const hasNewBreathBurst = Boolean(
+    target.breathBurstSeq && target.breathBurstSeq !== prev.lastBreathSeq
+  );
+  const lastBreathSeq = target.breathBurstSeq ?? prev.lastBreathSeq;
+  const releasedStrongCharge = !isCharging && prev.chargeLevel >= 0.32;
+  const breathStreamSec =
+    hasNewBreathBurst || releasedStrongCharge
+      ? 0.55
+      : Math.max(0, prev.breathStreamSec - dt);
+
+  const highlightBoost = clamp(
+    hasNewPulse || hasNewBreathBurst
+      ? 1
+      : isCharging
+        ? Math.max(prev.highlightBoost, 0.35 + nextCharge * 0.65)
+        : prev.highlightBoost - dt * 1.75,
+    0,
+    1
+  );
+
+  // Cursor stillness check for 1.35s idle 360-degree orbital circling
   const pointerMovedDist = target.active
     ? Math.hypot(target.x - prev.lastPointerX, target.y - prev.lastPointerY)
     : 0;
   const idleTimeSec = !target.active
     ? 0
-    : hasNewPulse || pointerMovedDist > 3.5
+    : hasNewPulse || isCharging || hasNewBreathBurst || pointerMovedDist > 3.5
       ? 0
       : prev.idleTimeSec + dt;
 
@@ -305,7 +354,6 @@ export function stepDragonKinematics(
   const isOrbiting = target.active && idleTimeSec >= IDLE_ORBIT_DELAY_SEC;
   const orbitBlend = isOrbiting ? clamp((idleTimeSec - IDLE_ORBIT_DELAY_SEC) / 0.45, 0, 1) : 0;
 
-  // Compute orbital advance synced from hovered card perimeter or pointer center
   const box = target.hoverBox;
   const hasCardPerch = Boolean(box && target.active);
   const perchCenterX = box ? (box.left + box.right) * 0.5 : target.x;
@@ -314,8 +362,8 @@ export function stepDragonKinematics(
   const orbitCenterX = hasCardPerch ? perchCenterX : target.x;
   const orbitCenterY = hasCardPerch ? perchCenterY : target.y;
 
-  const baseOrbitRx = clamp(130 * scale, 76, 162);
-  const baseOrbitRy = clamp(94 * scale, 54, 118);
+  const baseOrbitRx = clamp(132 * scale, 78, 165);
+  const baseOrbitRy = clamp(96 * scale, 56, 120);
   const orbitRadiusX = box
     ? clamp((box.right - box.left) * 0.5 + 26 * scale, baseOrbitRx, viewport.width * 0.41)
     : baseOrbitRx;
@@ -350,11 +398,21 @@ export function stepDragonKinematics(
     viewport.height - 50
   );
 
-  const directApproachGoalX = hasCardPerch && dashTimerSec <= 0.05 ? perchPointX : target.x;
-  const directApproachGoalY = hasCardPerch && dashTimerSec <= 0.05 ? perchPointY : target.y;
+  const poiseDist = 36 * scale;
+  const pointerApproachAngle = Math.atan2(head.y - target.y, head.x - target.x);
+  const poiseX = clamp(target.x + Math.cos(pointerApproachAngle) * poiseDist, 40, viewport.width - 40);
+  const poiseY = clamp(target.y + Math.sin(pointerApproachAngle) * poiseDist, 50, viewport.height - 50);
 
-  const orbitGoalX = clamp(orbitCenterX + Math.cos(orbitAngle) * orbitRadiusX, 40, viewport.width - 40);
-  const orbitGoalY = clamp(orbitCenterY + Math.sin(orbitAngle) * orbitRadiusY, 50, viewport.height - 50);
+  const directApproachGoalX = hasCardPerch && dashTimerSec <= 0.05 ? perchPointX : poiseX;
+  const directApproachGoalY = hasCardPerch && dashTimerSec <= 0.05 ? perchPointY : poiseY;
+
+  const startOrbitRx = poiseDist;
+  const startOrbitRy = poiseDist;
+  const smoothOrbitRx = startOrbitRx + (orbitRadiusX - startOrbitRx) * orbitBlend;
+  const smoothOrbitRy = startOrbitRy + (orbitRadiusY - startOrbitRy) * orbitBlend;
+  const entryLeadAngle = isOrbiting ? normalizeAngle(orbitAngle + (1 - orbitBlend) * 0.42) : orbitAngle;
+  const orbitGoalX = clamp(orbitCenterX + Math.cos(entryLeadAngle) * smoothOrbitRx, 40, viewport.width - 40);
+  const orbitGoalY = clamp(orbitCenterY + Math.sin(entryLeadAngle) * smoothOrbitRy, 50, viewport.height - 50);
   const orbitTargetZ = Math.sin(orbitAngle) * 115 * scale;
 
   const scrollVel = clamp(target.scrollVelocityY ?? 0, -2400, 2400);
@@ -382,11 +440,11 @@ export function stepDragonKinematics(
   const directPointerBearing =
     Math.hypot(pointerDx, pointerDy) > 1e-3 ? Math.atan2(pointerDy, pointerDx) : prev.headAngle;
 
-  const standoffDist = (hasCardPerch ? 22 : 34) * scale * (1 - effectiveOrbitBlend);
-  const approachFactor = clamp((distToGoal - standoffDist) / (190 * scale), 0, 1);
+  const approachFactor = clamp(distToGoal / (195 * scale), 0, 1);
+  const poiseGlide = clamp(distToGoal / (26 * scale), 0.12, 1);
 
   const chaseSpeed =
-    (88 * scale + Math.pow(approachFactor, 0.72) * 560 * scale) * (1 + dashFactor * 0.55);
+    (88 * scale * poiseGlide + Math.pow(approachFactor, 0.72) * 560 * scale) * (1 + dashFactor * 0.55);
   const orbitSpeed = Math.hypot(
     -Math.sin(orbitAngle) * orbitRadiusX * (hasCardPerch ? 1.48 : 1.78),
     Math.cos(orbitAngle) * orbitRadiusY * (hasCardPerch ? 1.48 : 1.78)
@@ -408,7 +466,7 @@ export function stepDragonKinematics(
     Math.atan2(Math.cos(orbitAngle) * orbitRadiusY, -Math.sin(orbitAngle) * orbitRadiusX)
   );
   const targetSteerAngle =
-    effectiveOrbitBlend > 0.35
+    effectiveOrbitBlend > 0.05
       ? lerpAngle(steerGoalBearing, orbitalTangent, effectiveOrbitBlend * 0.72)
       : steerGoalBearing;
   const desiredHeading = normalizeAngle(targetSteerAngle + slitherWeave);
@@ -481,7 +539,7 @@ export function stepDragonKinematics(
 
   const neckForward = Math.atan2(nodes[0].y - nodes[3].y, nodes[0].x - nodes[3].x);
   const desiredFaceOffset = normalizeAngle(directPointerBearing - neckForward);
-  const clampedFaceAngle = normalizeAngle(neckForward + clamp(desiredFaceOffset, -1.16, 1.16));
+  const clampedFaceAngle = normalizeAngle(neckForward + clamp(desiredFaceOffset, -1.36, 1.36));
   const headTargetAngle = target.active ? clampedFaceAngle : newHeadAngle;
   const headRenderAngle = lerpAngle(prev.headRenderAngle, headTargetAngle, dt * (16.5 + dashFactor * 6));
 
@@ -514,7 +572,22 @@ export function stepDragonKinematics(
   const wingFlexVelocity = prev.wingFlexVelocity + accel * dt;
   const wingFlex = prev.wingFlex + wingFlexVelocity * dt;
 
-  // Step & shed glowing crimson aura sparks drifting outward into the portfolio UI
+  // Dynamic roaring jaw opening (expands on breath charge, blast, and high-speed strikes)
+  const targetJaw = clamp(
+    0.34 + nextCharge * 0.56 + (breathStreamSec > 0 ? 0.62 : 0) + dashFactor * 0.32 + approachFactor * 0.14,
+    0.25,
+    1.0
+  );
+  const jawOpen = prev.jawOpen + (targetJaw - prev.jawOpen) * clamp(dt * 11, 0, 1);
+
+  // Track glowing crimson eye-glint ribbon trail
+  const eyeWorldX =
+    newHead.x + Math.cos(headRenderAngle) * 23 * scale - Math.sin(headRenderAngle) * (-4 * dorsalFlip * scale);
+  const eyeWorldY =
+    newHead.y + Math.sin(headRenderAngle) * 23 * scale + Math.cos(headRenderAngle) * (-4 * dorsalFlip * scale);
+  const eyeTrail = [{ x: eyeWorldX, y: eyeWorldY }, ...prev.eyeTrail].slice(0, 10);
+
+  // Ambient crimson embers + breath flame burst particles
   const embers: AuraEmber[] = [];
   for (const em of prev.embers) {
     const nextAge = em.ageSec + dt;
@@ -528,25 +601,67 @@ export function stepDragonKinematics(
     }
   }
 
-  let emberSpawnCarry = prev.emberSpawnCarry + dt * (14 + dashFactor * 26 + approachFactor * 10);
+  let emberSpawnCarry =
+    prev.emberSpawnCarry + dt * (16 + dashFactor * 28 + approachFactor * 12 + nextCharge * 18);
   let spawnSeed = Math.floor(elapsedSeconds * 1000) + nodes.length;
-  while (emberSpawnCarry >= 1 && embers.length < 36) {
+  while (emberSpawnCarry >= 1 && embers.length < 44) {
     emberSpawnCarry -= 1;
     spawnSeed = (spawnSeed * 1664525 + 1013904223) >>> 0;
     const u0 = (spawnSeed & 0xffff) / 65536;
     const nodeIdx = Math.min(DRAGON_SEGMENT_COUNT - 1, Math.floor(u0 * DRAGON_SEGMENT_COUNT));
     const emitter = nodes[nodeIdx];
     const spreadAng = ((spawnSeed >>> 16) / 65536) * Math.PI * 2;
-    const driftSpeed = (32 + (u0 * 65 + dashFactor * 80)) * scale;
+    const driftSpeed = (34 + (u0 * 72 + dashFactor * 85)) * scale;
     embers.push({
-      x: emitter.x + Math.cos(spreadAng) * 14 * scale,
-      y: emitter.y + Math.sin(spreadAng) * 14 * scale,
+      x: emitter.x + Math.cos(spreadAng) * 16 * scale,
+      y: emitter.y + Math.sin(spreadAng) * 16 * scale,
       vx: Math.cos(spreadAng) * driftSpeed,
       vy: Math.sin(spreadAng) * driftSpeed,
       ageSec: 0,
-      lifeSec: 0.9 + u0 * 1.1,
-      size: (1.2 + u0 * 2.1) * scale,
+      lifeSec: 0.9 + u0 * 1.15,
+      size: (1.2 + u0 * 2.2) * scale,
     });
+  }
+
+  // Step & emit roaring Crimson Dragon Breath stream particles
+  const breathParticles: BreathParticle[] = [];
+  for (const bp of prev.breathParticles) {
+    const nextAge = bp.ageSec + dt;
+    if (nextAge < bp.lifeSec) {
+      const turb = Math.sin(elapsedSeconds * 14 + bp.ageSec * 12) * 38 * scale * dt;
+      breathParticles.push({
+        ...bp,
+        x: bp.x + bp.vx * dt,
+        y: bp.y + bp.vy * dt + turb,
+        vx: bp.vx * Math.exp(-dt * 1.4),
+        vy: bp.vy * Math.exp(-dt * 1.4),
+        ageSec: nextAge,
+      });
+    }
+  }
+
+  if (breathStreamSec > 0) {
+    const snoutOriginX = newHead.x + Math.cos(headRenderAngle) * 52 * scale;
+    const snoutOriginY = newHead.y + Math.sin(headRenderAngle) * 52 * scale;
+    const emitCount = hasNewBreathBurst || releasedStrongCharge ? 18 : 4;
+    for (let k = 0; k < emitCount && breathParticles.length < 72; k++) {
+      spawnSeed = (spawnSeed * 1664525 + 1013904223) >>> 0;
+      const u1 = (spawnSeed & 0xffff) / 65536;
+      const u2 = ((spawnSeed >>> 16) & 0xffff) / 65536;
+      const cone = (u1 - 0.5) * 0.44;
+      const shotSpeed = (390 + u2 * 340) * scale;
+      const ang = headRenderAngle + cone;
+      breathParticles.push({
+        x: snoutOriginX,
+        y: snoutOriginY,
+        vx: Math.cos(ang) * shotSpeed,
+        vy: Math.sin(ang) * shotSpeed,
+        ageSec: 0,
+        lifeSec: 0.38 + u2 * 0.36,
+        size: (3.2 + u1 * 7.5) * scale,
+        heat: 0.5 + u2 * 0.5,
+      });
+    }
   }
 
   return {
@@ -574,33 +689,36 @@ export function stepDragonKinematics(
     highlightBoost,
     embers,
     emberSpawnCarry,
+    chargeLevel: nextCharge,
+    jawOpen,
+    breathParticles,
+    lastBreathSeq,
+    breathStreamSec,
+    eyeTrail,
   };
 }
 
 /**
- * Muscular serpentine Eastern wyrm half-width along spine u in [0, 1].
+ * Rich muscular serpentine spine profile matching the iconic coiled Eastern wyrm.
  */
 export function getSpineHalfWidth(u: number, scale: number): number {
   if (u <= 0.14) {
     const t = u / 0.14;
-    return (5.4 - Math.sin(t * Math.PI) * 0.5 + t * 2.2) * scale;
+    return (6.2 - Math.sin(t * Math.PI) * 0.5 + t * 2.8) * scale;
   }
-  if (u <= 0.45) {
-    const t = (u - 0.14) / 0.31;
+  if (u <= 0.46) {
+    const t = (u - 0.14) / 0.32;
     const smooth = t * t * (3 - 2 * t);
-    return (7.1 + smooth * 7.2) * scale;
+    return (8.5 + smooth * 8.2) * scale;
   }
-  if (u <= 0.78) {
-    const t = (u - 0.45) / 0.33;
-    return (14.3 - t * 6.8) * scale;
+  if (u <= 0.80) {
+    const t = (u - 0.46) / 0.34;
+    return (16.7 - t * 8.4) * scale;
   }
-  const t = clamp((u - 0.78) / 0.22, 0, 1);
-  return Math.max(0, (1 - Math.pow(t, 0.85)) * 7.5 * scale);
+  const t = clamp((u - 0.80) / 0.20, 0, 1);
+  return Math.max(0, (1 - Math.pow(t, 0.85)) * 8.3 * scale);
 }
 
-/**
- * Preserved analytical silhouette outlines for compatibility and unit validation.
- */
 export function computeSpineRibbonOutline(state: DragonState): SpineRibbonOutline {
   const { nodes, scale, wavePhase } = state;
   const count = nodes.length;
@@ -667,7 +785,7 @@ export function computeSpineRibbonOutline(state: DragonState): SpineRibbonOutlin
     const ny = tx / len;
 
     const f = j / Math.max(1, forkCenters.length - 1);
-    const hw = Math.max(0, (1 - Math.pow(f, 0.85)) * 3.8 * scale);
+    const hw = Math.max(0, (1 - Math.pow(f, 0.85)) * 4.0 * scale);
     forkLeftEdge.push({ x: forkCenters[j].x + nx * hw, y: forkCenters[j].y + ny * hw });
     forkRightEdge.push({ x: forkCenters[j].x - nx * hw, y: forkCenters[j].y - ny * hw });
   }
@@ -676,10 +794,11 @@ export function computeSpineRibbonOutline(state: DragonState): SpineRibbonOutlin
 }
 
 export function computeHeadGeometry(state: DragonState): HeadGeometryWorld {
-  const { nodes, headRenderAngle, dorsalFlip, scale } = state;
+  const { nodes, headRenderAngle, dorsalFlip, scale, jawOpen } = state;
   const origin = nodes[0];
   const cos = Math.cos(headRenderAngle);
   const sin = Math.sin(headRenderAngle);
+  const jawDrop = jawOpen * 5.2;
 
   const toWorld = (lx: number, ly: number): Vec2 => {
     const scaledX = lx * scale;
@@ -690,29 +809,28 @@ export function computeHeadGeometry(state: DragonState): HeadGeometryWorld {
     };
   };
 
-  // Sculpted fierce Eastern wyrm crown, roaring jaws & sharp snout horn
   const localOuter: Array<[number, number]> = [
     [-4, -6],
-    [-26, -24], // swept primary ivory antler
-    [-10, -14],
-    [-16, -20], // secondary mane plume horn
-    [2, -12],
-    [20, -11], // fierce brow crest
-    [42, -5.5], // upper nasal ridge
-    [49, -10.5], // sharp nose horn spike
-    [54, -2.5], // upper jaw tip
-    [36, 0.8], // snarling open mouth roof
-    [49, 7.2], // lower jaw fang tip
-    [30, 9.8], // angular jaw chin
-    [12, 13.5], // swept cheek/beard tuft
+    [-28, -26],
+    [-11, -15],
+    [-18, -22],
+    [2, -13],
+    [20, -12],
+    [43, -6],
+    [51, -11.5],
+    [56, -2.5],
+    [35, 1.0],
+    [49, 5.5 + jawDrop],
+    [29, 8.2 + jawDrop * 0.7],
+    [12, 13.5],
     [18, 7.5],
     [-4, 6.5],
   ];
 
   const localEye: Array<[number, number]> = [
     [18, -6.5],
-    [30, -4.5],
-    [24, -1.8],
+    [31, -4.5],
+    [24.5, -1.6],
     [19, -3.5],
   ];
 
@@ -746,8 +864,8 @@ export function computeNeckSpines(state: DragonState): Array<[Vec2, Vec2, Vec2]>
 
     const u = idx / (nodes.length - 1);
     const dorsalOffset = Math.max(3.0, getSpineHalfWidth(u, scale) * 0.9);
-    const spikeHeight = (12.0 - k * 1.1) * scale;
-    const baseHalf = (4.6 - k * 0.3) * scale;
+    const spikeHeight = (12.5 - k * 1.1) * scale;
+    const baseHalf = (4.8 - k * 0.3) * scale;
 
     const baseCenterX = pCurr.x + dx * dorsalOffset;
     const baseCenterY = pCurr.y + dy * dorsalOffset;
@@ -769,7 +887,6 @@ export function computeWingBlades(state: DragonState): {
   shoulderStrut: Vec2[];
   blades: WingBladeShape[];
 } {
-  // Keeps structural helper parity: maps upper feathered mane crests sweeping backward
   const { nodes, dorsalFlip, scale, wingFlex } = state;
   const sIdx = Math.min(DRAGON_SHOULDER_INDEX, nodes.length - 4);
   const pShoulder = nodes[sIdx];
@@ -800,7 +917,7 @@ export function computeWingBlades(state: DragonState): {
       y: rootAnchor.y + (wingPeak.y - rootAnchor.y) * Math.max(0, t - 0.22),
     };
     const dir = normalizeAngle(wingAxisAngle + side * (Math.PI * (0.85 + idx * 0.08)) + wingFlex * 0.2);
-    const len = (65 - idx * 8) * scale;
+    const len = (68 - idx * 8) * scale;
     const tip = { x: rootTop.x + Math.cos(dir) * len, y: rootTop.y + Math.sin(dir) * len };
     return {
       rootTop,
@@ -815,8 +932,8 @@ export function computeWingBlades(state: DragonState): {
 }
 
 /**
- * Generates dark ink tendrils edged in fiery crimson swirling off the dragon's flanks
- * out across the negative space behind portfolio panels.
+ * Generates multi-forked swirling dark-flame ribbons rimmed in crimson wrapping around
+ * and sweeping dramatically outward across the viewport background.
  */
 export function computeAuraTendrils(
   state: DragonState,
@@ -824,12 +941,14 @@ export function computeAuraTendrils(
 ): AuraTendrilRibbon[] {
   const { nodes3D, scale, wavePhase, highlightBoost } = state;
   const anchors = [
-    { idx: 4, dirSign: -1, baseAng: -0.95, len: 165, curl: 1.35 },
-    { idx: 9, dirSign: 1, baseAng: 0.75, len: 185, curl: -1.45 },
-    { idx: 15, dirSign: -1, baseAng: -0.65, len: 210, curl: 1.55 },
-    { idx: 21, dirSign: 1, baseAng: 0.55, len: 195, curl: -1.35 },
-    { idx: 27, dirSign: -1, baseAng: -0.45, len: 175, curl: 1.25 },
-    { idx: 33, dirSign: 1, baseAng: 0.30, len: 150, curl: -1.10 },
+    { idx: 3, dirSign: -1, baseAng: -1.15, len: 215, curl: 1.55 },
+    { idx: 7, dirSign: 1, baseAng: 0.92, len: 245, curl: -1.65 },
+    { idx: 12, dirSign: -1, baseAng: -0.78, len: 270, curl: 1.72 },
+    { idx: 17, dirSign: 1, baseAng: 0.72, len: 255, curl: -1.55 },
+    { idx: 22, dirSign: -1, baseAng: -0.62, len: 235, curl: 1.45 },
+    { idx: 28, dirSign: 1, baseAng: 0.48, len: 220, curl: -1.30 },
+    { idx: 33, dirSign: -1, baseAng: -0.35, len: 185, curl: 1.15 },
+    { idx: 36, dirSign: 1, baseAng: 0.18, len: 165, curl: -0.95 },
   ];
 
   const tendrils: AuraTendrilRibbon[] = [];
@@ -841,27 +960,38 @@ export function computeAuraTendrils(
     const pPrev = nodes3D[Math.max(0, idx - 1)];
     const segAng = Math.atan2(p.y - pPrev.y, p.x - pPrev.x);
 
-    const sway = Math.sin(wavePhase * 0.65 + elapsedSec * 1.4 + a * 1.1) * 0.34;
+    const sway = Math.sin(wavePhase * 0.65 + elapsedSec * 1.4 + a * 1.1) * 0.36;
     const startAng = normalizeAngle(segAng + spec.baseAng + sway);
-    const len = spec.len * scale * (1 + highlightBoost * 0.22);
+    const len = spec.len * scale * (1 + highlightBoost * 0.24);
 
     const p0: Vec2 = { x: p.x, y: p.y };
     const pMid: Vec2 = {
       x: p.x + Math.cos(startAng) * len * 0.48,
       y: p.y + Math.sin(startAng) * len * 0.48,
     };
-    const endAng = normalizeAngle(startAng + spec.curl * 0.85 + sway * 0.6);
+    const endAng = normalizeAngle(startAng + spec.curl * 0.88 + sway * 0.6);
     const pEnd: Vec2 = {
-      x: pMid.x + Math.cos(endAng) * len * 0.65,
-      y: pMid.y + Math.sin(endAng) * len * 0.65,
+      x: pMid.x + Math.cos(endAng) * len * 0.68,
+      y: pMid.y + Math.sin(endAng) * len * 0.68,
     };
 
-    const thick = (15 + (a % 2) * 5) * scale;
+    const thick = (20 + (a % 3) * 5) * scale;
     const normAng = startAng + spec.dirSign * Math.PI * 0.5;
     const side0: Vec2 = { x: p0.x + Math.cos(normAng) * thick, y: p0.y + Math.sin(normAng) * thick };
     const sideMid: Vec2 = {
-      x: pMid.x + Math.cos(normAng + spec.curl * 0.4) * thick * 0.55,
-      y: pMid.y + Math.sin(normAng + spec.curl * 0.4) * thick * 0.55,
+      x: pMid.x + Math.cos(normAng + spec.curl * 0.42) * thick * 0.58,
+      y: pMid.y + Math.sin(normAng + spec.curl * 0.42) * thick * 0.58,
+    };
+
+    // Secondary jagged flame fork branching mid-tendril
+    const forkAng = normalizeAngle(endAng - spec.curl * 0.52);
+    const forkCtrl: Vec2 = {
+      x: pMid.x + Math.cos(forkAng) * len * 0.25,
+      y: pMid.y + Math.sin(forkAng) * len * 0.25,
+    };
+    const forkTip: Vec2 = {
+      x: pMid.x + Math.cos(forkAng + sway * 0.4) * len * 0.52,
+      y: pMid.y + Math.sin(forkAng + sway * 0.4) * len * 0.52,
     };
 
     tendrils.push({
@@ -870,6 +1000,8 @@ export function computeAuraTendrils(
       sidePts: [side0, sideMid],
       avgZ: p.z + (a % 2 === 0 ? -18 : 14) * scale,
       widthScale: scale,
+      forkTip,
+      forkCtrl,
     });
   }
 
@@ -877,20 +1009,18 @@ export function computeAuraTendrils(
 }
 
 /**
- * Generates the Z-sorted 3D faceted Feathered White Eastern Wyrm mesh:
- * gleaming alabaster layered flame-plume spines & flanks, snarling horned skull,
- * fiery glowing crimson eyes, and tapering plumed serpentine tail.
+ * Generates Z-sorted 3D faceted wyrm geometry for testing and analytical shading,
+ * paired cleanly with the silky painterly Bezier plume renderer in DragonBackground.
  */
 export function computeProjectedDragonFacets(
   state: DragonState,
   viewport: ViewportSize
 ): ProjectedFacet3D[] {
-  const { nodes3D, scale, dorsalFlip, headRenderAngle, rollAngle, wavePhase } = state;
+  const { nodes3D, scale, dorsalFlip, headRenderAngle, rollAngle, wavePhase, jawOpen } = state;
   const cx = viewport.width * 0.5;
   const cy = viewport.height * 0.5;
   const focalLength = 980;
 
-  // Dramatic lunar / crimson rim lighting illuminating white plume layers
   const lightDir = normalize3({ x: -0.32, y: -0.74, z: 0.59 });
   const halfVec = normalize3(add3(lightDir, { x: 0, y: 0, z: 1 }));
 
@@ -937,18 +1067,8 @@ export function computeProjectedDragonFacets(
   };
 
   const count = nodes3D.length;
-  const rings: Array<{
-    pos: Vec3;
-    tang: Vec3;
-    dorsalAxis: Vec3;
-    sideAxis: Vec3;
-    dorsal: Vec3;
-    belly: Vec3;
-    right: Vec3;
-    left: Vec3;
-    hw: number;
-  }> = [];
   const side = -dorsalFlip;
+  const rings: Array<{ dorsal: Vec3; belly: Vec3; right: Vec3; left: Vec3; hw: number; pos: Vec3; tang: Vec3; dorsalAxis: Vec3; sideAxis: Vec3 }> = [];
 
   for (let i = 0; i < count; i++) {
     const pPrev = nodes3D[Math.max(0, i - 1)];
@@ -982,7 +1102,6 @@ export function computeProjectedDragonFacets(
     });
   }
 
-  // 1. Sculpted 3D White Serpent Core
   for (let i = 0; i < count - 1; i++) {
     const r0 = rings[i];
     const r1 = rings[i + 1];
@@ -992,75 +1111,23 @@ export function computeProjectedDragonFacets(
     pushQuad(r0.belly, r1.belly, r1.left, r0.left, -0.12);
   }
 
-  // 2. Signature White Feathered / Furred Flame Plume Tufts radiating down ENTIRE S-body
-  // Mirrors the jagged white mane blades enveloping the chest, back & tail in the artwork
   for (let i = 2; i < count - 1; i++) {
     const u = i / (count - 1);
     const r = rings[i];
     const envelope = Math.sin(u * Math.PI * 0.96);
-    const tuftFlutter = Math.sin(wavePhase - i * 0.45) * 0.16;
-
-    // Dorsal cascading white fur plumes
     const dLen = (16 + envelope * 20) * scale * (1 - u * 0.32);
-    const dBaseSpread = Math.max(2.5, r.hw * 0.55);
-    const dRoot = add3(r.dorsal, mul3(r.tang, 2 * scale));
-    const dFront = add3(dRoot, mul3(r.tang, dBaseSpread));
-    const dBack = sub3(dRoot, mul3(r.tang, dBaseSpread * 0.85));
-    const dSideL = add3(dRoot, mul3(r.sideAxis, r.hw * 0.42));
-    const dSideR = sub3(dRoot, mul3(r.sideAxis, r.hw * 0.42));
-    const dTip = add3(
-      sub3(dRoot, mul3(r.tang, dLen * (1.1 + tuftFlutter * 0.25))),
-      mul3(r.dorsalAxis, dLen * 0.85)
-    );
-
-    pushTri(dFront, dTip, dSideL, true, 0.20);
-    pushTri(dFront, dSideR, dTip, true, 0.10);
-    pushTri(dSideL, dTip, dBack, true, 0.12);
-    pushTri(dBack, dTip, dSideR, true, -0.02);
-
-    // Flank/ventral jagged white tufts (giving lush dragon plumage around S-bends!)
-    if (i >= 4 && i % 2 === 0) {
-      const fSideSign = i % 4 === 0 ? 1 : -1;
-      const fLen = (14 + envelope * 19) * scale * (1 - u * 0.28);
-      const fRoot = i % 4 === 0 ? r.left : r.right;
-      const fOut = add3(mul3(r.sideAxis, fSideSign * 0.55), mul3(r.dorsalAxis, -0.58));
-      const fTip = add3(sub3(fRoot, mul3(r.tang, fLen * 1.15)), mul3(fOut, fLen * 0.82));
-      const fA = add3(fRoot, mul3(r.tang, r.hw * 0.48));
-      const fB = sub3(fRoot, mul3(r.tang, r.hw * 0.45));
-      const fC = add3(fRoot, mul3(r.dorsalAxis, r.hw * 0.38));
-
-      pushTri(fA, fTip, fC, true, 0.16);
-      pushTri(fC, fTip, fB, true, 0.05);
-    }
+    const dTip = add3(sub3(r.dorsal, mul3(r.tang, dLen)), mul3(r.dorsalAxis, dLen * 0.85));
+    pushTri(r.dorsal, dTip, r.left, true, 0.18);
+    pushTri(r.dorsal, r.right, dTip, true, 0.10);
   }
 
-  // 3. Exploding Plumed Serpentine Tail Fin (split multi-frond tail sweep)
-  const tailBase = rings[count - 5];
-  const tailTip = nodes3D[count - 1];
-  const tailDir = normalize3(sub3(tailTip, tailBase.pos));
-  for (let f = -2; f <= 2; f++) {
-    const spreadAng = f * 0.22 + Math.sin(wavePhase * 0.9 + f) * 0.08;
-    const plumeLen = (48 - Math.abs(f) * 9) * scale;
-    const tAnchor = tailBase.pos;
-    const pDir = {
-      x: tailDir.x * Math.cos(spreadAng) - tailDir.y * Math.sin(spreadAng),
-      y: tailDir.x * Math.sin(spreadAng) + tailDir.y * Math.cos(spreadAng),
-      z: tailDir.z + f * 0.14,
-    };
-    const frondTip = add3(tAnchor, mul3(normalize3(pDir), plumeLen));
-    const fSide = add3(tAnchor, mul3(tailBase.sideAxis, 3.2 * scale));
-    const fDor = add3(tAnchor, mul3(tailBase.dorsalAxis, 3.6 * scale));
-    pushTri(fDor, frondTip, fSide, true, 0.22 - Math.abs(f) * 0.04);
-    pushTri(fSide, frondTip, tailBase.belly, true, 0.06);
-  }
-
-  // 4. Sculpted Fierce White Wyrm Head + Twin Ivory Horns + Snarling Jaw + Glowing Crimson Eye
   const origin3 = nodes3D[0];
   const cosH = Math.cos(headRenderAngle);
   const sinH = Math.sin(headRenderAngle);
   const headBank = rollAngle * 0.82;
   const cosR = Math.cos(headBank);
   const sinR = Math.sin(headBank);
+  const jawDrop = jawOpen * 5.2;
 
   const hWorld = (lx: number, ly: number, lz: number): Vec3 => {
     const sx = lx * scale;
@@ -1075,98 +1142,37 @@ export function computeProjectedDragonFacets(
     };
   };
 
-  // Sculpted Skull Frame
   const neckT = hWorld(-4, -6, 0);
-  const neckB = hWorld(-4, 6.2, 0);
-  const neckL = hWorld(-4, 0, 5.5);
-  const neckR = hWorld(-4, 0, -5.5);
-
   const browPeak = hWorld(20, -11.5, 0);
   const cheekL = hWorld(14, -2, 8.2);
   const cheekR = hWorld(14, -2, -8.2);
-
-  // Swept-back fierce twin antler crown horns + feathered mane spurs
-  const antlerMainL = hWorld(-30, -28, 7.5);
-  const antlerMainR = hWorld(-30, -28, -7.5);
-  const antlerSpurL = hWorld(-18, -21, 10.5);
-  const antlerSpurR = hWorld(-18, -21, -10.5);
-  const crestMid = hWorld(2, -13, 0);
-
-  // Mane flare plumes behind cheek
-  const cheekPlumeL = hWorld(-16, 4, 11);
-  const cheekPlumeR = hWorld(-16, 4, -11);
-
-  // Upper snarling muzzle & upturned dragon nose horn
-  const snoutTop = hWorld(42, -5.8, 0);
-  const noseHorn = hWorld(50, -11.8, 0);
-  const upperSnoutL = hWorld(45, -1.5, 4.2);
-  const upperSnoutR = hWorld(45, -1.5, -4.2);
   const upperTip = hWorld(55.5, -2.5, 0);
+  const lowerTip = hWorld(49.5, 6.0 + jawDrop, 0);
+  const jawHinge = hWorld(14, 5.5, 0);
   const mouthRoof = hWorld(32, 0.8, 0);
 
-  // Roaring open lower jaw + sharp fang tip + chin beard spikes
-  const jawHinge = hWorld(14, 5.5, 0);
-  const lowerJawL = hWorld(32, 7.2, 3.6);
-  const lowerJawR = hWorld(32, 7.2, -3.6);
-  const lowerTip = hWorld(49.5, 8.2, 0);
-  const chinSpike1 = hWorld(22, 13.5, 2.2);
-  const chinSpike2 = hWorld(6, 15.2, 0);
-
-  // Cranium + cheek planes
-  pushTri(neckT, neckL, cheekL, true, 0.14);
-  pushTri(neckT, cheekL, browPeak, true, 0.20);
-  pushTri(neckT, browPeak, cheekR, true, 0.08);
-  pushTri(neckT, cheekR, neckR, true, -0.04);
-
-  // Primary & secondary swept ivory horns
-  pushTri(crestMid, antlerMainL, cheekL, true, 0.25);
-  pushTri(crestMid, cheekR, antlerMainR, true, 0.14);
-  pushTri(browPeak, antlerSpurL, cheekL, true, 0.22);
-  pushTri(browPeak, cheekR, antlerSpurR, true, 0.10);
-
-  // Sweeping cheek plume flare
-  pushTri(cheekL, cheekPlumeL, neckL, true, 0.18);
-  pushTri(cheekR, neckR, cheekPlumeR, true, 0.05);
-
-  // Snout ridge & nose horn
-  pushQuad(browPeak, snoutTop, upperSnoutL, cheekL, 0.22);
-  pushQuad(browPeak, cheekR, upperSnoutR, snoutTop, 0.08);
-  pushTri(snoutTop, noseHorn, upperTip, true, 0.26);
-  pushTri(snoutTop, upperTip, upperSnoutL, true, 0.18);
-  pushTri(snoutTop, upperSnoutR, upperTip, true, 0.06);
-
-  // Snarling dark roaring mouth cavity (deep contrasting obsidian recess between jaws!)
+  pushTri(neckT, browPeak, cheekL, true, 0.20);
+  pushTri(neckT, cheekR, browPeak, true, 0.10);
+  pushTri(browPeak, upperTip, cheekL, true, 0.22);
+  pushTri(browPeak, cheekR, upperTip, true, 0.08);
   pushTri(jawHinge, mouthRoof, lowerTip, true, 0, 'mouthInterior', -0.4);
-  pushTri(mouthRoof, upperTip, lowerTip, true, 0, 'mouthInterior', -0.4);
+  pushTri(jawHinge, lowerTip, cheekL, true, 0.14);
 
-  // Open lower mandible & spiky white chin beard
-  pushQuad(cheekL, upperSnoutL, mouthRoof, jawHinge, 0.04);
-  pushQuad(cheekR, jawHinge, mouthRoof, upperSnoutR, -0.06);
-  pushTri(jawHinge, lowerJawL, lowerTip, true, 0.14);
-  pushTri(jawHinge, lowerTip, lowerJawR, true, 0.02);
-  pushTri(neckL, chinSpike1, lowerJawL, true, 0.16);
-  pushTri(neckL, chinSpike2, chinSpike1, true, 0.12);
-  pushTri(neckB, neckR, chinSpike2, true, -0.02);
-
-  // Fierce glowing CRIMSON-RED PREDATORY EYES on visible skull cheeks
   const addCrimsonEye = (zSide: number) => {
     const e0 = hWorld(18.5, -6.4, zSide);
     const e1 = hWorld(31.5, -4.4, zSide * 0.78);
     const e2 = hWorld(24.5, -1.6, zSide * 0.90);
     const e3 = hWorld(19.0, -3.6, zSide);
     const avgZ = (e0.z + e1.z + e2.z + e3.z) / 4;
-    if (zSide * Math.cos(headBank) >= -0.35 || avgZ >= origin3.z) {
-      facets.push({
-        pts: [project(e0), project(e1), project(e2), project(e3)],
-        avgZ: avgZ + 1.2,
-        shade: 1,
-        tone: 'crimsonEye',
-        isRecessedEye: true,
-      });
-    }
+    facets.push({
+      pts: [project(e0), project(e1), project(e2), project(e3)],
+      avgZ: avgZ + 1.2 + Math.sin(wavePhase) * 0.01,
+      shade: 1,
+      tone: 'crimsonEye',
+      isRecessedEye: true,
+    });
   };
   addCrimsonEye(7.4);
-  addCrimsonEye(-7.4);
 
   facets.sort((a, b) => a.avgZ - b.avgZ);
   return facets;

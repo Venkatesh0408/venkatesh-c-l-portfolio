@@ -11,6 +11,7 @@ import {
   VolumeX,
   Pause,
   Play,
+  Flame,
   X,
 } from 'lucide-react';
 import { PORTFOLIO_SECTIONS } from '../../utils/portfolioHelpers';
@@ -39,6 +40,7 @@ interface CommandPaletteModalProps {
   onToggleSound: () => void;
   dragonCalmMode: boolean;
   onToggleDragonCalm: () => void;
+  onTriggerDragonBreath?: () => void;
 }
 
 export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
@@ -52,6 +54,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   onToggleSound,
   dragonCalmMode,
   onToggleDragonCalm,
+  onTriggerDragonBreath,
 }) => {
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -162,6 +165,19 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
 
     const controlItems: CommandPaletteAction[] = [
       {
+        id: 'ctrl-breath',
+        group: 'Controls',
+        label: 'Unleash Dragon Crimson Breath',
+        hint: 'Key B',
+        keywords: 'dragon crimson breath fire flame charge blast aura',
+        icon: <Flame className="w-3.5 h-3.5 text-red-500" />,
+        run: () => {
+          playSuccessChime();
+          onTriggerDragonBreath?.();
+          onClose();
+        },
+      },
+      {
         id: 'ctrl-calm',
         group: 'Controls',
         label: dragonCalmMode ? 'Resume 3D Dragon Active Pursuit' : 'Enable Calm Pose Mode (Freeze 3D Dragon)',
@@ -196,6 +212,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
     onOpenProjectReport,
     onToggleDragonCalm,
     onToggleSound,
+    onTriggerDragonBreath,
     onViewResume,
     soundEnabled,
   ]);
@@ -260,7 +277,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Type a command: sim, report, resume, calm, sound, projects..."
+              placeholder="Type a command: breath, sim, report, resume, calm, sound..."
               className="w-full bg-transparent text-xs sm:text-sm text-white placeholder-neutral-500 focus:outline-none"
             />
           </div>
@@ -327,7 +344,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         {/* Footer Key Hints */}
         <div className="px-4 py-2.5 border-t border-neutral-800 bg-black/50 flex items-center justify-between text-[10px] text-neutral-500">
           <span>↑↓ Navigate • Enter Run • Esc Close</span>
-          <span>Shortcuts: Ctrl+K Palette • J / K Sections</span>
+          <span>Ctrl+K Palette • J/K Sections • B / Hold: Breath</span>
         </div>
       </div>
     </div>
