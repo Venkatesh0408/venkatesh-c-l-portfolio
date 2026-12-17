@@ -14,12 +14,14 @@ import {
   ASSEMBLY_SLOTS,
   SECTION_BUILD_ORDER,
   SECTION_DURATIONS_MS,
+  SECTION_PLAYBACK_RATES,
   TOTAL_BUILD_DURATION_MS,
   computeCursorPose,
   getSlotStage,
   getSlotMoveProgress,
   getRealisticTypeCount,
   getSlotsForSection,
+  getSectionPlaybackRate,
   getActiveTickerLogs,
   getInitialBuildState,
   type ElementRect,
@@ -140,15 +142,17 @@ describe('portfolio data & asset integrity', () => {
     );
   });
 
-  it('keeps Submersible Micro Robot specs concise with zero pH Technical Note', () => {
-    const submersible = projectsData.find((p) => p.id === 'submersible-micro-robot');
-    assert.ok(submersible, 'Submersible Micro Robot project missing');
-    assert.equal(submersible.verifiedNote, undefined, 'Technical Note (pH disclaimer) must be removed');
-    assert.ok(submersible.points.length <= 4, `Expected concise specs (<=4 points), got ${submersible.points.length}`);
-    assert.ok(
-      submersible.points.some((pt) => /ESP8266.*ESP32-CAM.*L298N/i.test(pt)),
-      'Core propulsion & vision hardware specs must be preserved'
-    );
+  it('keeps Submersible Micro Robot concise & technical without pH disclaimer note', () => {
+    const flagship = projectsData.find((p) => p.id === 'submersible-micro-robot');
+    assert.ok(flagship, 'Flagship Submersible Micro Robot missing');
+    assert.equal(flagship.verifiedNote, undefined, 'pH technical disclaimer note must remain removed');
+    assert.ok(flagship.points.length <= 4, `Expected concise specs (<=4 lines), got ${flagship.points.length}`);
+    const joined = flagship.points.join(' ');
+    for (const token of ['ESP8266', 'ESP32-CAM', 'L298N', 'KSCST 50th SPP', 'ICRRCE26009']) {
+      assert.ok(joined.includes(token), `Missing condensed technical detail: ${token}`);
+    }
+    assert.ok(!/does not use a pH sensor/i.test(joined), 'pH disclaimer must not appear in bullets');
+
     for (const project of projectsData) {
       if (!project.verifiedNote) continue;
       assert.ok(
@@ -394,6 +398,18 @@ describe('10-agent multi-section precision timeline & clean blueprint removal', 
     );
     assert.ok(!overlaySource.includes('10 AGENTS BUILDING'), 'Top "10 AGENTS BUILDING" bar must remain removed');
     assert.ok(!overlaySource.includes('top-20'), 'Top-center HUD banner must not obstruct Hero/Navbar');
+
+    // Verify calm, uniform playback speeds across initial load and all sections
+    assert.ok(SECTION_PLAYBACK_RATES.hero <= 0.7, 'Hero playback rate must stay calm on initial tab load');
+    for (const sectionId of SECTION_BUILD_ORDER) {
+      const rate = getSectionPlaybackRate(sectionId);
+      const realDurationMs = SECTION_DURATIONS_MS[sectionId] / rate;
+      assert.ok(rate > 0 && rate <= 0.7, `Invalid playback rate for ${sectionId}: ${rate}`);
+      assert.ok(
+        realDurationMs >= 5000,
+        `Section ${sectionId} builds too quickly (${realDurationMs.toFixed(0)}ms real duration)`
+      );
+    }
   });
 });
 

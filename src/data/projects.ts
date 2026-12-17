@@ -43,17 +43,17 @@ export const projectsData: ProjectItem[] = [
     tags: [
       "ESP8266",
       "ESP32-CAM",
-      "L298N",
-      "Flask + OpenCV + React",
-      "Solid Edge CAD",
+      "L298N Driver",
+      "Turbidity Sensor",
+      "Waterproof Hull",
       "KSCST 50th SPP",
       "ICRRCE-2026"
     ],
     points: [
-      "Hull & Role: Team Leader (RRCE B.E. Capstone 2026–2027) — 10 × 9 × 24 cm Solid Edge CAD waterproof hull for tanks, reservoirs & pipelines.",
-      "Drive & Power: ESP8266 control + ESP32-CAM MJPEG (/stream), L298N dual H-bridge, 4× R385 thrusters, 11.1 V 2200 mAh LiPo & LM2596 5 V (~45 min runtime).",
-      "Sensing & Stack: 20-sample averaged turbidity ADC (0–1023), 30 cm obstacle logic, and live Flask + OpenCV + React telemetry dashboard.",
-      "Tests & Awards: 4/4 waterproof passes (10–40 cm), 100 cm clear / 50 cm turbid range; 1st Prize Innovex 2026, KSCST 50th SPP & ICRRCE-2026 (ICRRCE26009)."
+      "Role & Hull: Team Leader (RRCE B.E. Capstone); compact 10 × 9 × 24 cm hull for water tanks, reservoirs & pipe inspection.",
+      "Power & Drive: ESP8266 control, 4× R385 DC thrusters via L298N H-bridge, 11.1 V 2200 mAh LiPo (~45 min) & LM2596 5 V buck.",
+      "Vision & Sensors: ESP32-CAM live MJPEG (/stream, 100 cm clear / 50 cm turbid), 20-sample turbidity ADC & 30 cm ultrasonic alert.",
+      "Validation & Honors: 4/4 static waterproof tests (10–40 cm, 0 leaks); KSCST 50th SPP Theme 6 & ICRRCE-2026 Paper (ICRRCE26009)."
     ],
     githubUrl: "https://github.com/Venkatesh0408",
     demoUrl: "https://submersible-micro-robot.vercel.app/",

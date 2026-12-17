@@ -15,6 +15,7 @@ import {
   SECTION_DURATIONS_MS,
   TOTAL_BUILD_DURATION_MS,
   getInitialBuildState,
+  getSectionPlaybackRate,
   getSlotTiming,
 } from '../utils/agentBuildTimeline';
 
@@ -208,9 +209,11 @@ export const AgentBuildProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     startTimeRef.current = performance.now();
     lastStateSyncRef.current = -100;
 
+    const rate = getSectionPlaybackRate(activeSectionId);
+
     const step = (now: number) => {
       if (!active) return;
-      const elapsed = Math.max(0, now - startTimeRef.current);
+      const elapsed = Math.max(0, (now - startTimeRef.current) * rate);
 
       if (elapsed - lastStateSyncRef.current >= 22 || elapsed >= durationMs) {
         lastStateSyncRef.current = elapsed;
@@ -321,7 +324,8 @@ export const AgentBuildProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     const id = activeSectionRef.current;
     if (!id) return TOTAL_BUILD_DURATION_MS;
     const dur = SECTION_DURATIONS_MS[id] ?? TOTAL_BUILD_DURATION_MS;
-    return Math.min(Math.max(0, performance.now() - startTimeRef.current), dur);
+    const rate = getSectionPlaybackRate(id);
+    return Math.min(Math.max(0, (performance.now() - startTimeRef.current) * rate), dur);
   }, []);
 
   const getSectionPhase = useCallback(

@@ -57,6 +57,28 @@ export const SECTION_DURATIONS_MS: Record<BuildSectionId, number> = {
   footer: 1900,
 };
 
+/**
+ * Unifies real-time agent glide & typing speed across the initial Hero view
+ * and all subsequent scrolled sections so no section feels rushed or frantic.
+ */
+export const SECTION_PLAYBACK_RATES: Record<BuildSectionId, number> = {
+  hero: 0.62,
+  about: 0.34,
+  education: 0.34,
+  experience: 0.34,
+  projects: 0.34,
+  skills: 0.34,
+  achievements: 0.34,
+  languages: 0.34,
+  contact: 0.34,
+  footer: 0.34,
+};
+
+export function getSectionPlaybackRate(sectionId: BuildSectionId | null | undefined): number {
+  if (!sectionId) return 0.62;
+  return SECTION_PLAYBACK_RATES[sectionId] ?? 0.34;
+}
+
 export interface AgentCursorDef {
   id: string;
   code: string;
