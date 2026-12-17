@@ -43,18 +43,17 @@ export const projectsData: ProjectItem[] = [
     tags: [
       "ESP8266",
       "ESP32-CAM",
-      "L298N Driver",
-      "Turbidity Sensor",
-      "Waterproof Hull",
+      "L298N",
+      "Flask + OpenCV + React",
+      "Solid Edge CAD",
       "KSCST 50th SPP",
       "ICRRCE-2026"
     ],
     points: [
-      "Team Leader (B.E. Capstone, RRCE 2026–2027) developing a compact submersible prototype (10 × 9 × 24 cm) for safe inspection of overhead water tanks, reservoirs, and compatible sewer lines.",
-      "Integrated ESP8266 control architecture with ESP32-CAM live MJPEG (/stream) imaging, L298N dual H-bridge driver, and four R385 DC motors with propellers powered by an 11.1 V 2200 mAh LiPo battery via LM2596 5 V regulation.",
-      "Implemented analog turbidity sensing (0–1023, 20-sample averaging) for water-clarity estimation and ultrasonic obstacle detection logic (30 cm threshold; standard HC-SR04 limitation underwater noted for dedicated marine transducer upgrade).",
-      "Validated 4/4 static waterproofing tests across 10–40 cm immersion depth (5–10 min, zero moisture ingress), 100 cm clear-water image capture (50 cm turbid/low light), and ~45 min battery runtime.",
-      "Submitted to KSCST 50th Series Student Project Programme (Theme 6) and accepted as a Regular Paper (ID: ICRRCE26009) at the 2nd International Conference ICRRCE-2026."
+      "Hull & Role: Team Leader (RRCE B.E. Capstone 2026–2027) — 10 × 9 × 24 cm Solid Edge CAD waterproof hull for tanks, reservoirs & pipelines.",
+      "Drive & Power: ESP8266 control + ESP32-CAM MJPEG (/stream), L298N dual H-bridge, 4× R385 thrusters, 11.1 V 2200 mAh LiPo & LM2596 5 V (~45 min runtime).",
+      "Sensing & Stack: 20-sample averaged turbidity ADC (0–1023), 30 cm obstacle logic, and live Flask + OpenCV + React telemetry dashboard.",
+      "Tests & Awards: 4/4 waterproof passes (10–40 cm), 100 cm clear / 50 cm turbid range; 1st Prize Innovex 2026, KSCST 50th SPP & ICRRCE-2026 (ICRRCE26009)."
     ],
     githubUrl: "https://github.com/Venkatesh0408",
     demoUrl: "https://submersible-micro-robot.vercel.app/",
@@ -72,8 +71,7 @@ export const projectsData: ProjectItem[] = [
       { url: "/assets/test1.png", caption: "Physical Tank Submersion & Buoyancy Testing" },
       { url: "/assets/test2.png", caption: "Electronics Assembly & Turbidity Sensor Calibration" },
       { url: "/assets/sim1.png", caption: "CAD Simulation & Chassis Layout" }
-    ],
-    verifiedNote: "Camera-based visual assessment is distinguished from measured pH; the project does not use a pH sensor."
+    ]
   },
   {
     id: "automated-fish-boat",

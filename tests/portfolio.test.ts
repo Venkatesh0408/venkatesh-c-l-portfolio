@@ -140,7 +140,15 @@ describe('portfolio data & asset integrity', () => {
     );
   });
 
-  it('prevents duplicate verifiedNote text inside project bullet points', () => {
+  it('keeps Submersible Micro Robot specs concise with zero pH Technical Note', () => {
+    const submersible = projectsData.find((p) => p.id === 'submersible-micro-robot');
+    assert.ok(submersible, 'Submersible Micro Robot project missing');
+    assert.equal(submersible.verifiedNote, undefined, 'Technical Note (pH disclaimer) must be removed');
+    assert.ok(submersible.points.length <= 4, `Expected concise specs (<=4 points), got ${submersible.points.length}`);
+    assert.ok(
+      submersible.points.some((pt) => /ESP8266.*ESP32-CAM.*L298N/i.test(pt)),
+      'Core propulsion & vision hardware specs must be preserved'
+    );
     for (const project of projectsData) {
       if (!project.verifiedNote) continue;
       assert.ok(
