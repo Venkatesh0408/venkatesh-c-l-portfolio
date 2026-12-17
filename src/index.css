@@ -20,6 +20,7 @@
     scroll-behavior: smooth;
     color-scheme: dark;
     background-color: #000000;
+    overflow-x: clip;
   }
 
   body {
@@ -68,7 +69,7 @@
   background-size: 20px 20px;
 }
 
-/* Precision Monochrome HUD Panel — sheer smoked glass energized by dragon crimson aura */
+/* Precision Monochrome HUD Panel — sheer smoked glass energized by robotics telemetry aura */
 .hud-panel,
 [data-glass-card] {
   background: rgba(8, 8, 12, 0.22);
@@ -92,7 +93,7 @@
   box-shadow: 0 16px 46px -10px rgba(239, 35, 60, 0.20), inset 0 0 18px rgba(239, 35, 60, 0.06);
 }
 
-/* Preserve effortless legibility on typography over luminous dragon & crimson aura (without shadowing white CTAs/pills) */
+/* Preserve effortless legibility on typography over ambient studio glow (without shadowing white CTAs/pills) */
 #main-content :is(h1, h2, h3, h4, p, blockquote, li, label, a, span):not(.bg-white):not(.bg-white *) {
   text-shadow: 0 1px 10px rgba(0, 0, 0, 0.96), 0 0 16px rgba(0, 0, 0, 0.85);
 }

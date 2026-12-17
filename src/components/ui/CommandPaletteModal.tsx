@@ -11,7 +11,7 @@ import {
   VolumeX,
   Pause,
   Play,
-  Flame,
+  Bot,
   X,
 } from 'lucide-react';
 import { PORTFOLIO_SECTIONS } from '../../utils/portfolioHelpers';
@@ -38,9 +38,9 @@ interface CommandPaletteModalProps {
   onLaunchRovSim: () => void;
   soundEnabled: boolean;
   onToggleSound: () => void;
-  dragonCalmMode: boolean;
-  onToggleDragonCalm: () => void;
-  onTriggerDragonBreath?: () => void;
+  robotCalmMode: boolean;
+  onToggleRobotCalm: () => void;
+  onTriggerRobotDrop?: () => void;
 }
 
 export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
@@ -52,9 +52,9 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   onLaunchRovSim,
   soundEnabled,
   onToggleSound,
-  dragonCalmMode,
-  onToggleDragonCalm,
-  onTriggerDragonBreath,
+  robotCalmMode,
+  onToggleRobotCalm,
+  onTriggerRobotDrop,
 }) => {
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -165,28 +165,34 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
 
     const controlItems: CommandPaletteAction[] = [
       {
-        id: 'ctrl-breath',
+        id: 'ctrl-drop',
         group: 'Controls',
-        label: 'Unleash Dragon Crimson Breath',
-        hint: 'Key B',
-        keywords: 'dragon crimson breath fire flame charge blast aura',
-        icon: <Flame className="w-3.5 h-3.5 text-red-500" />,
+        label: 'Drop & Spin Mini Humanoid Robot',
+        hint: 'Key R',
+        keywords: 'robot humanoid drop drag spin angry walk climb wall',
+        icon: <Bot className="w-3.5 h-3.5 text-sky-400" />,
         run: () => {
           playSuccessChime();
-          onTriggerDragonBreath?.();
+          onTriggerRobotDrop?.();
           onClose();
         },
       },
       {
         id: 'ctrl-calm',
         group: 'Controls',
-        label: dragonCalmMode ? 'Resume 3D Dragon Active Pursuit' : 'Enable Calm Pose Mode (Freeze 3D Dragon)',
-        hint: dragonCalmMode ? 'Paused' : 'Active',
-        keywords: 'dragon calm pause freeze background motion',
-        icon: dragonCalmMode ? <Play className="w-3.5 h-3.5 text-white" /> : <Pause className="w-3.5 h-3.5 text-white" />,
+        label: robotCalmMode
+          ? 'Resume Mini Robot Patrol & Wall Climb'
+          : 'Enable Calm Pose Mode (Pause Mini Robot)',
+        hint: robotCalmMode ? 'Paused' : 'Active',
+        keywords: 'robot calm pause freeze background motion',
+        icon: robotCalmMode ? (
+          <Play className="w-3.5 h-3.5 text-white" />
+        ) : (
+          <Pause className="w-3.5 h-3.5 text-white" />
+        ),
         run: () => {
           playUiTick();
-          onToggleDragonCalm();
+          onToggleRobotCalm();
           onClose();
         },
       },
@@ -205,14 +211,14 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
 
     return [...engineeringItems, ...controlItems, ...navItems];
   }, [
-    dragonCalmMode,
+    robotCalmMode,
     onClose,
     onLaunchRovSim,
     onNavigate,
     onOpenProjectReport,
-    onToggleDragonCalm,
+    onToggleRobotCalm,
     onToggleSound,
-    onTriggerDragonBreath,
+    onTriggerRobotDrop,
     onViewResume,
     soundEnabled,
   ]);
@@ -277,7 +283,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Type a command: breath, sim, report, resume, calm, sound..."
+              placeholder="Type a command: robot, drop, sim, report, resume, calm..."
               className="w-full bg-transparent text-xs sm:text-sm text-white placeholder-neutral-500 focus:outline-none"
             />
           </div>
@@ -344,7 +350,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         {/* Footer Key Hints */}
         <div className="px-4 py-2.5 border-t border-neutral-800 bg-black/50 flex items-center justify-between text-[10px] text-neutral-500">
           <span>↑↓ Navigate • Enter Run • Esc Close</span>
-          <span>Ctrl+K Palette • J/K Sections • B / Hold: Breath</span>
+          <span>Ctrl+K Palette • J/K Sections • Drag Bot / Key R: Drop</span>
         </div>
       </div>
     </div>

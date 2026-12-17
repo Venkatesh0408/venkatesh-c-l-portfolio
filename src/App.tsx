@@ -14,7 +14,7 @@ import { ModernContact } from './sections/ModernContact';
 import { ResumeViewerModal } from './components/resume/ResumeViewerModal';
 import { AgentBuildProvider } from './contexts/AgentBuildContext';
 import { AgentSwarmOverlay } from './components/agent/AgentSwarmOverlay';
-import { DragonBackground } from './components/background/DragonBackground';
+import { HumanoidRobotStage } from './components/background/HumanoidRobotStage';
 import { CommandPaletteModal } from './components/ui/CommandPaletteModal';
 import { SectionRadarRail } from './components/layout/SectionRadarRail';
 import { attachGlassSpotlightEffects } from './utils/glassSpotlight';
@@ -80,8 +80,8 @@ export function AppContent() {
   const [isResumeViewerOpen, setIsResumeViewerOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [soundEnabled, setSoundEnabledState] = useState<boolean>(() => isSoundEnabled());
-  const [dragonCalmMode, setDragonCalmMode] = useState(false);
-  const [breathBurstSeq, setBreathBurstSeq] = useState(0);
+  const [robotCalmMode, setRobotCalmMode] = useState(false);
+  const [robotDropSeq, setRobotDropSeq] = useState(0);
   const [isRovSimOpen, setIsRovSimOpen] = useState(false);
   const [openReportSignal, setOpenReportSignal] = useState(0);
 
@@ -167,8 +167,8 @@ export function AppContent() {
             Skip to content
           </a>
 
-          {/* Interactive Feathered White Wyrm & Crimson Aura Dragon Background */}
-          <DragonBackground calmMode={dragonCalmMode} breathBurstSeq={breathBurstSeq} />
+          {/* Interactive Mini Humanoid Robot Walker, Drag-Drop & Card Wall Climber */}
+          <HumanoidRobotStage calmMode={robotCalmMode} dropImpulseSeq={robotDropSeq} />
 
           {/* 10-Pointer Autonomous Build Overlay (auto-triggers on page load or refresh) */}
           <AgentSwarmOverlay />
@@ -224,11 +224,11 @@ export function AppContent() {
             }}
             soundEnabled={soundEnabled}
             onToggleSound={() => toggleSoundEnabled()}
-            dragonCalmMode={dragonCalmMode}
-            onToggleDragonCalm={() => setDragonCalmMode((c) => !c)}
-            onTriggerDragonBreath={() => {
-              setDragonCalmMode(false);
-              setBreathBurstSeq((n) => n + 1);
+            robotCalmMode={robotCalmMode}
+            onToggleRobotCalm={() => setRobotCalmMode((c) => !c)}
+            onTriggerRobotDrop={() => {
+              setRobotCalmMode(false);
+              setRobotDropSeq((n) => n + 1);
             }}
           />
 

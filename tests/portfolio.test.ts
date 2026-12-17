@@ -25,19 +25,15 @@ import {
   type ElementRect,
 } from '../src/utils/agentBuildTimeline.ts';
 import {
-  DRAGON_SEGMENT_COUNT,
-  IDLE_ORBIT_DELAY_SEC,
-  PULSE_LIFETIME_SEC,
-  createInitialDragonState,
-  stepDragonKinematics,
-  computeSpineRibbonOutline,
-  computeWingBlades,
-  computeNeckSpines,
-  computeHeadGeometry,
-  computeAuraTendrils,
-  computeProjectedDragonFacets,
-  normalizeAngle,
-} from '../src/utils/dragonKinematics.ts';
+  ANGRY_SPIN_DURATION_SEC,
+  ROBOT_MAX_HEIGHT_PX,
+  ROBOT_MIN_HEIGHT_PX,
+  computeRobotHeightPx,
+  createInitialRobotState,
+  getFloorY,
+  stepRobotKinematics,
+  type ClimbWallRect,
+} from '../src/utils/robotKinematics.ts';
 import { computeRovTelemetrySample } from '../src/utils/rovTelemetry.ts';
 import { getSkillEvidence } from '../src/utils/skillEvidence.ts';
 import { isSoundEnabled } from '../src/utils/soundEngine.ts';
@@ -389,247 +385,168 @@ describe('10-agent multi-section precision timeline & clean blueprint removal', 
   });
 });
 
-describe('dragon background kinematics & silhouette integrity', () => {
-  it('maintains fixed spine arc length and aims head cleanly toward active cursor', () => {
-    const viewport = { width: 1440, height: 900 };
-    let state = createInitialDragonState(viewport);
-    assert.equal(state.nodes.length, DRAGON_SEGMENT_COUNT);
+describe('mini humanoid robot walker, drag-drop head spin, and wall climbing', () => {
+  it('maintains 2–3 cm physical screen size across viewports and replaces all dragon files', () => {
+    const desktopHeight = computeRobotHeightPx({ width: 1440, height: 900 });
+    const mobileHeight = computeRobotHeightPx({ width: 390, height: 844 });
 
-    // Verify uniform segment distance on initial pose
-    for (let i = 1; i < state.nodes.length; i++) {
-      const dist = Math.hypot(
-        state.nodes[i].x - state.nodes[i - 1].x,
-        state.nodes[i].y - state.nodes[i - 1].y
-      );
-      assert.ok(Math.abs(dist - state.segmentLength) < 1e-6, `Segment ${i} distance drifted`);
-    }
+    assert.ok(
+      desktopHeight >= ROBOT_MIN_HEIGHT_PX && desktopHeight <= ROBOT_MAX_HEIGHT_PX,
+      `Desktop height must stay within 2–3 cm (76..112px), got ${desktopHeight}`
+    );
+    assert.ok(
+      mobileHeight >= ROBOT_MIN_HEIGHT_PX && mobileHeight <= ROBOT_MAX_HEIGHT_PX,
+      `Mobile height must stay within 2–3 cm (76..112px), got ${mobileHeight}`
+    );
 
-    // Steer toward upper-left pointer over multiple frames
-    const leftTarget = { x: 180, y: 160, active: true };
-    const startDist = Math.hypot(leftTarget.x - state.nodes[0].x, leftTarget.y - state.nodes[0].y);
-    for (let step = 0; step < 90; step++) {
-      state = stepDragonKinematics(state, leftTarget, 1 / 60, step / 60, viewport);
-    }
-    const endDist = Math.hypot(leftTarget.x - state.nodes[0].x, leftTarget.y - state.nodes[0].y);
-    assert.ok(endDist < startDist, 'Dragon head should glide closer to active pointer target');
-    assert.equal(state.dorsalFlip, -1, 'Facing left should invert dorsal flip so crests stay upward');
-
-    const bearingToTarget = Math.atan2(leftTarget.y - state.nodes[0].y, leftTarget.x - state.nodes[0].x);
-    const aimError = Math.abs(normalizeAngle(bearingToTarget - state.headRenderAngle));
-    assert.ok(aimError < 0.35, `Expected head snout to aim toward cursor, error=${aimError}`);
-
-    for (let i = 1; i < state.nodes.length; i++) {
-      const dist = Math.hypot(
-        state.nodes[i].x - state.nodes[i - 1].x,
-        state.nodes[i].y - state.nodes[i - 1].y
-      );
-      assert.ok(Math.abs(dist - state.segmentLength) < 1e-6, `Segment ${i} stretched after stepping`);
-    }
-  });
-
-  it('generates sculptural head, neck spines, 3 wing blades, and split twin tail', () => {
-    const state = createInitialDragonState({ width: 1440, height: 900 });
-    const ribbon = computeSpineRibbonOutline(state);
-    const { shoulderStrut, blades } = computeWingBlades(state);
-    const neckSpines = computeNeckSpines(state);
-    const head = computeHeadGeometry(state);
-
-    assert.equal(ribbon.leftEdge.length, DRAGON_SEGMENT_COUNT);
-    assert.equal(ribbon.rightEdge.length, DRAGON_SEGMENT_COUNT);
-    assert.ok(ribbon.forkLeftEdge.length >= 4, 'Missing secondary bifurcated tail blade');
-    assert.equal(shoulderStrut.length, 4);
-    assert.equal(blades.length, 3, 'Must preserve exact 3-blade silhouette');
-    assert.equal(neckSpines.length, 4, 'Must preserve 4 dorsal neck spines');
-    assert.ok(head.outerContour.length >= 12);
-    assert.equal(head.eyeCutout.length, 4, 'Hollow angular eye socket must remain intact');
-
-    for (const pt of [...head.outerContour, ...head.eyeCutout, ...ribbon.leftEdge, ...blades.flatMap((b) => [b.rootTop, b.ctrlTop, b.tip])]) {
-      assert.ok(Number.isFinite(pt.x) && Number.isFinite(pt.y), 'Generated geometry contains NaN/Infinity');
-    }
-  });
-
-  it('keeps section wrappers transparent above DragonBackground canvas and generates 3D feathered wyrm with crimson aura', () => {
-    const viewport = { width: 1440, height: 900 };
-    let state = createInitialDragonState(viewport);
-    const facets = computeProjectedDragonFacets(state, viewport);
-    const tendrils = computeAuraTendrils(state, 0.5);
-
-    assert.ok(facets.length >= 250, `Expected full 3D mesh facets, got ${facets.length}`);
-    assert.ok(facets.some((f) => f.tone === 'crimsonEye'), 'Feathered wyrm skull missing crimson eye facet');
-    assert.ok(tendrils.length >= 6, 'Dragon must shed swirling black/crimson aura tendrils');
-    for (let i = 1; i < facets.length; i++) {
-      assert.ok(facets[i].avgZ >= facets[i - 1].avgZ - 1e-6, '3D facets must stay sorted back-to-front');
-    }
-
-    // Step briefly and confirm aura embers emit cleanly
-    for (let s = 0; s < 15; s++) {
-      state = stepDragonKinematics(state, { x: 800, y: 320, active: true }, 1 / 60, s / 60, viewport);
-    }
-    assert.ok(state.embers.length > 0, 'Moving dragon should shed crimson embers into the background aura');
+    assert.equal(
+      fs.existsSync(path.join(srcDir, 'components', 'background', 'DragonBackground.tsx')),
+      false,
+      'Stale DragonBackground.tsx should be removed'
+    );
+    assert.equal(
+      fs.existsSync(path.join(srcDir, 'utils', 'dragonKinematics.ts')),
+      false,
+      'Stale dragonKinematics.ts should be removed'
+    );
 
     const appSource = fs.readFileSync(path.join(srcDir, 'App.tsx'), 'utf8');
-    assert.ok(appSource.includes('<DragonBackground'), 'DragonBackground missing from App.tsx');
+    assert.ok(appSource.includes('<HumanoidRobotStage'), 'HumanoidRobotStage missing from App.tsx');
 
     const sectionFiles = collectFiles(path.join(srcDir, 'sections'), ['.tsx']);
     for (const file of sectionFiles) {
       const src = fs.readFileSync(file, 'utf8');
-      assert.ok(!/<section[^>]*\bbg-black\b/.test(src), `Opaque bg-black on <section> occludes DragonBackground in ${file}`);
+      assert.ok(!/<section[^>]*\bbg-black\b/.test(src), `Opaque bg-black on <section> breaks translucency in ${file}`);
     }
   });
 
-  it('orbits around stationary pointer after idle dwell (~1.35s) and snaps back when pointer moves', () => {
+  it('walks autonomously across viewport and climbs card edges onto top roofs', () => {
     const viewport = { width: 1440, height: 900 };
-    let state = createInitialDragonState(viewport);
-    const idleCursor = { x: 700, y: 420, active: true };
+    const cardWall: ClimbWallRect = {
+      id: 'card-wall-0',
+      left: 760,
+      top: 640,
+      right: 1120,
+      bottom: getFloorY(viewport),
+      kind: 'card',
+    };
 
-    // First frame registers pointer movement
-    state = stepDragonKinematics(state, idleCursor, 1 / 60, 0.016, viewport);
-    const stepAfterMove = Math.round(IDLE_ORBIT_DELAY_SEC * 60) + 5;
-    for (let step = 1; step < stepAfterMove; step++) {
-      state = stepDragonKinematics(state, idleCursor, 1 / 60, step / 60, viewport);
+    let state = createInitialRobotState(viewport);
+    state = { ...state, x: 700, feetY: getFloorY(viewport), facing: 1, mode: 'walking' };
+    const startX = state.x;
+
+    // Walk rightward into card left wall -> latch and climb up onto top surface
+    let enteredClimb = false;
+    let landedOnRoof = false;
+    for (let s = 0; s < 240; s++) {
+      state = stepRobotKinematics(state, { active: false, x: 0, y: 0 }, [cardWall], 1 / 60, viewport);
+      if (state.mode === 'climbing' && state.activeWallId === cardWall.id) {
+        enteredClimb = true;
+      }
+      if (state.groundedWallId === cardWall.id && Math.abs(state.feetY - cardWall.top) < 1e-3) {
+        landedOnRoof = true;
+        break;
+      }
     }
-    assert.ok(state.idleTimeSec >= IDLE_ORBIT_DELAY_SEC, 'Idle timer should cross orbital threshold');
 
-    const orbitStartAngle = state.orbitAngle;
-    for (let step = 0; step < 60; step++) {
-      state = stepDragonKinematics(state, idleCursor, 1 / 60, 1.6 + step / 60, viewport);
-    }
-    const angularDelta = Math.abs(normalizeAngle(state.orbitAngle - orbitStartAngle));
-    assert.ok(angularDelta > 0.6, `Expected orbital rotation around idle pointer, delta=${angularDelta}`);
-
-    // Moving the pointer immediately resets idle dwell for rapid reflex pursuit
-    state = stepDragonKinematics(state, { x: 240, y: 200, active: true }, 1 / 60, 2.7, viewport);
-    assert.equal(state.idleTimeSec, 0, 'New cursor motion must reset idle orbit timer');
+    assert.ok(state.x > startX, 'Robot should advance horizontally across viewport');
+    assert.ok(enteredClimb, 'Robot should grip card border and enter climbing mode');
+    assert.ok(landedOnRoof, `Expected robot to top out onto card roof (top=${cardWall.top}, got feetY=${state.feetY})`);
   });
 
-  it('triggers click sonar pulse dash, card perimeter perch, and scroll dive dynamics', () => {
+  it('falls after drag-and-drop onto cards or detail input boxes, spins head angrily 360°, then resumes walking', () => {
     const viewport = { width: 1440, height: 900 };
-    let state = createInitialDragonState(viewport);
+    const outerCard: ClimbWallRect = {
+      id: 'card-contact',
+      left: 680,
+      top: 220,
+      right: 1220,
+      bottom: 840,
+      kind: 'card',
+    };
+    const inputDetailBox: ClimbWallRect = {
+      id: 'input-message',
+      left: 720,
+      top: 520,
+      right: 1180,
+      bottom: 620,
+      kind: 'input',
+    };
 
-    // 1. Trigger a click sonar pulse
-    state = stepDragonKinematics(
-      state,
-      {
-        x: 320,
-        y: 260,
-        active: true,
-        pulseOrigin: { x: 320, y: 260, seq: 1 },
-      },
-      1 / 60,
-      0.016,
-      viewport
+    let state = createInitialRobotState(viewport);
+
+    // 1. Grab with mouse above detail input box inside enclosing card
+    for (let s = 0; s < 8; s++) {
+      state = stepRobotKinematics(
+        state,
+        { active: true, x: 900, y: 310 + s * 4, vx: 40, vy: 20 },
+        [outerCard, inputDetailBox],
+        1 / 60,
+        viewport
+      );
+    }
+    assert.equal(state.mode, 'dragging');
+    assert.equal(state.wasUserDropped, true);
+
+    // 2. Drop -> fall under gravity -> land directly on top of input detail box -> trigger angrySpin
+    let hitAngrySpin = false;
+    for (let s = 0; s < 90; s++) {
+      state = stepRobotKinematics(
+        state,
+        { active: false, x: 900, y: 342 },
+        [outerCard, inputDetailBox],
+        1 / 60,
+        viewport
+      );
+      if (state.mode === 'angrySpin') {
+        hitAngrySpin = true;
+        break;
+      }
+    }
+
+    assert.ok(hitAngrySpin, `Dropped robot must trigger angrySpin on impact (mode=${state.mode})`);
+    assert.equal(
+      state.groundedWallId,
+      inputDetailBox.id,
+      'Robot dropped inside card should land directly onto inner detail input box rather than clipping to outer roof'
     );
-    assert.equal(state.pulses.length, 1, 'Sonar pulse should be spawned on new pulse sequence');
-    assert.ok(state.dashTimerSec > 0.6, 'Click must ignite dash reflex timer');
-    assert.equal(state.highlightBoost, 1, 'Click must boost crest highlight');
+    assert.ok(state.angrySpinTimerSec > ANGRY_SPIN_DURATION_SEC * 0.9);
 
-    // Prune pulses past lifetime
-    for (let s = 0; s < Math.ceil(PULSE_LIFETIME_SEC * 60) + 10; s++) {
-      state = stepDragonKinematics(
+    // 3. Verify multiple 360° head spins during angry recovery, then resume walking smoothly
+    let maxHeadAngle = 0;
+    const stepTotal = Math.ceil(ANGRY_SPIN_DURATION_SEC * 60) + 18;
+    for (let s = 0; s < stepTotal; s++) {
+      state = stepRobotKinematics(
         state,
-        { x: 320, y: 260, active: true, pulseOrigin: { x: 320, y: 260, seq: 1 } },
+        { active: false, x: 900, y: 342 },
+        [outerCard, inputDetailBox],
         1 / 60,
-        0.1 + s / 60,
         viewport
       );
+      if (state.headSpinAngle > maxHeadAngle) {
+        maxHeadAngle = state.headSpinAngle;
+      }
     }
-    assert.equal(state.pulses.length, 0, 'Expired sonar pulses should prune cleanly');
 
-    // 2. Hover-card perimeter perch keeps idle orbit outside the card interior
-    const cardBox = { left: 100, top: 340, right: 680, bottom: 520 };
-    for (let s = 0; s < 140; s++) {
-      state = stepDragonKinematics(
-        state,
-        { x: 390, y: 430, active: true, hoverBox: cardBox },
-        1 / 60,
-        2.0 + s / 60,
-        viewport
-      );
-    }
-    const halfW = (cardBox.right - cardBox.left) * 0.5;
-    const halfH = (cardBox.bottom - cardBox.top) * 0.5;
-    const normEllipseSq =
-      ((state.nodes[0].x - 390) / halfW) ** 2 + ((state.nodes[0].y - 430) / halfH) ** 2;
-    assert.ok(normEllipseSq >= 1.0, `Dragon should perch outside hovered card perimeter, normSq=${normEllipseSq}`);
-
-    // 3. Fast vertical page scroll injects dive speed surge & vertical drag
-    const preScrollSpeed = state.speed;
-    state = stepDragonKinematics(
-      state,
-      { x: 390, y: 430, active: true, scrollVelocityY: 1600 },
-      1 / 60,
-      4.5,
-      viewport
+    assert.ok(
+      maxHeadAngle > Math.PI * 6,
+      `Expected multiple full 360° head spins when dropped, got maxHeadAngle=${maxHeadAngle.toFixed(2)}`
     );
-    assert.ok(state.speed > preScrollSpeed, 'Rapid scrolling should accelerate dive velocity');
-  });
+    assert.equal(state.angrySpinTimerSec, 0);
+    assert.equal(state.headSpinAngle, 0);
+    assert.equal(state.mode, 'walking', 'Robot must resume walking after angry spin finishes');
 
-  it('ramps crimson chargeLevel on pointer hold, widens roaring jawOpen, records eyeTrail, and emits/prunes breathParticles', () => {
-    const viewport = { width: 1440, height: 900 };
-    let state = createInitialDragonState(viewport);
-
-    // Hold-to-charge while tracking across canvas
-    for (let s = 0; s < 45; s++) {
-      state = stepDragonKinematics(
+    const walkStartX = state.x;
+    for (let s = 0; s < 20; s++) {
+      state = stepRobotKinematics(
         state,
-        {
-          x: 780 + s * 6,
-          y: 340 + Math.sin(s * 0.15) * 30,
-          active: true,
-          charging: true,
-        },
+        { active: false, x: 900, y: 342 },
+        [outerCard, inputDetailBox],
         1 / 60,
-        0.5 + s / 60,
         viewport
       );
     }
-
-    assert.ok(state.chargeLevel > 0.35, `Expected chargeLevel ramp during pointer hold, got ${state.chargeLevel}`);
-    assert.ok(state.jawOpen > 0.35, `Expected roaring jawOpen widening while charging, got ${state.jawOpen}`);
-    assert.ok(state.eyeTrail.length > 0, 'Expected moving dragon to populate eyeTrail ribbon');
-
-    // Trigger Crimson Dragon Breath release blast
-    state = stepDragonKinematics(
-      state,
-      {
-        x: 1120,
-        y: 360,
-        active: true,
-        charging: false,
-        breathBurstSeq: 1,
-      },
-      1 / 60,
-      1.3,
-      viewport
-    );
-    assert.equal(state.lastBreathSeq, 1, 'Expected breathBurstSeq to register once');
-    assert.ok(state.breathStreamSec > 0, 'Expected breathStreamSec active after breath release');
-
-    // Step briefly during breath stream to accumulate bounded particles
-    for (let s = 1; s <= 15; s++) {
-      state = stepDragonKinematics(
-        state,
-        { x: 1120, y: 360, active: true, charging: false, breathBurstSeq: 1 },
-        1 / 60,
-        1.3 + s / 60,
-        viewport
-      );
-    }
-    assert.ok(state.breathParticles.length > 0, 'Expected crimson breathParticles emission');
-    assert.ok(state.breathParticles.length <= 72, `Expected bounded breathParticles (<=72), got ${state.breathParticles.length}`);
-
-    // Step long enough for stream & particles to decay and prune cleanly
-    for (let s = 0; s < 180; s++) {
-      state = stepDragonKinematics(
-        state,
-        { x: 1120, y: 360, active: true, charging: false, breathBurstSeq: 1 },
-        1 / 60,
-        1.6 + s / 60,
-        viewport
-      );
-    }
-    assert.equal(state.breathStreamSec, 0, 'Expected breathStreamSec to finish decaying');
-    assert.equal(state.breathParticles.length, 0, 'Expired breathParticles should prune cleanly');
+    assert.notEqual(state.x, walkStartX, 'Robot must keep walking horizontally after anger cools down');
   });
 });
 
