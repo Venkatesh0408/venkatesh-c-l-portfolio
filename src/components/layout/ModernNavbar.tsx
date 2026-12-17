@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Menu, X, Eye, Terminal, Volume2, VolumeX } from 'lucide-react';
+import { Menu, X, Eye, Volume2 } from 'lucide-react';
 import { profileData } from '../../data/profile';
 import { PORTFOLIO_SECTIONS } from '../../utils/portfolioHelpers';
 import { AssemblySlot } from '../agent/AssemblySlot';
@@ -9,18 +9,16 @@ interface ModernNavbarProps {
   activeSection: string;
   onNavigate: (sectionId: string) => void;
   onViewResume: () => void;
-  onOpenPalette?: () => void;
   soundEnabled?: boolean;
-  onToggleSound?: () => void;
+  onPlayAudioFeedback?: () => void;
 }
 
 export const ModernNavbar: React.FC<ModernNavbarProps> = ({
   activeSection,
   onNavigate,
   onViewResume,
-  onOpenPalette,
-  soundEnabled = false,
-  onToggleSound,
+  soundEnabled = true,
+  onPlayAudioFeedback,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -116,35 +114,16 @@ export const ModernNavbar: React.FC<ModernNavbarProps> = ({
         {/* Right Action Controls */}
         <AssemblySlot slotId="nav-cta" label="CONTROLS" className="shrink-0">
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 font-mono">
-            {onOpenPalette && (
-              <button
-                type="button"
-                onClick={onOpenPalette}
-                aria-label="Open Command Palette (Ctrl+K)"
-                title="Open Command Palette (Ctrl+K)"
-                className="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] font-mono text-neutral-300 hover:text-white bg-neutral-900/45 hover:bg-neutral-800/70 border border-neutral-800 hover:border-red-500/70 transition-all cursor-pointer shrink-0"
-              >
-                <Terminal className="w-3.5 h-3.5" />
-                <span className="hidden xl:inline text-[10px] text-neutral-400">Ctrl+K</span>
-              </button>
-            )}
-
-            {onToggleSound && (
-              <button
-                type="button"
-                onClick={onToggleSound}
-                aria-pressed={soundEnabled}
-                aria-label={soundEnabled ? 'Mute sound effects' : 'Enable subtle sound effects'}
-                title={soundEnabled ? 'Mute SFX' : 'Enable subtle monochrome SFX'}
-                className={`p-1.5 rounded-lg border transition-all cursor-pointer shrink-0 ${
-                  soundEnabled
-                    ? 'text-white bg-neutral-900/65 border-red-500/70 shadow-[0_0_10px_rgba(239,68,68,0.28)]'
-                    : 'text-neutral-400 hover:text-white bg-neutral-900/45 border-neutral-800 hover:border-neutral-600'
-                }`}
-              >
-                {soundEnabled ? <Volume2 className="w-3.5 h-3.5 text-red-400" /> : <VolumeX className="w-3.5 h-3.5" />}
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => onPlayAudioFeedback?.()}
+              aria-pressed={soundEnabled}
+              aria-label="Audio effects active"
+              title="Audio effects active on interactions"
+              className="p-1.5 rounded-lg border text-white bg-neutral-900/65 border-red-500/70 shadow-[0_0_10px_rgba(239,68,68,0.28)] transition-all cursor-pointer shrink-0"
+            >
+              <Volume2 className="w-3.5 h-3.5 text-red-400" />
+            </button>
 
             {/* View Resume CTA (Opens Viewer Modal with Download inside) */}
             <button

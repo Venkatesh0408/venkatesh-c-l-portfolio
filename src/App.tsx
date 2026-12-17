@@ -15,14 +15,9 @@ import { ResumeViewerModal } from './components/resume/ResumeViewerModal';
 import { AgentBuildProvider } from './contexts/AgentBuildContext';
 import { AgentSwarmOverlay } from './components/agent/AgentSwarmOverlay';
 import { HumanoidRobotStage } from './components/background/HumanoidRobotStage';
-import { CommandPaletteModal } from './components/ui/CommandPaletteModal';
 import { SectionRadarRail } from './components/layout/SectionRadarRail';
 import { attachGlassSpotlightEffects } from './utils/glassSpotlight';
-import {
-  isSoundEnabled,
-  subscribeSoundState,
-  toggleSoundEnabled,
-} from './utils/soundEngine';
+import { attachAutoAudioUnlock, isSoundEnabled, playSuccessChime } from './utils/soundEngine';
 import { AlertTriangle } from 'lucide-react';
 import { PORTFOLIO_SECTIONS } from './utils/portfolioHelpers';
 
@@ -78,33 +73,15 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
 export function AppContent() {
   const [activeSection, setActiveSection] = useState<string>('hero');
   const [isResumeViewerOpen, setIsResumeViewerOpen] = useState(false);
-  const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
-  const [soundEnabled, setSoundEnabledState] = useState<boolean>(() => isSoundEnabled());
-  const [robotCalmMode, setRobotCalmMode] = useState(false);
-  const [robotDropSeq, setRobotDropSeq] = useState(0);
-  const [isRovSimOpen, setIsRovSimOpen] = useState(false);
-  const [openReportSignal, setOpenReportSignal] = useState(0);
 
-  // Wire glass border spotlight + subtle 3D card tilt and opt-in sound subscription
+  // Wire glass border spotlight + subtle 3D card tilt and always-on Web Audio unlock
   useEffect(() => {
     const detachSpotlight = attachGlassSpotlightEffects();
-    const unsubSound = subscribeSoundState(setSoundEnabledState);
+    const detachAudio = attachAutoAudioUnlock();
     return () => {
       detachSpotlight();
-      unsubSound();
+      detachAudio();
     };
-  }, []);
-
-  // Global Ctrl+K / Cmd+K shortcut for Engineer Command Palette
-  useEffect(() => {
-    const handleGlobalKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setIsCommandPaletteOpen((open) => !open);
-      }
-    };
-    window.addEventListener('keydown', handleGlobalKeyDown);
-    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
   }, []);
 
   // Hash navigation on mount
@@ -127,6 +104,14 @@ export function AppContent() {
     const sectionIds = PORTFOLIO_SECTIONS.map((s) => s.id);
 
     const handleScroll = () => {
+      if (
+        window.innerHeight + window.scrollY >=
+        document.documentElement.scrollHeight - 140
+      ) {
+        setActiveSection('contact');
+        return;
+      }
+
       const scrollPosition = window.scrollY + 250;
 
       for (let i = sectionIds.length - 1; i >= 0; i--) {
@@ -167,8 +152,11 @@ export function AppContent() {
             Skip to content
           </a>
 
-          {/* Interactive Mini Humanoid Robot Walker, Drag-Drop & Card Wall Climber */}
-          <HumanoidRobotStage calmMode={robotCalmMode} dropImpulseSeq={robotDropSeq} />
+          {/* Interactive Mini Humanoid Robot Walker, Drag-Drop, Card Climber & Section Guide */}
+          <HumanoidRobotStage
+            activeSection={activeSection}
+            onNavigate={scrollToSection}
+          />
 
           {/* 10-Pointer Autonomous Build Overlay (auto-triggers on page load or refresh) */}
           <AgentSwarmOverlay />
@@ -181,9 +169,8 @@ export function AppContent() {
             activeSection={activeSection}
             onNavigate={scrollToSection}
             onViewResume={() => setIsResumeViewerOpen(true)}
-            onOpenPalette={() => setIsCommandPaletteOpen(true)}
-            soundEnabled={soundEnabled}
-            onToggleSound={() => toggleSoundEnabled()}
+            soundEnabled={isSoundEnabled()}
+            onPlayAudioFeedback={() => playSuccessChime()}
           />
 
           {/* 2. Main Single-Page Sections — each orchestrates its own precision agent assembly */}
@@ -196,11 +183,7 @@ export function AppContent() {
             <ModernAbout />
             <ModernEducation />
             <ModernExperience />
-            <ModernProjects
-              rovSimOpen={isRovSimOpen}
-              onToggleRovSim={() => setIsRovSimOpen((open) => !open)}
-              openFlagshipReportSignal={openReportSignal}
-            />
+            <ModernProjects />
             <ModernSkills onNavigate={scrollToSection} />
             <ModernAchievements />
             <ModernLanguages />
@@ -208,31 +191,7 @@ export function AppContent() {
             <ModernFooter onNavigate={scrollToSection} />
           </main>
 
-          {/* 3. Engineer Command Palette (Ctrl+K / >_) */}
-          <CommandPaletteModal
-            isOpen={isCommandPaletteOpen}
-            onClose={() => setIsCommandPaletteOpen(false)}
-            onNavigate={scrollToSection}
-            onViewResume={() => setIsResumeViewerOpen(true)}
-            onOpenProjectReport={() => {
-              scrollToSection('projects');
-              setOpenReportSignal((n) => n + 1);
-            }}
-            onLaunchRovSim={() => {
-              setIsRovSimOpen(true);
-              scrollToSection('projects');
-            }}
-            soundEnabled={soundEnabled}
-            onToggleSound={() => toggleSoundEnabled()}
-            robotCalmMode={robotCalmMode}
-            onToggleRobotCalm={() => setRobotCalmMode((c) => !c)}
-            onTriggerRobotDrop={() => {
-              setRobotCalmMode(false);
-              setRobotDropSeq((n) => n + 1);
-            }}
-          />
-
-          {/* 4. Resume Viewer Modal with Download Button Inside */}
+          {/* 3. Resume Viewer Modal with Download Button Inside */}
           <ResumeViewerModal
             isOpen={isResumeViewerOpen}
             onClose={() => setIsResumeViewerOpen(false)}

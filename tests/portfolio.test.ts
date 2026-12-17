@@ -28,13 +28,17 @@ import {
   ANGRY_SPIN_DURATION_SEC,
   ROBOT_MAX_HEIGHT_PX,
   ROBOT_MIN_HEIGHT_PX,
+  WALK_SPEED_PX_SEC,
   computeRobotHeightPx,
   createInitialRobotState,
   getFloorY,
   stepRobotKinematics,
   type ClimbWallRect,
 } from '../src/utils/robotKinematics.ts';
-import { computeRovTelemetrySample } from '../src/utils/rovTelemetry.ts';
+import {
+  SECTION_GUIDE_SEQUENCE,
+  computeGuideHint,
+} from '../src/utils/visitorGuide.ts';
 import { getSkillEvidence } from '../src/utils/skillEvidence.ts';
 import { isSoundEnabled } from '../src/utils/soundEngine.ts';
 import { skillsResumeData } from '../src/data/skills.ts';
@@ -512,8 +516,9 @@ describe('mini humanoid robot walker, drag-drop head spin, and wall climbing', (
     );
     assert.ok(state.angrySpinTimerSec > ANGRY_SPIN_DURATION_SEC * 0.9);
 
-    // 3. Verify multiple 360° head spins during angry recovery, then resume walking smoothly
+    // 3. Verify slow, smooth 360° head spin during angry recovery without aggressive body shake, then resume slow walking
     let maxHeadAngle = 0;
+    let sawZeroTiltAngry = false;
     const stepTotal = Math.ceil(ANGRY_SPIN_DURATION_SEC * 60) + 18;
     for (let s = 0; s < stepTotal; s++) {
       state = stepRobotKinematics(
@@ -523,18 +528,23 @@ describe('mini humanoid robot walker, drag-drop head spin, and wall climbing', (
         1 / 60,
         viewport
       );
+      if (state.mode === 'angrySpin' && state.tiltAngle === 0) {
+        sawZeroTiltAngry = true;
+      }
       if (state.headSpinAngle > maxHeadAngle) {
         maxHeadAngle = state.headSpinAngle;
       }
     }
 
+    assert.ok(sawZeroTiltAngry, 'Angry head spin should hold calm steady stance with zero body tremble');
     assert.ok(
-      maxHeadAngle > Math.PI * 6,
-      `Expected multiple full 360° head spins when dropped, got maxHeadAngle=${maxHeadAngle.toFixed(2)}`
+      maxHeadAngle >= Math.PI * 3.5 && maxHeadAngle <= Math.PI * 4.2,
+      `Expected slow, smooth 360° head rotations (~2 turns), got maxHeadAngle=${maxHeadAngle.toFixed(2)}`
     );
     assert.equal(state.angrySpinTimerSec, 0);
     assert.equal(state.headSpinAngle, 0);
     assert.equal(state.mode, 'walking', 'Robot must resume walking after angry spin finishes');
+    assert.ok(WALK_SPEED_PX_SEC <= 70, `Expected slow calm walk speed (<= 70 px/s), got ${WALK_SPEED_PX_SEC}`);
 
     const walkStartX = state.x;
     for (let s = 0; s < 20; s++) {
@@ -550,21 +560,37 @@ describe('mini humanoid robot walker, drag-drop head spin, and wall climbing', (
   });
 });
 
-describe('interactive ROV telemetry, skill evidence links, and opt-in sound', () => {
-  it('computes accurate hydrostatic pressure, clarity tiers, and 30cm obstacle alerts', () => {
-    const calmSample = computeRovTelemetrySample(0.4, 42, 210, 0);
-    assert.equal(calmSample.clarityStatus, 'Clear');
-    assert.equal(calmSample.obstacleAlert, false);
-    assert.ok(calmSample.pressureBar > 1.04 && calmSample.pressureBar < 1.07);
+describe('visitor section tour guide, always-on audio, and removed palette/sim', () => {
+  it('guides visitors through unexplored sections with requested hints and final contact connect invitation', () => {
+    const visited = new Set<string>(['hero']);
+    const expectedPhrases = new Set(SECTION_GUIDE_SEQUENCE.map((item) => item.message));
+    assert.ok(expectedPhrases.has('Discover my Projects!'));
+    assert.ok(expectedPhrases.has("You haven't explored my Skills yet!"));
+    assert.ok(expectedPhrases.has('Check out my Achievements!'));
+    assert.ok(expectedPhrases.has("There's more to explore!"));
+    assert.ok(expectedPhrases.has("Interested in working together? Let's connect!"));
 
-    const deepTurbidAlert = computeRovTelemetrySample(8.5, 92, 820, Math.PI / 1.9);
-    assert.equal(deepTurbidAlert.clarityStatus, 'Turbid');
-    assert.equal(deepTurbidAlert.obstacleAlert, true);
-    assert.ok(deepTurbidAlert.pressureBar > 1.80, 'Deep immersion must increase hydrostatic pressure');
-    assert.ok(deepTurbidAlert.powerWatts > calmSample.powerWatts, 'Higher throttle must increase LiPo wattage');
+    // Cycle across unvisited early sections
+    const hint0 = computeGuideHint('hero', visited, 0);
+    const hint1 = computeGuideHint('hero', visited, 1);
+    const hint2 = computeGuideHint('hero', visited, 2);
+    assert.equal(hint0.showContactLinks, false);
+    assert.notEqual(hint0.targetSectionId, hint1.targetSectionId);
+    assert.notEqual(hint1.targetSectionId, hint2.targetSectionId);
+
+    // Reaching contact triggers friendly connect invite with contact channels
+    const contactHint = computeGuideHint('contact', visited, 0);
+    assert.equal(contactHint.message, "Interested in working together? Let's connect!");
+    assert.equal(contactHint.showContactLinks, true);
+    assert.equal(contactHint.gesture, 'invite');
+
+    // Confirm interaction simulator and command palette have been cleanly removed
+    assert.equal(fs.existsSync(path.join(srcDir, 'components', 'project', 'RovTelemetrySim.tsx')), false);
+    assert.equal(fs.existsSync(path.join(srcDir, 'utils', 'rovTelemetry.ts')), false);
+    assert.equal(fs.existsSync(path.join(srcDir, 'components', 'ui', 'CommandPaletteModal.tsx')), false);
   });
 
-  it('links every technical skill pill cleanly to verified portfolio records and starts muted', () => {
+  it('links every technical skill pill cleanly to verified portfolio records and starts with audio active', () => {
     for (const group of skillsResumeData) {
       for (const skill of group.items) {
         const links = getSkillEvidence(skill);
@@ -576,6 +602,6 @@ describe('interactive ROV telemetry, skill evidence links, and opt-in sound', ()
       }
     }
 
-    assert.equal(isSoundEnabled(), false, 'Opt-in synthesized sound effects must remain muted by default');
+    assert.equal(isSoundEnabled(), true, 'Synthesized interaction audio effects must start ON by default every time');
   });
 });

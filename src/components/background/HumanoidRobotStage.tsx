@@ -1,4 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowRight, Mail, X } from 'lucide-react';
+import { profileData } from '../../data/profile';
+import { GithubIcon, LinkedinIcon, WhatsappIcon } from '../ui/Icons';
 import {
   clamp,
   createInitialRobotState,
@@ -11,11 +14,14 @@ import {
   type RobotSpark,
   type RobotState,
 } from '../../utils/robotKinematics';
-import { playSonarPing, playUiTick } from '../../utils/soundEngine';
+import { playSonarPing, playSuccessChime, playUiTick } from '../../utils/soundEngine';
+import { computeGuideHint, type GuideGesture } from '../../utils/visitorGuide';
 
 interface HumanoidRobotStageProps {
   calmMode?: boolean;
   dropImpulseSeq?: number;
+  activeSection?: string;
+  onNavigate?: (sectionId: string) => void;
 }
 
 function collectClimbWalls(): ClimbWallRect[] {
@@ -161,28 +167,15 @@ function drawSparks(ctx: CanvasRenderingContext2D, sparks: RobotSpark[]): void {
     if (ratio <= 0) continue;
 
     ctx.save();
-    if (sp.tone === 'steam') {
-      const steamAlpha = ratio * 0.65;
-      ctx.fillStyle = `rgba(255, 226, 232, ${steamAlpha.toFixed(3)})`;
-      ctx.beginPath();
-      ctx.arc(sp.x, sp.y, sp.size * (1.2 + (1 - ratio) * 1.4), 0, Math.PI * 2);
-      ctx.fill();
-    } else if (sp.tone === 'angry') {
-      ctx.fillStyle = `rgba(255, 38, 56, ${(ratio * 0.92).toFixed(3)})`;
-      ctx.shadowColor = 'rgba(255, 24, 42, 0.9)';
-      ctx.shadowBlur = 8;
-      ctx.beginPath();
-      ctx.arc(sp.x, sp.y, sp.size * ratio, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (sp.tone === 'cyan') {
-      ctx.fillStyle = `rgba(56, 189, 248, ${(ratio * 0.92).toFixed(3)})`;
-      ctx.shadowColor = 'rgba(56, 189, 248, 0.85)';
-      ctx.shadowBlur = 7;
+    if (sp.tone === 'cyan') {
+      ctx.fillStyle = `rgba(56, 189, 248, ${(ratio * 0.85).toFixed(3)})`;
+      ctx.shadowColor = 'rgba(56, 189, 248, 0.75)';
+      ctx.shadowBlur = 6;
       ctx.beginPath();
       ctx.arc(sp.x, sp.y, sp.size * ratio, 0, Math.PI * 2);
       ctx.fill();
     } else {
-      ctx.fillStyle = `rgba(226, 232, 240, ${(ratio * 0.55).toFixed(3)})`;
+      ctx.fillStyle = `rgba(226, 232, 240, ${(ratio * 0.45).toFixed(3)})`;
       ctx.beginPath();
       ctx.arc(sp.x, sp.y, sp.size * ratio, 0, Math.PI * 2);
       ctx.fill();
@@ -207,11 +200,11 @@ function drawAmbientBackdrop(
   const r = Math.max(width, height) * 0.45;
   const g = ctx.createRadialGradient(botX, botY, 16, botX, botY, r);
   if (isAngry) {
-    g.addColorStop(0, 'rgba(239, 32, 54, 0.24)');
-    g.addColorStop(0.45, 'rgba(130, 12, 26, 0.11)');
+    g.addColorStop(0, 'rgba(220, 32, 52, 0.16)');
+    g.addColorStop(0.45, 'rgba(110, 14, 24, 0.08)');
   } else {
-    const breathe = 0.14 + Math.sin(timeSec * 1.4) * 0.025;
-    g.addColorStop(0, `rgba(220, 28, 52, ${breathe.toFixed(3)})`);
+    const breathe = 0.13 + Math.sin(timeSec * 1.2) * 0.02;
+    g.addColorStop(0, `rgba(210, 28, 52, ${breathe.toFixed(3)})`);
     g.addColorStop(0.42, 'rgba(30, 58, 92, 0.09)');
   }
   g.addColorStop(1, 'rgba(5, 5, 7, 0)');
@@ -224,6 +217,7 @@ function drawArticulatedMiniHumanoid(
   state: RobotState,
   walls: ClimbWallRect[],
   hovered: boolean,
+  guideGesture: GuideGesture,
   timeSec: number
 ): void {
   const s = state.heightPx / 94;
@@ -239,10 +233,10 @@ function drawArticulatedMiniHumanoid(
     if (activeWall) {
       const wx = state.activeWallSide === 'left' ? activeWall.left : activeWall.right;
       ctx.save();
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.8)';
-      ctx.shadowColor = 'rgba(56, 189, 248, 0.9)';
-      ctx.shadowBlur = 10;
-      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.72)';
+      ctx.shadowColor = 'rgba(56, 189, 248, 0.75)';
+      ctx.shadowBlur = 8;
+      ctx.lineWidth = 2.2;
       ctx.beginPath();
       ctx.moveTo(wx, clamp(state.feetY - 58 * s, activeWall.top, activeWall.bottom));
       ctx.lineTo(wx, clamp(state.feetY, activeWall.top, activeWall.bottom));
@@ -251,21 +245,21 @@ function drawArticulatedMiniHumanoid(
     }
   }
 
-  // Soft ground shadow directly below robot when grounded or falling near floor
-  const floorDist = isAirborne ? 18 : 0;
+  // Soft ground shadow directly below robot when grounded or near floor
+  const floorDist = isAirborne ? 16 : 0;
   if (!isClimbing) {
     ctx.save();
     ctx.fillStyle = hovered
-      ? 'rgba(56, 189, 248, 0.28)'
+      ? 'rgba(56, 189, 248, 0.25)'
       : isAngry
-        ? 'rgba(255, 36, 56, 0.25)'
-        : 'rgba(0, 0, 0, 0.55)';
+        ? 'rgba(255, 36, 56, 0.2)'
+        : 'rgba(0, 0, 0, 0.5)';
     ctx.beginPath();
     ctx.ellipse(
       state.x,
       state.feetY + 2 * s,
-      (hovered ? 22 : 16) * s * (1 - floorDist * 0.01),
-      4.2 * s,
+      (hovered ? 21 : 15) * s * (1 - floorDist * 0.01),
+      4.0 * s,
       0,
       0,
       Math.PI * 2
@@ -274,80 +268,91 @@ function drawArticulatedMiniHumanoid(
     ctx.restore();
   }
 
-  // Pose joint angles computed cleanly by state
+  // Pose joint angles tuned for slow natural walking, calm angry spin, and expressive hand guides
   let bobY = 0;
   let lHip = 0;
   let lKnee = 0.08;
   let rHip = 0;
   let rKnee = 0.08;
   let lShoulder = 0;
-  let lElbow = -0.3;
+  let lElbow = -0.25;
   let rShoulder = 0;
-  let rElbow = -0.3;
+  let rElbow = -0.25;
 
   if (state.mode === 'walking') {
     const wc = state.walkCycle;
-    bobY = Math.abs(Math.sin(wc)) * -3.5 * s;
-    lHip = Math.sin(wc) * 0.62;
-    lKnee = Math.max(0.06, -Math.cos(wc) * 0.72 + 0.22);
-    rHip = -Math.sin(wc) * 0.62;
-    rKnee = Math.max(0.06, Math.cos(wc) * 0.72 + 0.22);
-    lShoulder = -Math.sin(wc) * 0.55;
-    lElbow = -0.38 - Math.max(0, Math.sin(wc)) * 0.3;
-    rShoulder = Math.sin(wc) * 0.55;
-    rElbow = -0.38 - Math.max(0, -Math.sin(wc)) * 0.3;
+    bobY = Math.abs(Math.sin(wc)) * -1.6 * s;
+    lHip = Math.sin(wc) * 0.34;
+    lKnee = Math.max(0.05, -Math.cos(wc) * 0.38 + 0.14);
+    rHip = -Math.sin(wc) * 0.34;
+    rKnee = Math.max(0.05, Math.cos(wc) * 0.38 + 0.14);
+    lShoulder = -Math.sin(wc) * 0.26;
+    lElbow = -0.22 - Math.max(0, Math.sin(wc)) * 0.16;
+    rShoulder = Math.sin(wc) * 0.26;
+    rElbow = -0.22 - Math.max(0, -Math.sin(wc)) * 0.16;
   } else if (isClimbing) {
     const cc = state.climbCycle;
-    lHip = -0.55 + Math.sin(cc) * 0.45;
-    lKnee = 0.85 - Math.sin(cc) * 0.35;
-    rHip = -0.55 - Math.sin(cc) * 0.45;
-    rKnee = 0.85 + Math.sin(cc) * 0.35;
-    // Reaching alternately up the wall
-    lShoulder = -2.2 + Math.cos(cc) * 0.55;
-    lElbow = -0.55;
-    rShoulder = -2.2 - Math.cos(cc) * 0.55;
-    rElbow = -0.55;
+    lHip = -0.45 + Math.sin(cc) * 0.38;
+    lKnee = 0.78 - Math.sin(cc) * 0.28;
+    rHip = -0.45 - Math.sin(cc) * 0.38;
+    rKnee = 0.78 + Math.sin(cc) * 0.28;
+    lShoulder = -2.1 + Math.cos(cc) * 0.45;
+    lElbow = -0.5;
+    rShoulder = -2.1 - Math.cos(cc) * 0.45;
+    rElbow = -0.5;
   } else if (isDragging) {
     const wc = state.walkCycle;
-    lHip = Math.sin(wc) * 0.65 - 0.15;
-    lKnee = 0.55 + Math.cos(wc) * 0.35;
-    rHip = -Math.sin(wc) * 0.65 - 0.15;
-    rKnee = 0.55 - Math.cos(wc) * 0.35;
-    // Flailing arms raised in startled grab
-    lShoulder = -2.3 + Math.sin(wc * 1.2) * 0.35;
-    lElbow = -0.4;
-    rShoulder = -2.1 - Math.sin(wc * 1.2) * 0.35;
-    rElbow = -0.4;
+    lHip = Math.sin(wc) * 0.38 - 0.1;
+    lKnee = 0.42 + Math.cos(wc) * 0.22;
+    rHip = -Math.sin(wc) * 0.38 - 0.1;
+    rKnee = 0.42 - Math.cos(wc) * 0.22;
+    lShoulder = -2.0 + Math.sin(wc * 0.9) * 0.2;
+    lElbow = -0.35;
+    rShoulder = -1.9 - Math.sin(wc * 0.9) * 0.2;
+    rElbow = -0.35;
   } else if (state.mode === 'falling' || state.mode === 'jumping') {
-    lHip = -0.25;
-    lKnee = 0.42;
-    rHip = 0.2;
-    rKnee = 0.32;
-    lShoulder = state.mode === 'jumping' ? -1.8 : -2.35;
-    lElbow = -0.45;
-    rShoulder = state.mode === 'jumping' ? -1.6 : -2.15;
-    rElbow = -0.45;
-  } else if (isAngry) {
-    const stomp = Math.abs(Math.sin(state.walkCycle * 1.3));
-    bobY = -stomp * 4.5 * s;
-    lHip = Math.sin(state.walkCycle * 1.3) * 0.25;
+    lHip = -0.18;
     lKnee = 0.32;
-    rHip = -Math.sin(state.walkCycle * 1.3) * 0.25;
-    rKnee = 0.32;
-    // Clenched trembling fists!
-    lShoulder = -0.65 + Math.sin(timeSec * 38) * 0.14;
-    lElbow = -1.35;
-    rShoulder = -0.7 + Math.cos(timeSec * 38) * 0.14;
-    rElbow = -1.35;
+    rHip = 0.16;
+    rKnee = 0.28;
+    lShoulder = state.mode === 'jumping' ? -1.45 : -1.9;
+    lElbow = -0.4;
+    rShoulder = state.mode === 'jumping' ? -1.35 : -1.8;
+    rElbow = -0.4;
+  } else if (isAngry) {
+    // Calm, steady grounded stance while head rotates slowly and smoothly — zero exaggerated stomping
+    bobY = 0;
+    lHip = 0.06;
+    lKnee = 0.12;
+    rHip = -0.06;
+    rKnee = 0.12;
+    lShoulder = 0.18;
+    lElbow = 0.85;
+    rShoulder = 0.18;
+    rElbow = 0.85;
   } else {
-    // Idle breathing bounce
-    bobY = Math.sin(timeSec * 3.1) * 1.4 * s;
-    lShoulder = -0.1 + Math.sin(timeSec * 2.2) * 0.06;
-    rShoulder = 0.1 - Math.sin(timeSec * 2.2) * 0.06;
+    // Calm idle gentle breath
+    bobY = Math.sin(timeSec * 2.1) * 0.9 * s;
+    lShoulder = -0.08 + Math.sin(timeSec * 1.8) * 0.05;
+    rShoulder = 0.08 - Math.sin(timeSec * 1.8) * 0.05;
   }
 
-  const squashScaleY = 1 - state.squash * 0.38;
-  const squashScaleX = 1 + state.squash * 0.26;
+  // Blend subtle guide hand gestures into front arm during friendly walking/idling
+  if ((state.mode === 'walking' || state.mode === 'idle') && guideGesture !== 'none') {
+    if (guideGesture === 'wave' || guideGesture === 'invite') {
+      lShoulder = -1.75 + Math.sin(timeSec * 3.8) * 0.22;
+      lElbow = -0.55;
+    } else if (guideGesture === 'pointDown') {
+      lShoulder = -0.78 + Math.sin(timeSec * 2.4) * 0.08;
+      lElbow = -0.14;
+    } else if (guideGesture === 'pointRight') {
+      lShoulder = -1.38 + Math.sin(timeSec * 2.4) * 0.06;
+      lElbow = -0.12;
+    }
+  }
+
+  const squashScaleY = 1 - state.squash * 0.32;
+  const squashScaleX = 1 + state.squash * 0.2;
   const thighLen = 16.5 * s;
   const shinLen = 16.5 * s;
   const upperArmLen = 12 * s;
@@ -398,7 +403,7 @@ function drawArticulatedMiniHumanoid(
 
   // Chest Telemetry Arc Core
   ctx.shadowColor = accent;
-  ctx.shadowBlur = isAngry ? 12 : 8;
+  ctx.shadowBlur = isAngry ? 9 : 7;
   ctx.fillStyle = accent;
   ctx.beginPath();
   ctx.arc(3.5 * s, shoulderY + 8 * s, 3.4 * s, 0, Math.PI * 2);
@@ -449,7 +454,7 @@ function drawArticulatedMiniHumanoid(
   ctx.lineWidth = 1.4;
   ctx.stroke();
 
-  // 360° Depth Turn: Front Visor vs Back Exhaust Vent Plate
+  // Smooth 360° Depth Turn: Front OLED Visor vs Back Exhaust Vent Plate
   if (cosYaw >= -0.08) {
     const faceScaleX = clamp(Math.abs(cosYaw), 0.25, 1);
     const visorShiftX = sinYaw * 4.5 * s + 2.2 * s;
@@ -465,65 +470,88 @@ function drawArticulatedMiniHumanoid(
     ctx.lineWidth = 1;
     ctx.stroke();
 
-    // Expressive LED Eyes inside Visor
+    // Expressive LED Eyes + Smile / Angry Frown inside Visor
     ctx.shadowColor = accent;
-    ctx.shadowBlur = isAngry ? 10 : 6;
+    ctx.shadowBlur = isAngry ? 8 : 5;
     if (isAngry) {
-      // Furious crimson > < angled eyes + scowl LED zig-zag
+      // Clear calm crimson angry expression: furrowed angled brows + stern frown (no harsh zig-zag)
       ctx.strokeStyle = '#ff2438';
-      ctx.lineWidth = 2.1 * s;
+      ctx.lineWidth = 1.8 * s;
       ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(-5.2 * s, -2.5 * s);
-      ctx.lineTo(-1.8 * s, -0.4 * s);
-      ctx.moveTo(5.2 * s, -2.5 * s);
-      ctx.lineTo(1.8 * s, -0.4 * s);
+      ctx.moveTo(-5.2 * s, -3.1 * s);
+      ctx.lineTo(-1.4 * s, -1.3 * s);
+      ctx.moveTo(5.2 * s, -3.1 * s);
+      ctx.lineTo(1.4 * s, -1.3 * s);
       ctx.stroke();
 
-      // Angry glowing mouth grid
-      ctx.lineWidth = 1.4 * s;
+      ctx.fillStyle = '#ff2438';
       ctx.beginPath();
-      ctx.moveTo(-4 * s, 3.1 * s);
-      ctx.lineTo(-2 * s, 1.8 * s);
-      ctx.lineTo(0, 3.1 * s);
-      ctx.lineTo(2 * s, 1.8 * s);
-      ctx.lineTo(4 * s, 3.1 * s);
+      ctx.arc(-3.2 * s, -0.7 * s, 1.3 * s, 0, Math.PI * 2);
+      ctx.arc(3.2 * s, -0.7 * s, 1.3 * s, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Subtle angry frown arc
+      ctx.lineWidth = 1.5 * s;
+      ctx.beginPath();
+      ctx.arc(0, 4.4 * s, 3.0 * s, 1.2 * Math.PI, 1.8 * Math.PI);
       ctx.stroke();
     } else if (isDragging) {
-      // Wide startled rings while dangling in mid-air
-      ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 1.6 * s;
-      ctx.beginPath();
-      ctx.arc(-3.1 * s, -0.6 * s, 2.2 * s, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(3.4 * s, -0.6 * s, 2.2 * s, 0, Math.PI * 2);
-      ctx.stroke();
-    } else if (state.blinkTimerSec < 0) {
-      // Natural closed blink line
+      // Wide startled circles while picked up
       ctx.strokeStyle = '#38bdf8';
       ctx.lineWidth = 1.5 * s;
       ctx.beginPath();
-      ctx.moveTo(-4.8 * s, 0);
-      ctx.lineTo(-1.4 * s, 0);
-      ctx.moveTo(1.6 * s, 0);
-      ctx.lineTo(5 * s, 0);
+      ctx.arc(-3.1 * s, -0.6 * s, 2.0 * s, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(3.4 * s, -0.6 * s, 2.0 * s, 0, Math.PI * 2);
       ctx.stroke();
     } else {
-      // Crisp bright cyan digital eyes
-      ctx.fillStyle = '#38bdf8';
-      drawRoundedRectPath(ctx, -4.8 * s, -2.3 * s, 3.2 * s, 4.4 * s, 1.4 * s);
-      ctx.fill();
-      drawRoundedRectPath(ctx, 1.8 * s, -2.3 * s, 3.2 * s, 4.4 * s, 1.4 * s);
-      ctx.fill();
+      // Friendly Walking / Guiding Visor: warm glowing cyan eyes + cheerful friendly smile!
+      if (state.blinkTimerSec < 0) {
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.4 * s;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-4.6 * s, -1.8 * s);
+        ctx.lineTo(-1.6 * s, -1.8 * s);
+        ctx.moveTo(1.8 * s, -1.8 * s);
+        ctx.lineTo(4.8 * s, -1.8 * s);
+        ctx.stroke();
+      } else if (guideGesture === 'wave' || guideGesture === 'invite') {
+        // Cheerful happy ^ ^ eyes while waving / inviting
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.6 * s;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(-3.1 * s, -1.2 * s, 1.6 * s, 1.15 * Math.PI, 1.85 * Math.PI);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(3.3 * s, -1.2 * s, 1.6 * s, 1.15 * Math.PI, 1.85 * Math.PI);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = '#38bdf8';
+        drawRoundedRectPath(ctx, -4.6 * s, -3.6 * s, 3.0 * s, 3.2 * s, 1.2 * s);
+        ctx.fill();
+        drawRoundedRectPath(ctx, 1.8 * s, -3.6 * s, 3.0 * s, 3.2 * s, 1.2 * s);
+        ctx.fill();
+      }
+
+      // Friendly curved LED smile
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 1.45 * s;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(0.1 * s, 1.1 * s, 3.4 * s, 0.14 * Math.PI, 0.86 * Math.PI);
+      ctx.stroke();
     }
     ctx.restore();
   } else {
-    // Back of spinning head shows metallic cooling slots + crimson rear LED!
+    // Back of slowly spinning head shows metallic cooling slots + rear LED
     ctx.fillStyle = '#334155';
     drawRoundedRectPath(ctx, -6 * s, -4 * s, 12 * s, 8 * s, 2.2 * s);
     ctx.fill();
-    ctx.fillStyle = isAngry ? '#ff2438' : '#ef4444';
+    ctx.fillStyle = isAngry ? '#ff2438' : '#38bdf8';
     ctx.fillRect(-3.5 * s, -1 * s, 7 * s, 2.2 * s);
   }
 
@@ -533,43 +561,15 @@ function drawArticulatedMiniHumanoid(
   ctx.fill();
   ctx.restore();
 
-  // Head-spin dizzy halos & comic anger mark during angrySpin
+  // Gentle subtle rotation halo line during slow angry spin (no harsh stars/spikes)
   if (isAngry) {
     ctx.save();
-    ctx.translate(0, headCenterY - 14 * s);
-    // Swirl motion rings around spinning helmet
-    ctx.strokeStyle = 'rgba(255, 56, 72, 0.78)';
-    ctx.lineWidth = 1.6 * s;
+    ctx.translate(0, headCenterY - 12 * s);
+    ctx.strokeStyle = 'rgba(255, 56, 72, 0.55)';
+    ctx.lineWidth = 1.2 * s;
     ctx.beginPath();
-    ctx.ellipse(0, 4 * s, 16 * s, 4.5 * s, 0, Math.sin(timeSec * 16), Math.sin(timeSec * 16) + 4.4);
+    ctx.ellipse(0, 2 * s, 12 * s, 3.2 * s, 0, state.headSpinAngle, state.headSpinAngle + Math.PI * 1.35);
     ctx.stroke();
-
-    // 3 orbiting dizzy crimson stars
-    for (let k = 0; k < 3; k += 1) {
-      const a = state.headSpinAngle * 0.7 + (k * Math.PI * 2) / 3;
-      const sx = Math.cos(a) * 16 * s;
-      const sy = Math.sin(a) * 4.5 * s;
-      ctx.fillStyle = k === 0 ? '#ffffff' : '#ff2438';
-      ctx.beginPath();
-      ctx.arc(sx, sy, 2.2 * s, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // Comic anger vein pop mark
-    const pulse = 1 + Math.sin(timeSec * 22) * 0.14;
-    ctx.save();
-    ctx.translate(15 * s, -3 * s);
-    ctx.scale(pulse, pulse);
-    ctx.strokeStyle = '#ff2438';
-    ctx.lineWidth = 1.8 * s;
-    ctx.beginPath();
-    ctx.moveTo(-3 * s, -3 * s);
-    ctx.quadraticCurveTo(-1 * s, -1 * s, -3 * s, 1 * s);
-    ctx.moveTo(3 * s, -3 * s);
-    ctx.quadraticCurveTo(1 * s, -1 * s, 3 * s, 1 * s);
-    ctx.stroke();
-    ctx.restore();
-
     ctx.restore();
   }
 
@@ -579,21 +579,21 @@ function drawArticulatedMiniHumanoid(
   drawJointedLimbSegment(ctx, frontLeg.midX, frontLeg.midY, frontLeg.endX, frontLeg.endY, 4.8 * s, true, isAngry);
   drawBoot(ctx, frontLeg.endX, frontLeg.endY, 1, s, true, accent, 0);
 
-  // Front Arm + Twin-Prong Gripper Claw drawn in front of torso
+  // Front Arm + Twin-Prong Gripper Claw drawn in front of torso (reflects expressive hand movement!)
   const frontArm = calcLimb(shoulderX + 2.5 * s, shoulderY, -lShoulder, upperArmLen, -lElbow, forearmLen);
   drawJointedLimbSegment(ctx, shoulderX + 2.5 * s, shoulderY, frontArm.midX, frontArm.midY, 4.5 * s, true, isAngry);
   drawJointedLimbSegment(ctx, frontArm.midX, frontArm.midY, frontArm.endX, frontArm.endY, 3.9 * s, true, isAngry);
 
-  // Articulated 2-prong robotic claw tip
+  // Articulated 2-prong robotic claw / expressive hand
   ctx.save();
   ctx.translate(frontArm.endX, frontArm.endY);
   ctx.strokeStyle = '#e2e8f0';
   ctx.lineWidth = 1.7 * s;
   ctx.beginPath();
   ctx.moveTo(0, 0);
-  ctx.lineTo(3.5 * s, 3 * s);
+  ctx.lineTo(3.4 * s, 2.8 * s);
   ctx.moveTo(0, 0);
-  ctx.lineTo(-2.5 * s, 3.5 * s);
+  ctx.lineTo(-2.4 * s, 3.2 * s);
   ctx.stroke();
   ctx.restore();
 
@@ -603,10 +603,13 @@ function drawArticulatedMiniHumanoid(
 export function HumanoidRobotStage({
   calmMode = false,
   dropImpulseSeq = 0,
+  activeSection = 'hero',
+  onNavigate,
 }: HumanoidRobotStageProps) {
   const bgCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const fgCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const hitboxRef = useRef<HTMLButtonElement | null>(null);
+  const tooltipRef = useRef<HTMLDivElement | null>(null);
 
   const calmRef = useRef(calmMode);
   calmRef.current = calmMode;
@@ -615,9 +618,19 @@ export function HumanoidRobotStage({
   const [isHoveredState, setIsHoveredState] = useState(false);
   const [robotModeLabel, setRobotModeLabel] = useState<RobotMode>('walking');
 
+  // Visitor tour state: tracks visited sections smoothly to surface subtle prompts
+  const [visitedVersion, setVisitedVersion] = useState(0);
+  const visitedSectionsRef = useRef<Set<string>>(new Set(['hero']));
+  const [hintCycle, setHintCycle] = useState(0);
+  const [tooltipDismissed, setTooltipDismissed] = useState(false);
+  const [introReady, setIntroReady] = useState(false);
+
   const isDraggingRef = useRef(false);
   const enteredDraggingRef = useRef(false);
   const isHoveredRef = useRef(false);
+  const tooltipHoveredRef = useRef(false);
+  const guideGestureRef = useRef<GuideGesture>('wave');
+  const lastTooltipAnchorRef = useRef<{ x: number; y: number }>({ x: -999, y: -999 });
 
   const dragInputRef = useRef<RobotDragInput>({
     active: false,
@@ -629,11 +642,50 @@ export function HumanoidRobotStage({
     calmMode: false,
   });
 
+  // Track section exploration dynamically
+  useEffect(() => {
+    if (!activeSection) return;
+    if (!visitedSectionsRef.current.has(activeSection)) {
+      visitedSectionsRef.current.add(activeSection);
+      setVisitedVersion((v) => v + 1);
+      setTooltipDismissed(false);
+    }
+    if (activeSection === 'contact') {
+      setTooltipDismissed(false);
+    }
+  }, [activeSection]);
+
+  // Brief settle timer so initial prompt fades in gently after load
+  useEffect(() => {
+    const t = window.setTimeout(() => setIntroReady(true), 1400);
+    return () => window.clearTimeout(t);
+  }, []);
+
+  // Rotate exploration hints calmly across unvisited sections
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      if (!tooltipHoveredRef.current && !isDraggingRef.current) {
+        setHintCycle((c) => c + 1);
+      }
+    }, 6800);
+    return () => window.clearInterval(interval);
+  }, []);
+
   useEffect(() => {
     if (dropImpulseSeq > 0) {
       dragInputRef.current.dropSeq = dropImpulseSeq;
     }
   }, [dropImpulseSeq]);
+
+  const guideHint = useMemo(
+    () => computeGuideHint(activeSection, visitedSectionsRef.current, hintCycle),
+    [activeSection, visitedVersion, hintCycle]
+  );
+
+  guideGestureRef.current =
+    introReady && !tooltipDismissed && robotModeLabel !== 'angrySpin' && robotModeLabel !== 'dragging'
+      ? guideHint.gesture
+      : 'none';
 
   useEffect(() => {
     const bgCanvas = bgCanvasRef.current;
@@ -687,8 +739,8 @@ export function HumanoidRobotStage({
       const dtDrag = Math.max((now - lastDragMoveMs) / 1000, 0.008);
       const dx = e.clientX - dragInputRef.current.x;
       const dy = e.clientY - dragInputRef.current.y;
-      dragInputRef.current.vx = clamp(dx / dtDrag, -1400, 1400);
-      dragInputRef.current.vy = clamp(dy / dtDrag, -1400, 1400);
+      dragInputRef.current.vx = clamp(dx / dtDrag, -1200, 1200);
+      dragInputRef.current.vy = clamp(dy / dtDrag, -1200, 1200);
       dragInputRef.current.x = e.clientX;
       dragInputRef.current.y = e.clientY;
       lastDragMoveMs = now;
@@ -747,7 +799,7 @@ export function HumanoidRobotStage({
         setRobotModeLabel(state.mode);
       }
 
-      // Synchronize invisible pointer drag hitbox right over the 2–3cm robot without per-frame React renders
+      // Synchronize invisible pointer drag hitbox right over the ~2.5 cm robot
       const hitbox = hitboxRef.current;
       if (hitbox) {
         const boxW = Math.round(ROBOT_HALF_WIDTH_PX * 3.4);
@@ -761,6 +813,39 @@ export function HumanoidRobotStage({
         hitbox.style.width = `${boxW}px`;
         hitbox.style.height = `${boxH}px`;
         hitbox.style.transform = `translate3d(${left}px, ${top}px, 0)`;
+      }
+
+      // Synchronize subtle companion prompt bubble smoothly (frozen cleanly while cursor hovers it!)
+      const tip = tooltipRef.current;
+      if (tip && !tooltipHoveredRef.current) {
+        const tipW = tip.offsetWidth || 226;
+        const tipH = tip.offsetHeight || 64;
+        const wallOffset =
+          state.activeWallSide === 'left'
+            ? -tipW * 0.86
+            : state.activeWallSide === 'right'
+              ? -tipW * 0.14
+              : -tipW * 0.5;
+        const targetLeft = clamp(
+          Math.round(state.x + wallOffset),
+          12,
+          Math.max(12, width - tipW - 12)
+        );
+        const aboveBotY = state.feetY - state.heightPx - tipH - 18;
+        const targetTop =
+          aboveBotY >= 74
+            ? aboveBotY
+            : clamp(Math.round(state.feetY - tipH * 0.5), 74, Math.max(74, height - tipH - 12));
+
+        const prev = lastTooltipAnchorRef.current;
+        if (
+          prev.x < 0 ||
+          Math.abs(prev.x - targetLeft) > 22 ||
+          Math.abs(prev.y - targetTop) > 16
+        ) {
+          lastTooltipAnchorRef.current = { x: targetLeft, y: targetTop };
+          tip.style.transform = `translate3d(${targetLeft}px, ${targetTop}px, 0)`;
+        }
       }
 
       const t = now * 0.001;
@@ -778,7 +863,14 @@ export function HumanoidRobotStage({
 
       fgCtx.clearRect(0, 0, width, height);
       drawSparks(fgCtx, state.sparks);
-      drawArticulatedMiniHumanoid(fgCtx, state, cachedWalls, isHoveredRef.current, t);
+      drawArticulatedMiniHumanoid(
+        fgCtx,
+        state,
+        cachedWalls,
+        isHoveredRef.current,
+        guideGestureRef.current,
+        t
+      );
 
       rafId = window.requestAnimationFrame(renderFrame);
     };
@@ -826,6 +918,13 @@ export function HumanoidRobotStage({
     playUiTick();
   };
 
+  const showGuideBubble =
+    introReady &&
+    !tooltipDismissed &&
+    !isDraggingState &&
+    robotModeLabel !== 'angrySpin' &&
+    robotModeLabel !== 'dragging';
+
   return (
     <>
       <canvas
@@ -844,7 +943,7 @@ export function HumanoidRobotStage({
           type="button"
           data-testid="mini-robot-hitbox"
           data-robot-mode={robotModeLabel}
-          aria-label="Interactive mini humanoid robot — drag and drop me or drop with R"
+          aria-label="Interactive mini humanoid robot — drag and drop or click to explore sections"
           onPointerDown={handleBotPointerDown}
           onPointerEnter={() => {
             isHoveredRef.current = true;
@@ -858,6 +957,8 @@ export function HumanoidRobotStage({
             if (e.detail === 0) {
               dragInputRef.current.dropSeq = (dragInputRef.current.dropSeq ?? 0) + 1;
               playSonarPing();
+            } else {
+              setTooltipDismissed(false);
             }
           }}
           className={`pointer-events-auto absolute top-0 left-0 bg-transparent border-0 p-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded-xl ${
@@ -883,6 +984,117 @@ export function HumanoidRobotStage({
             </span>
           )}
         </button>
+
+        {/* Subtle Guided Navigation Tooltip & Contact Connect Invitation */}
+        <div
+          ref={tooltipRef}
+          data-testid="robot-guide-tooltip"
+          onMouseEnter={() => {
+            tooltipHoveredRef.current = true;
+          }}
+          onMouseLeave={() => {
+            tooltipHoveredRef.current = false;
+          }}
+          className={`absolute top-0 left-0 max-w-[232px] rounded-2xl bg-neutral-950/90 backdrop-blur-md border px-2.5 py-2 shadow-[0_8px_24px_rgba(0,0,0,0.65)] font-mono transition-[transform,opacity] duration-300 ease-out ${
+            guideHint.showContactLinks ? 'border-sky-400/50' : 'border-neutral-800/90'
+          } ${
+            showGuideBubble
+              ? 'opacity-100 pointer-events-auto'
+              : 'opacity-0 pointer-events-none'
+          }`}
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-white leading-snug">
+              <span className="w-1.5 h-1.5 rounded-full bg-sky-400 shrink-0 shadow-[0_0_6px_#38bdf8]" />
+              <span>{guideHint.message}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                playUiTick();
+                setTooltipDismissed(true);
+              }}
+              aria-label="Hide guide prompt"
+              className="p-0.5 text-neutral-400 hover:text-white transition-colors shrink-0 cursor-pointer"
+            >
+              <X className="w-3 h-3" />
+            </button>
+          </div>
+
+          {guideHint.showContactLinks ? (
+            <div className="mt-2 pt-2 border-t border-neutral-800/80 flex flex-wrap items-center gap-1.5 text-[10px]">
+              <a
+                href={`mailto:${profileData.email}`}
+                onClick={() => playSuccessChime()}
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white text-black font-bold hover:bg-neutral-200 transition-colors"
+                title="Send direct Email"
+              >
+                <Mail className="w-3 h-3" />
+                <span>Email</span>
+              </a>
+              <a
+                href={profileData.linkedin}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => playUiTick()}
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-neutral-900 border border-neutral-700 text-neutral-200 hover:text-white hover:border-white transition-colors"
+                title="Connect on LinkedIn"
+              >
+                <LinkedinIcon className="w-3 h-3" />
+                <span>LinkedIn</span>
+              </a>
+              <a
+                href={profileData.github}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => playUiTick()}
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-neutral-900 border border-neutral-700 text-neutral-200 hover:text-white hover:border-white transition-colors"
+                title="View GitHub"
+              >
+                <GithubIcon className="w-3 h-3" />
+                <span>GitHub</span>
+              </a>
+              {profileData.whatsapp && (
+                <a
+                  href={profileData.whatsapp}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => playUiTick()}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-neutral-900 border border-neutral-700 text-neutral-200 hover:text-white hover:border-white transition-colors"
+                  title="Message on WhatsApp"
+                >
+                  <WhatsappIcon className="w-3 h-3" />
+                  <span>WhatsApp</span>
+                </a>
+              )}
+            </div>
+          ) : (
+            <div className="mt-1.5 flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  playSuccessChime();
+                  onNavigate?.(guideHint.targetSectionId);
+                  setHintCycle((c) => c + 1);
+                }}
+                className="inline-flex items-center gap-1 text-[10px] font-bold text-sky-400 hover:text-sky-300 transition-colors cursor-pointer"
+              >
+                <span>{guideHint.ctaLabel}</span>
+                <ArrowRight className="w-3 h-3" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  playUiTick();
+                  setHintCycle((c) => c + 1);
+                }}
+                className="text-[9px] text-neutral-400 hover:text-white transition-colors cursor-pointer"
+              >
+                Next hint
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </>
   );

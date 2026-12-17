@@ -1,15 +1,16 @@
 /**
- * Lightweight, strictly opt-in (muted by default) monochrome Web Audio synthesizer.
- * Zero external audio assets; safely no-ops in non-browser or restricted contexts.
+ * Lightweight monochrome Web Audio synthesizer — active by default on every visit
+ * and automatically unlocked on first user gesture.
  */
 
 type SoundListener = (enabled: boolean) => void;
 
-let soundEnabled = false;
+let soundEnabled = true;
 let sharedCtx: AudioContext | null = null;
+let unlockAttached = false;
 const listeners = new Set<SoundListener>();
 
-function getAudioContext(): AudioContext | null {
+function ensureUnlockedAudioContext(): AudioContext | null {
   if (!soundEnabled || typeof window === 'undefined') return null;
   const AudioCtx =
     window.AudioContext ??
@@ -29,17 +30,35 @@ function getAudioContext(): AudioContext | null {
   }
 }
 
+export function attachAutoAudioUnlock(): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const unlock = () => {
+    ensureUnlockedAudioContext();
+  };
+  if (!unlockAttached) {
+    unlockAttached = true;
+    window.addEventListener('pointerdown', unlock, { passive: true });
+    window.addEventListener('keydown', unlock, { passive: true });
+    window.addEventListener('touchstart', unlock, { passive: true });
+  }
+  return () => {
+    if (!unlockAttached) return;
+    unlockAttached = false;
+    window.removeEventListener('pointerdown', unlock);
+    window.removeEventListener('keydown', unlock);
+    window.removeEventListener('touchstart', unlock);
+  };
+}
+
 export function isSoundEnabled(): boolean {
   return soundEnabled;
 }
 
 export function setSoundEnabled(next: boolean): void {
-  if (soundEnabled === next) return;
   soundEnabled = next;
   if (next) {
-    // Initialize/resume synchronously inside user interaction and emit a subtle confirmation tick
-    const ctx = getAudioContext();
-    if (ctx) playTone(ctx, 760, 960, 0.045, 0.035, 'sine');
+    const ctx = ensureUnlockedAudioContext();
+    if (ctx) playTone(ctx, 760, 960, 0.045, 0.032, 'sine');
   }
   listeners.forEach((cb) => cb(soundEnabled));
 }
@@ -86,33 +105,23 @@ function playTone(
 }
 
 export function playUiTick(): void {
-  const ctx = getAudioContext();
+  const ctx = ensureUnlockedAudioContext();
   if (!ctx) return;
-  playTone(ctx, 940, 620, 0.025, 0.026, 'triangle');
+  playTone(ctx, 920, 640, 0.025, 0.024, 'triangle');
 }
 
 export function playSuccessChime(): void {
-  const ctx = getAudioContext();
+  const ctx = ensureUnlockedAudioContext();
   if (!ctx) return;
-  playTone(ctx, 620, 880, 0.06, 0.03, 'sine');
+  playTone(ctx, 620, 880, 0.06, 0.028, 'sine');
   window.setTimeout(() => {
-    const active = getAudioContext();
-    if (active) playTone(active, 880, 1180, 0.08, 0.024, 'sine');
+    const active = ensureUnlockedAudioContext();
+    if (active) playTone(active, 880, 1180, 0.08, 0.022, 'sine');
   }, 55);
 }
 
 export function playSonarPing(): void {
-  const ctx = getAudioContext();
+  const ctx = ensureUnlockedAudioContext();
   if (!ctx) return;
-  playTone(ctx, 210, 96, 0.24, 0.042, 'sine');
-}
-
-export function playPaletteToggle(opening: boolean): void {
-  const ctx = getAudioContext();
-  if (!ctx) return;
-  if (opening) {
-    playTone(ctx, 480, 820, 0.055, 0.028, 'sine');
-  } else {
-    playTone(ctx, 720, 420, 0.045, 0.024, 'sine');
-  }
+  playTone(ctx, 260, 130, 0.16, 0.032, 'sine');
 }

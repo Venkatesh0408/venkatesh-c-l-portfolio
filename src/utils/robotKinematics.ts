@@ -83,7 +83,8 @@ export const ROBOT_DEFAULT_HEIGHT_PX = 94;
 export const ROBOT_MIN_HEIGHT_PX = 76; // ~2.01 cm
 export const ROBOT_MAX_HEIGHT_PX = 112; // ~2.96 cm
 export const ROBOT_HALF_WIDTH_PX = 19;
-export const ANGRY_SPIN_DURATION_SEC = 2.15;
+export const ANGRY_SPIN_DURATION_SEC = 2.4;
+export const WALK_SPEED_PX_SEC = 58;
 export const GRAVITY_PX_SEC2 = 1620;
 export const DROP_ANGER_MIN_FALL_PX = 95;
 
@@ -109,7 +110,7 @@ export function createInitialRobotState(viewport: ViewportSize): RobotState {
   return {
     x: startX,
     feetY: floorY,
-    vx: 108,
+    vx: WALK_SPEED_PX_SEC,
     vy: 0,
     facing: 1,
     mode: 'walking',
@@ -343,7 +344,7 @@ export function stepRobotKinematics(
   let wallIgnoreId = wallIgnoreTimerSec > 0 ? prev.wallIgnoreId : null;
   let squash = Math.max(0, prev.squash - dt * 4.5);
 
-  // Handle manual drop impulse from Command Palette or keyboard 'r' shortcut
+  // Handle manual drop impulse from keyboard 'r' shortcut or drop action
   const hasNewDropCmd = Boolean(drag.dropSeq && drag.dropSeq !== prev.lastDropSeq);
   const lastDropSeq = drag.dropSeq ?? prev.lastDropSeq;
 
@@ -455,39 +456,25 @@ export function stepRobotKinematics(
     };
   }
 
-  // 2) Angry Head-Spinning Reaction after being dropped
+  // 2) Slow, Smooth Angry Head-Spinning Reaction after being dropped (calm posture)
   if (prev.mode === 'angrySpin') {
     const nextTimer = Math.max(0, prev.angrySpinTimerSec - dt);
-    const spinRate = 19.5; // ~3.1 full 360° head spins per second
-    const nextHeadAngle = prev.headSpinAngle + spinRate * dt;
-
-    // Vent periodic furious ear steam bursts while stomping
-    let rSteam: number;
-    [rSteam, sparkSeed] = nextRand(sparkSeed);
-    if (rSteam < dt * 11) {
-      [sparks, sparkSeed] = emitBurstSparks(
-        sparks,
-        sparkSeed,
-        prev.x,
-        prev.feetY - heightPx * 0.78,
-        2,
-        'steam',
-        82,
-        55
-      );
-    }
+    const progress = clamp(1 - nextTimer / ANGRY_SPIN_DURATION_SEC, 0, 1);
+    const smoothEase = progress * progress * (3 - 2 * progress);
+    // 2 slow, silky 360° rotations (~0.83 rev/s) landing cleanly back facing front
+    const nextHeadAngle = smoothEase * Math.PI * 4;
 
     if (nextTimer <= 0) {
-      // Cool down and resume patrol walking
+      // Cool down and resume slow friendly walking
       return {
         ...prev,
         mode: 'walking',
         angrySpinTimerSec: 0,
         headSpinAngle: 0,
         tiltAngle: 0,
-        vx: prev.facing * 108,
+        vx: prev.facing * WALK_SPEED_PX_SEC,
         wasUserDropped: false,
-        walkCycle: prev.walkCycle + dt * 4,
+        walkCycle: prev.walkCycle + dt * 2,
         heightPx,
         sparks,
         sparkSeed,
@@ -504,8 +491,7 @@ export function stepRobotKinematics(
       mode: 'angrySpin',
       angrySpinTimerSec: nextTimer,
       headSpinAngle: nextHeadAngle,
-      tiltAngle: Math.sin(nextTimer * 28) * 0.08,
-      walkCycle: prev.walkCycle + dt * 12, // Angry stomping loop
+      tiltAngle: 0,
       heightPx,
       sparks,
       sparkSeed,
@@ -609,10 +595,10 @@ export function stepRobotKinematics(
           sparkSeed,
           nextX,
           landedY,
-          shouldRage ? 10 : 5,
-          shouldRage ? 'angry' : 'dust',
-          shouldRage ? 155 : 80,
-          35
+          shouldRage ? 4 : 3,
+          'dust',
+          shouldRage ? 65 : 50,
+          18
         );
 
         if (shouldRage) {
@@ -625,13 +611,13 @@ export function stepRobotKinematics(
             facing: nextFacing,
             mode: 'angrySpin',
             angrySpinTimerSec: ANGRY_SPIN_DURATION_SEC,
-            headSpinAngle: 0.1,
+            headSpinAngle: 0.02,
             tiltAngle: 0,
             wasUserDropped: false,
             groundedWallId: landing.wallId,
             activeWallId: null,
             activeWallSide: null,
-            squash: 0.38,
+            squash: 0.22,
             heightPx,
             sparks,
             sparkSeed,
@@ -647,14 +633,14 @@ export function stepRobotKinematics(
           ...prev,
           x: nextX,
           feetY: landedY,
-          vx: nextFacing * 108,
+          vx: nextFacing * WALK_SPEED_PX_SEC,
           vy: 0,
           facing: nextFacing,
           mode: 'walking',
           tiltAngle: 0,
           wasUserDropped: false,
           groundedWallId: landing.wallId,
-          squash: 0.2,
+          squash: 0.16,
           heightPx,
           sparks,
           sparkSeed,
@@ -710,7 +696,7 @@ export function stepRobotKinematics(
       };
     }
 
-    const climbSpeed = 128;
+    const climbSpeed = 88;
     const nextFeetY = prev.feetY + prev.climbingDir * climbSpeed * dt;
     const edgeX = prev.activeWallSide === 'left' ? wall.left : wall.right;
     const bodyX =
@@ -747,7 +733,7 @@ export function stepRobotKinematics(
         ...prev,
         x: clamp(stepX, minX, maxX),
         feetY: wall.top,
-        vx: vaultDirection * 106,
+        vx: vaultDirection * WALK_SPEED_PX_SEC,
         vy: 0,
         facing: vaultDirection,
         mode: 'walking',
@@ -796,8 +782,8 @@ export function stepRobotKinematics(
       ...prev,
       x: bodyX,
       feetY: nextFeetY,
-      climbCycle: prev.climbCycle + dt * 9.5,
-      tiltAngle: prev.activeWallSide === 'left' ? 0.08 : -0.08,
+      climbCycle: prev.climbCycle + dt * 6.0,
+      tiltAngle: prev.activeWallSide === 'left' ? 0.06 : -0.06,
       heightPx,
       sparks,
       sparkSeed,
@@ -820,7 +806,7 @@ export function stepRobotKinematics(
         ...prev,
         mode: 'walking',
         facing: turnDir,
-        vx: turnDir * 108,
+        vx: turnDir * WALK_SPEED_PX_SEC,
         idleTimerSec: 0,
         heightPx,
         sparks,
@@ -847,9 +833,9 @@ export function stepRobotKinematics(
     };
   }
 
-  // 6) Autonomous Walking Mode (Floor + Card/Detail-Box Rooftops)
+  // 6) Slow Natural Walking Mode (Floor + Card/Detail-Box Rooftops)
   let nextFacing = prev.facing;
-  const speed = 112;
+  const speed = WALK_SPEED_PX_SEC;
   const prevX = prev.x;
   let nextX = prevX + nextFacing * speed * dt;
   let feetY = prev.feetY;
@@ -1080,8 +1066,8 @@ export function stepRobotKinematics(
     facing: nextFacing,
     mode: 'walking',
     groundedWallId,
-    walkCycle: prev.walkCycle + dt * 9.5,
-    tiltAngle: nextFacing * 0.045,
+    walkCycle: prev.walkCycle + dt * 4.4,
+    tiltAngle: nextFacing * 0.02,
     heightPx,
     sparks,
     sparkSeed,
