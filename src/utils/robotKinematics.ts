@@ -78,11 +78,11 @@ export interface RobotState {
   sparkSeed: number;
 }
 
-/** 1 cm = 37.8 px at 96 DPI -> 94 px ≈ 2.49 cm (strictly within 2–3 cm). */
-export const ROBOT_DEFAULT_HEIGHT_PX = 94;
-export const ROBOT_MIN_HEIGHT_PX = 76; // ~2.01 cm
-export const ROBOT_MAX_HEIGHT_PX = 112; // ~2.96 cm
-export const ROBOT_HALF_WIDTH_PX = 19;
+/** Compact mini robot height (~56 px desktop / ~48 px mobile; strictly within 46..64 px). */
+export const ROBOT_DEFAULT_HEIGHT_PX = 56;
+export const ROBOT_MIN_HEIGHT_PX = 46;
+export const ROBOT_MAX_HEIGHT_PX = 64;
+export const ROBOT_HALF_WIDTH_PX = 12;
 export const ANGRY_SPIN_DURATION_SEC = 2.4;
 export const WALK_SPEED_PX_SEC = 58;
 export const GRAVITY_PX_SEC2 = 1620;
@@ -93,9 +93,21 @@ export function clamp(value: number, min: number, max: number): number {
 }
 
 export function computeRobotHeightPx(viewport: ViewportSize): number {
-  // Maintain realistic 2–3 cm physical screen size on both desktop and mobile
-  const raw = viewport.width < 640 ? 84 : ROBOT_DEFAULT_HEIGHT_PX;
+  const raw = viewport.width < 640 ? 48 : ROBOT_DEFAULT_HEIGHT_PX;
   return clamp(raw, ROBOT_MIN_HEIGHT_PX, ROBOT_MAX_HEIGHT_PX);
+}
+
+function getWallHuggingX(
+  edgeX: number,
+  side: 'left' | 'right',
+  heightPx: number,
+  minX: number,
+  maxX: number
+): number {
+  const wallOffsetPx = 9.5 * (heightPx / ROBOT_DEFAULT_HEIGHT_PX);
+  return side === 'left'
+    ? clamp(edgeX - wallOffsetPx, minX, maxX)
+    : clamp(edgeX + wallOffsetPx, minX, maxX);
 }
 
 export function getFloorY(viewport: ViewportSize): number {
@@ -543,34 +555,32 @@ export function stepRobotKinematics(
       viewport
     );
     if (wallGrab && (prev.mode === 'jumping' || !prev.wasUserDropped)) {
-      const snappedX =
-        wallGrab.side === 'left'
-          ? clamp(wallGrab.wall.left - ROBOT_HALF_WIDTH_PX * 0.72, minX, maxX)
-          : clamp(wallGrab.wall.right + ROBOT_HALF_WIDTH_PX * 0.72, minX, maxX);
+      const edgeX = wallGrab.side === 'left' ? wallGrab.wall.left : wallGrab.wall.right;
+      const snappedX = getWallHuggingX(edgeX, wallGrab.side, heightPx, minX, maxX);
       const climbFacing: 1 | -1 = wallGrab.side === 'left' ? 1 : -1;
       [sparks, sparkSeed] = emitBurstSparks(
         sparks,
         sparkSeed,
-        wallGrab.side === 'left' ? wallGrab.wall.left : wallGrab.wall.right,
+        edgeX,
         rawFeetY - heightPx * 0.45,
-        5,
+        4,
         'cyan',
-        75,
-        15
+        65,
+        12
       );
       return {
         ...prev,
         x: snappedX,
         feetY: clamp(rawFeetY, wallGrab.wall.top + 8, wallGrab.wall.bottom + 8),
         vx: 0,
-        vy: -130,
+        vy: -75,
         facing: climbFacing,
         mode: 'climbing',
         activeWallId: wallGrab.wall.id,
         activeWallSide: wallGrab.side,
         climbingDir: -1,
         groundedWallId: null,
-        tiltAngle: 0,
+        tiltAngle: wallGrab.side === 'left' ? 0.24 : -0.24,
         heightPx,
         sparks,
         sparkSeed,
@@ -696,39 +706,39 @@ export function stepRobotKinematics(
       };
     }
 
-    const climbSpeed = 88;
+    // Pulsed hand-over-hand athletic climbing cadence (reach -> pull surge -> plant)
+    const pullPulse = 0.35 + 1.15 * Math.pow(Math.abs(Math.sin(prev.climbCycle)), 1.3);
+    const climbSpeed = 68 * pullPulse;
     const nextFeetY = prev.feetY + prev.climbingDir * climbSpeed * dt;
-    const edgeX = prev.activeWallSide === 'left' ? wall.left : wall.right;
-    const bodyX =
-      prev.activeWallSide === 'left'
-        ? clamp(edgeX - ROBOT_HALF_WIDTH_PX * 0.72, minX, maxX)
-        : clamp(edgeX + ROBOT_HALF_WIDTH_PX * 0.72, minX, maxX);
+    const side: 'left' | 'right' = prev.activeWallSide === 'right' ? 'right' : 'left';
+    const edgeX = side === 'left' ? wall.left : wall.right;
+    const bodyX = getWallHuggingX(edgeX, side, heightPx, minX, maxX);
 
-    // Emit subtle magnetic hand/boot climbing sparks along card border
+    // Emit subtle magnetic hand/boot grip sparks on peak pull contact
     let rClimb: number;
     [rClimb, sparkSeed] = nextRand(sparkSeed);
-    if (rClimb < dt * 9) {
+    if (pullPulse > 1.1 && rClimb < dt * 7) {
       [sparks, sparkSeed] = emitBurstSparks(
         sparks,
         sparkSeed,
         edgeX,
-        nextFeetY - heightPx * 0.52,
+        nextFeetY - heightPx * 0.56,
         2,
         'cyan',
-        45,
-        10
+        35,
+        8
       );
     }
 
-    // Reached top roof of card -> vault smoothly onto card top platform!
+    // Reached top roof of card -> mantle gracefully onto edge corner
     if (prev.climbingDir === -1 && nextFeetY <= wall.top) {
-      const vaultDirection: 1 | -1 = prev.activeWallSide === 'left' ? 1 : -1;
+      const vaultDirection: 1 | -1 = side === 'left' ? 1 : -1;
       const stepX = clamp(
-        prev.activeWallSide === 'left' ? wall.left + 20 : wall.right - 20,
-        wall.left + 12,
-        wall.right - 12
+        side === 'left' ? wall.left + 10 : wall.right - 10,
+        wall.left + 8,
+        wall.right - 8
       );
-      [sparks, sparkSeed] = emitBurstSparks(sparks, sparkSeed, stepX, wall.top, 4, 'cyan', 60, 25);
+      [sparks, sparkSeed] = emitBurstSparks(sparks, sparkSeed, stepX, wall.top, 3, 'cyan', 45, 16);
       return {
         ...prev,
         x: clamp(stepX, minX, maxX),
@@ -741,8 +751,9 @@ export function stepRobotKinematics(
         activeWallSide: null,
         groundedWallId: wall.id,
         wallIgnoreId: wall.id,
-        wallIgnoreTimerSec: 0.9,
-        squash: 0.14,
+        wallIgnoreTimerSec: 0.95,
+        squash: 0.2,
+        tiltAngle: vaultDirection * 0.08,
         heightPx,
         sparks,
         sparkSeed,
@@ -758,9 +769,9 @@ export function stepRobotKinematics(
         ...prev,
         x: bodyX,
         feetY: Math.min(wall.bottom, floorY),
-        vx: (prev.activeWallSide === 'left' ? -1 : 1) * 70,
+        vx: (side === 'left' ? -1 : 1) * WALK_SPEED_PX_SEC,
         vy: 20,
-        facing: prev.activeWallSide === 'left' ? -1 : 1,
+        facing: side === 'left' ? -1 : 1,
         mode: nextFeetY >= floorY - 2 ? 'walking' : 'falling',
         activeWallId: null,
         activeWallSide: null,
@@ -769,6 +780,7 @@ export function stepRobotKinematics(
         wallIgnoreTimerSec: 1.2,
         fallStartY: nextFeetY,
         wasUserDropped: false,
+        tiltAngle: 0,
         heightPx,
         sparks,
         sparkSeed,
@@ -778,12 +790,21 @@ export function stepRobotKinematics(
       };
     }
 
+    const leanIn =
+      prev.climbingDir === -1
+        ? side === 'left'
+          ? 0.24
+          : -0.24
+        : side === 'left'
+          ? -0.14
+          : 0.14;
+
     return {
       ...prev,
       x: bodyX,
       feetY: nextFeetY,
-      climbCycle: prev.climbCycle + dt * 6.0,
-      tiltAngle: prev.activeWallSide === 'left' ? 0.06 : -0.06,
+      climbCycle: prev.climbCycle + dt * 5.8,
+      tiltAngle: leanIn,
       heightPx,
       sparks,
       sparkSeed,
@@ -874,10 +895,7 @@ export function stepRobotKinematics(
       if (rEdge < 0.45 && feetY < floorY - 40) {
         // Climb down opposite wall edge gracefully
         const side: 'left' | 'right' = nextX < roof.left + 8 ? 'left' : 'right';
-        const climbX =
-          side === 'left'
-            ? clamp(roof.left - ROBOT_HALF_WIDTH_PX * 0.72, minX, maxX)
-            : clamp(roof.right + ROBOT_HALF_WIDTH_PX * 0.72, minX, maxX);
+        const climbX = getWallHuggingX(side === 'left' ? roof.left : roof.right, side, heightPx, minX, maxX);
         return {
           ...prev,
           x: climbX,
@@ -951,33 +969,31 @@ export function stepRobotKinematics(
     viewport
   );
   if (hitWall) {
-    const snappedX =
-      hitWall.side === 'left'
-        ? clamp(hitWall.wall.left - ROBOT_HALF_WIDTH_PX * 0.72, minX, maxX)
-        : clamp(hitWall.wall.right + ROBOT_HALF_WIDTH_PX * 0.72, minX, maxX);
+    const edgeX = hitWall.side === 'left' ? hitWall.wall.left : hitWall.wall.right;
+    const snappedX = getWallHuggingX(edgeX, hitWall.side, heightPx, minX, maxX);
     [sparks, sparkSeed] = emitBurstSparks(
       sparks,
       sparkSeed,
-      hitWall.side === 'left' ? hitWall.wall.left : hitWall.wall.right,
+      edgeX,
       feetY - heightPx * 0.4,
-      4,
+      3,
       'cyan',
-      60,
-      15
+      48,
+      12
     );
     return {
       ...prev,
       x: snappedX,
       feetY: clamp(feetY, hitWall.wall.top + 8, floorY),
       vx: 0,
-      vy: -125,
+      vy: -75,
       facing: hitWall.side === 'left' ? 1 : -1,
       mode: 'climbing',
       activeWallId: hitWall.wall.id,
       activeWallSide: hitWall.side,
       climbingDir: -1,
       groundedWallId: null,
-      tiltAngle: hitWall.side === 'left' ? 0.08 : -0.08,
+      tiltAngle: hitWall.side === 'left' ? 0.24 : -0.24,
       heightPx,
       sparks,
       sparkSeed,

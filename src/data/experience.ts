@@ -13,9 +13,9 @@ export const experienceData: ExperienceItem[] = [
     company: "Arrow Automation",
     duration: "4 months",
     points: [
-      "Gained practical exposure to industrial automation equipment and engineering activities.",
-      "Observed work around laser engraving machines and car-seat assembly/testing processes.",
-      "Assisted with control-panel wiring and developed familiarity with industrial electrical systems."
+      "Gained practical hands-on experience with industrial PLC hardware, automation equipment, and engineering troubleshooting.",
+      "Worked around automated laser engraving machines and car-seat assembly/testing production lines.",
+      "Assisted with control-panel wiring, field I/O routing, relay logic interfacing, and industrial electrical systems."
     ]
   },
   {
@@ -24,8 +24,8 @@ export const experienceData: ExperienceItem[] = [
     company: "XNG Automation",
     duration: "10 June – 11 September",
     points: [
-      "Completed an internship in an electrical and automation work environment.",
-      "Gained exposure to industrial engineering activities and automation-related equipment."
+      "Completed an industrial internship working in an electrical and PLC-based automation engineering environment.",
+      "Contributed to hardware panel assembly checks, automation wiring routines, and equipment testing workflows."
     ]
   }
 ];

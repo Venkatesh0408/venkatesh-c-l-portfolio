@@ -21,7 +21,7 @@ export const ModernAbout: React.FC = () => {
               <TypedText slotId="about-heading" text="About Venkatesh C L" startMs={320} endMs={740} asBlock />
             </h2>
             <p className="mt-2 text-neutral-400 text-sm sm:text-base leading-relaxed">
-              BE – Robotics & Automation student seeking an internship in robotics, embedded systems, industrial automation or product development.
+              BE – Robotics & Automation student experienced in PLC hardware, ladder-logic programming, embedded systems, and industrial automation.
             </p>
           </div>
         </AssemblySlot>
@@ -47,7 +47,7 @@ export const ModernAbout: React.FC = () => {
             <div className="pt-4 border-t border-neutral-800 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs font-mono text-neutral-300">
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-white shrink-0" />
-                <span>Hands-on engineering, sensor integration, microcontroller-based systems.</span>
+                <span>PLC hardware wiring, Ladder Logic programming, sensor integration &amp; microcontroller systems.</span>
               </div>
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-white shrink-0" />

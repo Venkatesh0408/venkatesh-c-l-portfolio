@@ -17,10 +17,13 @@ export const skillsResumeData: SkillCategoryGroup[] = [
     ]
   },
   {
-    category: "Automation",
+    category: "PLC Hardware & Automation",
     items: [
-      "PLC-based automation concepts",
-      "Electrical control panels",
+      "PLC Hardware & I/O Wiring",
+      "PLC Programming (Ladder Logic)",
+      "Timers, Counters & Interlocks",
+      "Industrial Sensor & Actuator Interface",
+      "Electrical Control Panels & Relay Logic",
       "Industrial automation",
       "Pneumatics and electro-pneumatics"
     ]

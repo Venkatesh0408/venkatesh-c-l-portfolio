@@ -37,7 +37,7 @@ import {
 } from '../src/utils/robotKinematics.ts';
 import {
   SECTION_GUIDE_SEQUENCE,
-  computeGuideHint,
+  selectContextualHint,
 } from '../src/utils/visitorGuide.ts';
 import { getSkillEvidence } from '../src/utils/skillEvidence.ts';
 import { isSoundEnabled } from '../src/utils/soundEngine.ts';
@@ -390,17 +390,17 @@ describe('10-agent multi-section precision timeline & clean blueprint removal', 
 });
 
 describe('mini humanoid robot walker, drag-drop head spin, and wall climbing', () => {
-  it('maintains 2–3 cm physical screen size across viewports and replaces all dragon files', () => {
+  it('keeps compact mini robot scale (46..64 px) across viewports and replaces all dragon files', () => {
     const desktopHeight = computeRobotHeightPx({ width: 1440, height: 900 });
     const mobileHeight = computeRobotHeightPx({ width: 390, height: 844 });
 
     assert.ok(
       desktopHeight >= ROBOT_MIN_HEIGHT_PX && desktopHeight <= ROBOT_MAX_HEIGHT_PX,
-      `Desktop height must stay within 2–3 cm (76..112px), got ${desktopHeight}`
+      `Desktop height must stay compact (46..64px), got ${desktopHeight}`
     );
     assert.ok(
       mobileHeight >= ROBOT_MIN_HEIGHT_PX && mobileHeight <= ROBOT_MAX_HEIGHT_PX,
-      `Mobile height must stay within 2–3 cm (76..112px), got ${mobileHeight}`
+      `Mobile height must stay compact (46..64px), got ${mobileHeight}`
     );
 
     assert.equal(
@@ -439,13 +439,15 @@ describe('mini humanoid robot walker, drag-drop head spin, and wall climbing', (
     state = { ...state, x: 700, feetY: getFloorY(viewport), facing: 1, mode: 'walking' };
     const startX = state.x;
 
-    // Walk rightward into card left wall -> latch and climb up onto top surface
+    // Walk rightward into card left wall -> latch, lean in naturally, and climb up onto top surface
     let enteredClimb = false;
+    let leanedIntoWall = false;
     let landedOnRoof = false;
-    for (let s = 0; s < 240; s++) {
+    for (let s = 0; s < 360; s++) {
       state = stepRobotKinematics(state, { active: false, x: 0, y: 0 }, [cardWall], 1 / 60, viewport);
       if (state.mode === 'climbing' && state.activeWallId === cardWall.id) {
         enteredClimb = true;
+        if (Math.abs(state.tiltAngle) > 0.15) leanedIntoWall = true;
       }
       if (state.groundedWallId === cardWall.id && Math.abs(state.feetY - cardWall.top) < 1e-3) {
         landedOnRoof = true;
@@ -455,6 +457,7 @@ describe('mini humanoid robot walker, drag-drop head spin, and wall climbing', (
 
     assert.ok(state.x > startX, 'Robot should advance horizontally across viewport');
     assert.ok(enteredClimb, 'Robot should grip card border and enter climbing mode');
+    assert.ok(leanedIntoWall, 'Robot should lean its torso inward naturally against the wall while ascending');
     assert.ok(landedOnRoof, `Expected robot to top out onto card roof (top=${cardWall.top}, got feetY=${state.feetY})`);
   });
 
@@ -560,29 +563,49 @@ describe('mini humanoid robot walker, drag-drop head spin, and wall climbing', (
   });
 });
 
-describe('visitor section tour guide, always-on audio, and removed palette/sim', () => {
-  it('guides visitors through unexplored sections with requested hints and final contact connect invitation', () => {
+describe('visitor section tour guide, PLC coverage, audio, and removed palette/sim', () => {
+  it('selects interaction-aware hints for missed sections and final contact connect invitation', () => {
     const visited = new Set<string>(['hero']);
     const expectedPhrases = new Set(SECTION_GUIDE_SEQUENCE.map((item) => item.message));
     assert.ok(expectedPhrases.has('Discover my Projects!'));
     assert.ok(expectedPhrases.has("You haven't explored my Skills yet!"));
     assert.ok(expectedPhrases.has('Check out my Achievements!'));
     assert.ok(expectedPhrases.has("There's more to explore!"));
+    assert.ok(expectedPhrases.has('See my PLC Hardware & Ladder Logic work!'));
     assert.ok(expectedPhrases.has("Interested in working together? Let's connect!"));
 
-    // Cycle across unvisited early sections
-    const hint0 = computeGuideHint('hero', visited, 0);
-    const hint1 = computeGuideHint('hero', visited, 1);
-    const hint2 = computeGuideHint('hero', visited, 2);
+    // Non-repeating selection across genuinely missed items
+    const hint0 = selectContextualHint({ activeSection: 'hero', visitedSections: visited, pickSeed: 0 });
+    assert.ok(hint0);
     assert.equal(hint0.showContactLinks, false);
-    assert.notEqual(hint0.targetSectionId, hint1.targetSectionId);
-    assert.notEqual(hint1.targetSectionId, hint2.targetSectionId);
+    const hint1 = selectContextualHint({
+      activeSection: 'hero',
+      visitedSections: visited,
+      lastHintId: hint0.id,
+      pickSeed: 0,
+    });
+    assert.ok(hint1);
+    assert.notEqual(hint1.id, hint0.id, 'Contextual hint should avoid repeating same prompt back-to-back');
 
-    // Reaching contact triggers friendly connect invite with contact channels
-    const contactHint = computeGuideHint('contact', visited, 0);
+    // Reaching contact triggers friendly connect invite (unless user already engaged contact)
+    const contactHint = selectContextualHint({
+      activeSection: 'contact',
+      visitedSections: visited,
+      interactedContact: false,
+    });
+    assert.ok(contactHint);
     assert.equal(contactHint.message, "Interested in working together? Let's connect!");
     assert.equal(contactHint.showContactLinks, true);
     assert.equal(contactHint.gesture, 'invite');
+
+    assert.equal(
+      selectContextualHint({
+        activeSection: 'contact',
+        visitedSections: visited,
+        interactedContact: true,
+      }),
+      null
+    );
 
     // Confirm interaction simulator and command palette have been cleanly removed
     assert.equal(fs.existsSync(path.join(srcDir, 'components', 'project', 'RovTelemetrySim.tsx')), false);
@@ -590,7 +613,18 @@ describe('visitor section tour guide, always-on audio, and removed palette/sim',
     assert.equal(fs.existsSync(path.join(srcDir, 'components', 'ui', 'CommandPaletteModal.tsx')), false);
   });
 
-  it('links every technical skill pill cleanly to verified portfolio records and starts with audio active', () => {
+  it('highlights PLC Hardware and PLC Programming skills with mapped evidence and active default audio', () => {
+    const plcGroup = skillsResumeData.find((g) => /PLC/i.test(g.category));
+    assert.ok(plcGroup, 'PLC Hardware skill group should exist in skillsResumeData');
+    assert.ok(
+      plcGroup.items.some((s) => /PLC Hardware/i.test(s)),
+      'Skills should highlight PLC Hardware competence'
+    );
+    assert.ok(
+      plcGroup.items.some((s) => /Ladder Logic/i.test(s)),
+      'Skills should highlight PLC Programming (Ladder Logic)'
+    );
+
     for (const group of skillsResumeData) {
       for (const skill of group.items) {
         const links = getSkillEvidence(skill);

@@ -51,19 +51,34 @@ const SKILL_MATCH_RULES: Record<
     experienceIds: ['arrow-automation', 'xng-automation'],
     detail: 'Bench power regulation (LM2596 5V), sensor integration & cabinet wiring',
   },
-  'PLC-based automation concepts': {
+  'PLC Hardware & I/O Wiring': {
     projectIds: ['plc-object-segregation'],
     experienceIds: ['arrow-automation', 'xng-automation'],
-    detail: 'Material-sorting logic & industrial automation equipment exposure',
+    detail: '24V DC field I/O wiring, relay switching hardware, terminal blocks & control-panel integration',
   },
-  'Electrical control panels': {
+  'PLC Programming (Ladder Logic)': {
+    projectIds: ['plc-object-segregation'],
     experienceIds: ['arrow-automation', 'xng-automation'],
-    detail: 'Assisted control-panel wiring & industrial electrical systems',
+    detail: 'Structured ladder-logic sequencing, material-sorting state routines & industrial workflow control',
+  },
+  'Timers, Counters & Interlocks': {
+    projectIds: ['plc-object-segregation'],
+    awardIds: ['pneumatics'],
+    detail: 'TON/TOF timing control, cycle counters & safety-interlock actuation logic',
+  },
+  'Industrial Sensor & Actuator Interface': {
+    projectIds: ['plc-object-segregation'],
+    awardIds: ['pneumatics'],
+    detail: 'Metal/non-metal proximity detection wired cleanly to pneumatic & electromechanical diverters',
+  },
+  'Electrical Control Panels & Relay Logic': {
+    experienceIds: ['arrow-automation', 'xng-automation'],
+    detail: 'Control-panel assembly, contractor/relay hardware wiring & industrial distribution troubleshooting',
   },
   'Industrial automation': {
     projectIds: ['plc-object-segregation'],
     experienceIds: ['arrow-automation', 'xng-automation'],
-    detail: 'Laser engraving machines, assembly lines & PLC sorting rig',
+    detail: 'Laser engraving machines, assembly lines, panel hardware & PLC sorting rig',
   },
   'Pneumatics and electro-pneumatics': {
     projectIds: ['plc-object-segregation'],

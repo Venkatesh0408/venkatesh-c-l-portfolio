@@ -50,13 +50,13 @@ export const profileData: Profile = {
     { language: "English", proficiency: "Intermediate" }
   ],
   areasOfInterest: [
+    "PLC Hardware & Programming",
     "Robotics",
     "Embedded Systems",
     "Industrial Automation",
-    "Electrical Automation",
+    "Electrical Control Systems",
     "Electronics Engineering",
     "Additive Manufacturing / 3D Printing",
-    "Aerospace Engineering",
     "Machine Vision"
   ],
   stats: {

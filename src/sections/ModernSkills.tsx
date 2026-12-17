@@ -29,6 +29,7 @@ export const ModernSkills: React.FC<ModernSkillsProps> = ({ onNavigate }) => {
     switch (category) {
       case 'Embedded & Electronics':
         return <Cpu className="w-5 h-5 text-white" />;
+      case 'PLC Hardware & Automation':
       case 'Automation':
         return <Wrench className="w-5 h-5 text-white" />;
       case 'Design & Fabrication':
@@ -70,7 +71,7 @@ export const ModernSkills: React.FC<ModernSkillsProps> = ({ onNavigate }) => {
               <TypedText slotId="skills-heading" text="Technical Skills" startMs={320} endMs={740} asBlock />
             </h2>
             <p className="mt-2 text-neutral-400 text-sm sm:text-base leading-relaxed">
-              Core engineering competencies across embedded systems, industrial automation, CAD design, and software tools. Select any skill to inspect matching proof of work.
+              Core engineering competencies across embedded robotics, PLC hardware and ladder-logic programming, industrial automation, CAD, and software tools. Select any skill to inspect matching proof of work.
             </p>
           </div>
         </AssemblySlot>

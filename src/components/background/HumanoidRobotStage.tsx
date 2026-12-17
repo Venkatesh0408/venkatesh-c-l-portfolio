@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Mail, X } from 'lucide-react';
 import { profileData } from '../../data/profile';
 import { GithubIcon, LinkedinIcon, WhatsappIcon } from '../ui/Icons';
@@ -15,7 +15,7 @@ import {
   type RobotState,
 } from '../../utils/robotKinematics';
 import { playSonarPing, playSuccessChime, playUiTick } from '../../utils/soundEngine';
-import { computeGuideHint, type GuideGesture } from '../../utils/visitorGuide';
+import { selectContextualHint, type GuideGesture, type GuideHint } from '../../utils/visitorGuide';
 
 interface HumanoidRobotStageProps {
   calmMode?: boolean;
@@ -291,15 +291,29 @@ function drawArticulatedMiniHumanoid(
     rShoulder = Math.sin(wc) * 0.26;
     rElbow = -0.22 - Math.max(0, -Math.sin(wc)) * 0.16;
   } else if (isClimbing) {
+    // Athletic rock-climber pose: legs lift forward into wall edge, opposite arms reach & pull down
     const cc = state.climbCycle;
-    lHip = -0.45 + Math.sin(cc) * 0.38;
-    lKnee = 0.78 - Math.sin(cc) * 0.28;
-    rHip = -0.45 - Math.sin(cc) * 0.38;
-    rKnee = 0.78 + Math.sin(cc) * 0.28;
-    lShoulder = -2.1 + Math.cos(cc) * 0.45;
-    lElbow = -0.5;
-    rShoulder = -2.1 - Math.cos(cc) * 0.45;
-    rElbow = -0.5;
+    const isGoingUp = state.climbingDir === -1;
+    bobY = Math.sin(cc * 2) * 1.1 * s;
+    if (isGoingUp) {
+      lHip = 0.72 + Math.sin(cc) * 0.42;
+      lKnee = 1.04 + Math.sin(cc) * 0.3;
+      rHip = 0.72 - Math.sin(cc) * 0.42;
+      rKnee = 1.04 - Math.sin(cc) * 0.3;
+      lShoulder = -2.25 + Math.sin(cc) * 0.52;
+      lElbow = 0.78 - Math.sin(cc) * 0.2;
+      rShoulder = -2.25 - Math.sin(cc) * 0.52;
+      rElbow = 0.78 + Math.sin(cc) * 0.2;
+    } else {
+      lHip = 0.52 + Math.sin(cc) * 0.32;
+      lKnee = 0.88 - Math.sin(cc) * 0.24;
+      rHip = 0.52 - Math.sin(cc) * 0.32;
+      rKnee = 0.88 + Math.sin(cc) * 0.24;
+      lShoulder = -1.75 - Math.sin(cc) * 0.36;
+      lElbow = 0.65;
+      rShoulder = -1.75 + Math.sin(cc) * 0.36;
+      rElbow = 0.65;
+    }
   } else if (isDragging) {
     const wc = state.walkCycle;
     lHip = Math.sin(wc) * 0.38 - 0.1;
@@ -618,18 +632,23 @@ export function HumanoidRobotStage({
   const [isHoveredState, setIsHoveredState] = useState(false);
   const [robotModeLabel, setRobotModeLabel] = useState<RobotMode>('walking');
 
-  // Visitor tour state: tracks visited sections smoothly to surface subtle prompts
-  const [visitedVersion, setVisitedVersion] = useState(0);
+  // Intermittent interaction-aware guide state (stays hidden cleanly unless user misses content or connects)
   const visitedSectionsRef = useRef<Set<string>>(new Set(['hero']));
-  const [hintCycle, setHintCycle] = useState(0);
-  const [tooltipDismissed, setTooltipDismissed] = useState(false);
-  const [introReady, setIntroReady] = useState(false);
+  const exploredSkillsRef = useRef(false);
+  const exploredProjectsRef = useRef(false);
+  const interactedContactRef = useRef(false);
+  const activeSectionRef = useRef(activeSection);
+  activeSectionRef.current = activeSection;
+
+  const [activeHint, setActiveHint] = useState<GuideHint | null>(null);
+  const lastHintIdRef = useRef<string | null>(null);
+  const lastInteractionMsRef = useRef(typeof performance !== 'undefined' ? performance.now() : 0);
 
   const isDraggingRef = useRef(false);
   const enteredDraggingRef = useRef(false);
   const isHoveredRef = useRef(false);
   const tooltipHoveredRef = useRef(false);
-  const guideGestureRef = useRef<GuideGesture>('wave');
+  const guideGestureRef = useRef<GuideGesture>('none');
   const lastTooltipAnchorRef = useRef<{ x: number; y: number }>({ x: -999, y: -999 });
 
   const dragInputRef = useRef<RobotDragInput>({
@@ -642,34 +661,107 @@ export function HumanoidRobotStage({
     calmMode: false,
   });
 
-  // Track section exploration dynamically
+  // Track section visits & genuine feature engagement inside #skills / #projects / #contact
   useEffect(() => {
     if (!activeSection) return;
-    if (!visitedSectionsRef.current.has(activeSection)) {
-      visitedSectionsRef.current.add(activeSection);
-      setVisitedVersion((v) => v + 1);
-      setTooltipDismissed(false);
-    }
-    if (activeSection === 'contact') {
-      setTooltipDismissed(false);
+    visitedSectionsRef.current.add(activeSection);
+    lastInteractionMsRef.current = performance.now();
+
+    if (activeSection === 'contact' && !interactedContactRef.current) {
+      const contactHint = selectContextualHint({
+        activeSection: 'contact',
+        visitedSections: visitedSectionsRef.current,
+        interactedContact: false,
+      });
+      if (contactHint) {
+        lastHintIdRef.current = contactHint.id;
+        setActiveHint(contactHint);
+      }
     }
   }, [activeSection]);
 
-  // Brief settle timer so initial prompt fades in gently after load
   useEffect(() => {
-    const t = window.setTimeout(() => setIntroReady(true), 1400);
-    return () => window.clearTimeout(t);
+    const handleEngagement = (e: Event) => {
+      lastInteractionMsRef.current = performance.now();
+      const target = e.target;
+      if (!(target instanceof Element)) return;
+      if (target.closest('#skills button')) exploredSkillsRef.current = true;
+      if (target.closest('#projects a, #projects button')) exploredProjectsRef.current = true;
+      if (target.closest('#contact form, #contact a')) interactedContactRef.current = true;
+    };
+
+    const handleScrollNote = () => {
+      lastInteractionMsRef.current = performance.now();
+    };
+
+    window.addEventListener('click', handleEngagement, true);
+    window.addEventListener('focusin', handleEngagement, true);
+    window.addEventListener('scroll', handleScrollNote, { passive: true });
+    return () => {
+      window.removeEventListener('click', handleEngagement, true);
+      window.removeEventListener('focusin', handleEngagement, true);
+      window.removeEventListener('scroll', handleScrollNote);
+    };
   }, []);
 
-  // Rotate exploration hints calmly across unvisited sections
+  // Intermittent randomized popup loop when visitor misses unexplored areas (auto-fades cleanly!)
   useEffect(() => {
-    const interval = window.setInterval(() => {
-      if (!tooltipHoveredRef.current && !isDraggingRef.current) {
-        setHintCycle((c) => c + 1);
-      }
-    }, 6800);
-    return () => window.clearInterval(interval);
+    let showTimer = 0;
+    let hideTimer = 0;
+
+    const scheduleNextHint = (initialPass: boolean) => {
+      // First organic check ~6.5–9.5s if user hasn't scrolled far; subsequent checks ~14–22s randomly
+      const delayMs = initialPass
+        ? 6500 + Math.random() * 3000
+        : 14000 + Math.random() * 8000;
+
+      showTimer = window.setTimeout(() => {
+        const idleSinceInteraction = performance.now() - lastInteractionMsRef.current;
+        if (
+          !isDraggingRef.current &&
+          !tooltipHoveredRef.current &&
+          !document.querySelector('[role="dialog"]') &&
+          idleSinceInteraction >= 2200
+        ) {
+          const picked = selectContextualHint({
+            activeSection: activeSectionRef.current,
+            visitedSections: visitedSectionsRef.current,
+            exploredSkillsDetail: exploredSkillsRef.current,
+            exploredProjects: exploredProjectsRef.current,
+            interactedContact: interactedContactRef.current,
+            lastHintId: lastHintIdRef.current,
+            pickSeed: Math.floor(Math.random() * 97),
+          });
+          if (picked) {
+            lastHintIdRef.current = picked.id;
+            setActiveHint(picked);
+            const stayMs = picked.showContactLinks ? 8200 : 4800;
+            hideTimer = window.setTimeout(() => {
+              if (!tooltipHoveredRef.current) {
+                setActiveHint((curr) => (curr?.id === picked.id ? null : curr));
+              }
+            }, stayMs);
+          }
+        }
+        scheduleNextHint(false);
+      }, delayMs);
+    };
+
+    scheduleNextHint(true);
+    return () => {
+      window.clearTimeout(showTimer);
+      window.clearTimeout(hideTimer);
+    };
   }, []);
+
+  // Auto-hide active hint briefly after display if it was triggered at #contact
+  useEffect(() => {
+    if (!activeHint || !activeHint.showContactLinks) return;
+    const t = window.setTimeout(() => {
+      if (!tooltipHoveredRef.current) setActiveHint(null);
+    }, 8200);
+    return () => window.clearTimeout(t);
+  }, [activeHint]);
 
   useEffect(() => {
     if (dropImpulseSeq > 0) {
@@ -677,14 +769,9 @@ export function HumanoidRobotStage({
     }
   }, [dropImpulseSeq]);
 
-  const guideHint = useMemo(
-    () => computeGuideHint(activeSection, visitedSectionsRef.current, hintCycle),
-    [activeSection, visitedVersion, hintCycle]
-  );
-
   guideGestureRef.current =
-    introReady && !tooltipDismissed && robotModeLabel !== 'angrySpin' && robotModeLabel !== 'dragging'
-      ? guideHint.gesture
+    activeHint && robotModeLabel !== 'angrySpin' && robotModeLabel !== 'dragging'
+      ? activeHint.gesture
       : 'none';
 
   useEffect(() => {
@@ -799,11 +886,11 @@ export function HumanoidRobotStage({
         setRobotModeLabel(state.mode);
       }
 
-      // Synchronize invisible pointer drag hitbox right over the ~2.5 cm robot
+      // Synchronize invisible pointer drag hitbox tightly over the compact mini robot
       const hitbox = hitboxRef.current;
       if (hitbox) {
-        const boxW = Math.round(ROBOT_HALF_WIDTH_PX * 3.4);
-        const boxH = Math.round(state.heightPx + 16);
+        const boxW = Math.round(ROBOT_HALF_WIDTH_PX * 3.5);
+        const boxH = Math.round(state.heightPx + 12);
         const left = clamp(Math.round(state.x - boxW * 0.5), 0, Math.max(0, width - boxW));
         const top = clamp(
           Math.round(state.feetY - state.heightPx - 6),
@@ -919,8 +1006,7 @@ export function HumanoidRobotStage({
   };
 
   const showGuideBubble =
-    introReady &&
-    !tooltipDismissed &&
+    Boolean(activeHint) &&
     !isDraggingState &&
     robotModeLabel !== 'angrySpin' &&
     robotModeLabel !== 'dragging';
@@ -957,8 +1043,22 @@ export function HumanoidRobotStage({
             if (e.detail === 0) {
               dragInputRef.current.dropSeq = (dragInputRef.current.dropSeq ?? 0) + 1;
               playSonarPing();
+            } else if (activeHint) {
+              setActiveHint(null);
             } else {
-              setTooltipDismissed(false);
+              const onDemand = selectContextualHint({
+                activeSection: activeSectionRef.current,
+                visitedSections: visitedSectionsRef.current,
+                exploredSkillsDetail: exploredSkillsRef.current,
+                exploredProjects: exploredProjectsRef.current,
+                interactedContact: interactedContactRef.current,
+                lastHintId: lastHintIdRef.current,
+                pickSeed: Math.floor(Math.random() * 97),
+              });
+              if (onDemand) {
+                lastHintIdRef.current = onDemand.id;
+                setActiveHint(onDemand);
+              }
             }
           }}
           className={`pointer-events-auto absolute top-0 left-0 bg-transparent border-0 p-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded-xl ${
@@ -968,7 +1068,7 @@ export function HumanoidRobotStage({
           {(isHoveredState || isDraggingState || robotModeLabel === 'angrySpin') && (
             <span
               aria-hidden="true"
-              className={`pointer-events-none absolute -top-5 left-1/2 -translate-x-1/2 whitespace-nowrap px-1.5 py-0.5 rounded text-[9px] font-mono font-bold uppercase tracking-wider border backdrop-blur-sm ${
+              className={`pointer-events-none absolute -top-4 left-1/2 -translate-x-1/2 whitespace-nowrap px-1 py-0.5 rounded text-[8px] font-mono font-bold uppercase tracking-wider border backdrop-blur-sm ${
                 robotModeLabel === 'angrySpin'
                   ? 'bg-red-950/85 border-red-500 text-red-200'
                   : isDraggingState
@@ -977,15 +1077,15 @@ export function HumanoidRobotStage({
               }`}
             >
               {robotModeLabel === 'angrySpin'
-                ? 'ANGRY // SPINNING!'
+                ? 'ANGRY'
                 : isDraggingState
-                  ? 'HOLDING...'
-                  : 'DRAG ME'}
+                  ? 'HOLDING'
+                  : 'DRAG'}
             </span>
           )}
         </button>
 
-        {/* Subtle Guided Navigation Tooltip & Contact Connect Invitation */}
+        {/* Intermittent Contextual Tour Tooltip & Final Contact Connect Invitation */}
         <div
           ref={tooltipRef}
           data-testid="robot-guide-tooltip"
@@ -996,103 +1096,119 @@ export function HumanoidRobotStage({
             tooltipHoveredRef.current = false;
           }}
           className={`absolute top-0 left-0 max-w-[232px] rounded-2xl bg-neutral-950/90 backdrop-blur-md border px-2.5 py-2 shadow-[0_8px_24px_rgba(0,0,0,0.65)] font-mono transition-[transform,opacity] duration-300 ease-out ${
-            guideHint.showContactLinks ? 'border-sky-400/50' : 'border-neutral-800/90'
+            activeHint?.showContactLinks ? 'border-sky-400/50' : 'border-neutral-800/90'
           } ${
             showGuideBubble
               ? 'opacity-100 pointer-events-auto'
               : 'opacity-0 pointer-events-none'
           }`}
         >
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-white leading-snug">
-              <span className="w-1.5 h-1.5 rounded-full bg-sky-400 shrink-0 shadow-[0_0_6px_#38bdf8]" />
-              <span>{guideHint.message}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                playUiTick();
-                setTooltipDismissed(true);
-              }}
-              aria-label="Hide guide prompt"
-              className="p-0.5 text-neutral-400 hover:text-white transition-colors shrink-0 cursor-pointer"
-            >
-              <X className="w-3 h-3" />
-            </button>
-          </div>
-
-          {guideHint.showContactLinks ? (
-            <div className="mt-2 pt-2 border-t border-neutral-800/80 flex flex-wrap items-center gap-1.5 text-[10px]">
-              <a
-                href={`mailto:${profileData.email}`}
-                onClick={() => playSuccessChime()}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white text-black font-bold hover:bg-neutral-200 transition-colors"
-                title="Send direct Email"
-              >
-                <Mail className="w-3 h-3" />
-                <span>Email</span>
-              </a>
-              <a
-                href={profileData.linkedin}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => playUiTick()}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-neutral-900 border border-neutral-700 text-neutral-200 hover:text-white hover:border-white transition-colors"
-                title="Connect on LinkedIn"
-              >
-                <LinkedinIcon className="w-3 h-3" />
-                <span>LinkedIn</span>
-              </a>
-              <a
-                href={profileData.github}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => playUiTick()}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-neutral-900 border border-neutral-700 text-neutral-200 hover:text-white hover:border-white transition-colors"
-                title="View GitHub"
-              >
-                <GithubIcon className="w-3 h-3" />
-                <span>GitHub</span>
-              </a>
-              {profileData.whatsapp && (
-                <a
-                  href={profileData.whatsapp}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => playUiTick()}
-                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-neutral-900 border border-neutral-700 text-neutral-200 hover:text-white hover:border-white transition-colors"
-                  title="Message on WhatsApp"
+          {activeHint && (
+            <>
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-white leading-snug">
+                  <span className="w-1.5 h-1.5 rounded-full bg-sky-400 shrink-0 shadow-[0_0_6px_#38bdf8]" />
+                  <span>{activeHint.message}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    playUiTick();
+                    setActiveHint(null);
+                  }}
+                  aria-label="Hide guide prompt"
+                  className="p-0.5 text-neutral-400 hover:text-white transition-colors shrink-0 cursor-pointer"
                 >
-                  <WhatsappIcon className="w-3 h-3" />
-                  <span>WhatsApp</span>
-                </a>
+                  <X className="w-3 h-3" />
+                </button>
+              </div>
+
+              {activeHint.showContactLinks ? (
+                <div className="mt-2 pt-2 border-t border-neutral-800/80 flex flex-wrap items-center gap-1.5 text-[10px]">
+                  <a
+                    href={`mailto:${profileData.email}`}
+                    onClick={() => {
+                      interactedContactRef.current = true;
+                      playSuccessChime();
+                    }}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white text-black font-bold hover:bg-neutral-200 transition-colors"
+                    title="Send direct Email"
+                  >
+                    <Mail className="w-3 h-3" />
+                    <span>Email</span>
+                  </a>
+                  <a
+                    href={profileData.linkedin}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => {
+                      interactedContactRef.current = true;
+                      playUiTick();
+                    }}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-neutral-900 border border-neutral-700 text-neutral-200 hover:text-white hover:border-white transition-colors"
+                    title="Connect on LinkedIn"
+                  >
+                    <LinkedinIcon className="w-3 h-3" />
+                    <span>LinkedIn</span>
+                  </a>
+                  <a
+                    href={profileData.github}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => {
+                      interactedContactRef.current = true;
+                      playUiTick();
+                    }}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-neutral-900 border border-neutral-700 text-neutral-200 hover:text-white hover:border-white transition-colors"
+                    title="View GitHub"
+                  >
+                    <GithubIcon className="w-3 h-3" />
+                    <span>GitHub</span>
+                  </a>
+                  {profileData.whatsapp && (
+                    <a
+                      href={profileData.whatsapp}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => {
+                        interactedContactRef.current = true;
+                        playUiTick();
+                      }}
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-neutral-900 border border-neutral-700 text-neutral-200 hover:text-white hover:border-white transition-colors"
+                      title="Message on WhatsApp"
+                    >
+                      <WhatsappIcon className="w-3 h-3" />
+                      <span>WhatsApp</span>
+                    </a>
+                  )}
+                </div>
+              ) : (
+                <div className="mt-1.5 flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playSuccessChime();
+                      onNavigate?.(activeHint.targetSectionId);
+                      setActiveHint(null);
+                    }}
+                    className="inline-flex items-center gap-1 text-[10px] font-bold text-sky-400 hover:text-sky-300 transition-colors cursor-pointer"
+                  >
+                    <span>{activeHint.ctaLabel}</span>
+                    <ArrowRight className="w-3 h-3" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playUiTick();
+                      setActiveHint(null);
+                    }}
+                    className="text-[9px] text-neutral-400 hover:text-white transition-colors cursor-pointer"
+                  >
+                    Dismiss
+                  </button>
+                </div>
               )}
-            </div>
-          ) : (
-            <div className="mt-1.5 flex items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  playSuccessChime();
-                  onNavigate?.(guideHint.targetSectionId);
-                  setHintCycle((c) => c + 1);
-                }}
-                className="inline-flex items-center gap-1 text-[10px] font-bold text-sky-400 hover:text-sky-300 transition-colors cursor-pointer"
-              >
-                <span>{guideHint.ctaLabel}</span>
-                <ArrowRight className="w-3 h-3" />
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  playUiTick();
-                  setHintCycle((c) => c + 1);
-                }}
-                className="text-[9px] text-neutral-400 hover:text-white transition-colors cursor-pointer"
-              >
-                Next hint
-              </button>
-            </div>
+            </>
           )}
         </div>
       </div>

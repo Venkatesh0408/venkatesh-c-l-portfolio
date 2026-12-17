@@ -94,17 +94,17 @@ export const projectsData: ProjectItem[] = [
   {
     id: "plc-object-segregation",
     title: "3. PLC-Based Object Segregation Prototype",
-    category: "Industrial Automation & Material Handling",
+    category: "PLC Hardware, Programming & Industrial Automation",
     track: "Robotics & Automation",
-    tags: ["PLC Logic", "Metal / Non-Metal Sensors", "Actuator Sorting"],
+    tags: ["PLC Programming", "Ladder Logic", "PLC Hardware & I/O", "Metal / Non-Metal Sensors", "Actuator Sorting"],
     points: [
-      "Designed a prototype to identify and segregate metal and non-metal objects.",
-      "Used sensor input, PLC logic and actuator-based sorting concepts.",
-      "Demonstrated industrial automation in a material-handling process."
+      "Engineered a PLC hardware and programming prototype to detect, classify, and segregate metallic and non-metallic industrial objects.",
+      "Wrote structured Ladder Logic programs with input debouncing, safety interlocks, timers, counters, and sequential actuator diverter routines.",
+      "Integrated 24V discrete PLC I/O hardware, proximity sensor inputs, relay interfacing, and actuator-driven material handling."
     ],
     githubUrl: "https://github.com/Venkatesh0408",
     images: [
-      { url: "/assets/temp.png", caption: "Sensor Input & Actuator Sorting Diagram" }
+      { url: "/assets/temp.png", caption: "PLC I/O Hardware & Actuator Sorting Architecture" }
     ]
   },
   {
